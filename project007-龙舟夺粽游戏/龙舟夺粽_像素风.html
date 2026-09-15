@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>龙舟夺粽 - 像素版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #1a1a2e;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            image-rendering: pixelated;
+        }
+        canvas { 
+            display: block; 
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none; z-index: 10;
+            background: rgba(26, 26, 46, 0.95);
+        }
+        .overlay.active { pointer-events: auto; }
+        
+        .panel {
+            background: #16213e;
+            border: 4px solid #e94560;
+            box-shadow: 
+                inset 0 0 0 4px #1a1a2e,
+                0 8px 0 #0f3460,
+                0 12px 24px rgba(0,0,0,0.5);
+            padding: 40px 35px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: fadeIn 0.3s steps(3) forwards;
+            color: #eaeaea;
+            position: relative;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .panel h1 {
+            font-size: 32px; font-weight: 700;
+            color: #e94560;
+            margin-bottom: 8px; letter-spacing: 4px;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            text-shadow: 3px 3px 0 #0f3460;
+        }
+        
+        .panel .subtitle {
+            font-size: 14px; color: #a0a0a0; margin-bottom: 22px;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+        
+        .panel input[type="text"] {
+            width: 100%; padding: 12px 16px;
+            border: 3px solid #e94560;
+            background: #1a1a2e;
+            font-size: 16px; text-align: center;
+            outline: none; color: #e94560;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: 500;
+            box-shadow: inset 0 3px 0 rgba(0,0,0,0.3);
+        }
+        .panel input[type="text"]:focus {
+            border-color: #ff6b6b;
+            box-shadow: inset 0 3px 0 rgba(0,0,0,0.3), 0 0 0 3px rgba(233, 69, 96, 0.2);
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 32px;
+            border: 3px solid #e94560;
+            font-size: 16px; font-weight: 700;
+            cursor: pointer; margin-top: 12px;
+            background: #0f3460;
+            color: #e94560;
+            box-shadow:
+                inset 0 -3px 0 rgba(0,0,0,0.3),
+                0 4px 0 #16213e,
+                0 6px 12px rgba(0,0,0,0.4);
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            transition: all 0.1s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            background: #1a4a7a;
+            box-shadow:
+                inset 0 -3px 0 rgba(0,0,0,0.3),
+                0 6px 0 #16213e,
+                0 10px 18px rgba(0,0,0,0.5);
+        }
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow:
+                inset 0 -1px 0 rgba(0,0,0,0.3),
+                0 3px 0 #16213e;
+        }
+        .btn-secondary {
+            background: #2d2d44;
+            color: #a0a0a0;
+            border-color: #a0a0a0;
+        }
+        
+        .score-display {
+            font-size: 40px; font-weight: 700;
+            color: #e94560;
+            margin: 15px 0;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #0f3460;
+        }
+        
+        .stars-row { display: flex; gap: 12px; justify-content: center; margin: 16px 0; }
+        .star-icon {
+            font-size: 36px;
+            animation: starPop 0.3s steps(3) backwards;
+            text-shadow: 2px 2px 0 #0f3460;
+            color: #ffd700;
+        }
+        .star-icon:nth-child(1) { animation-delay: 0.1s; }
+        .star-icon:nth-child(2) { animation-delay: 0.2s; }
+        .star-icon:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes starPop {
+            from { opacity: 0; transform: scale(0); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .star-icon.empty { opacity: 0.3; filter: grayscale(1); }
+        
+        .stats {
+            margin: 16px 0;
+            font-size: 14px;
+            color: #a0a0a0;
+            line-height: 1.9;
+            text-align: left;
+            padding: 16px;
+            background: #1a1a2e;
+            border: 2px solid #e94560;
+            font-weight: 500;
+        }
+        .stats-row {
+            display: flex; justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 2px dashed #2d2d44;
+        }
+        .stats-row:last-child { border-bottom: none; }
+        .stats-row span:last-child { font-weight: 600; color: #e94560; }
+        
+        .emoji-row { display: flex; gap: 16px; justify-content: center; margin: 18px 0; font-size: 32px; }
+        .button-group { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+        
+        .level-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: #0f3460;
+            color: #e94560;
+            font-size: 12px; font-weight: 700;
+            margin-bottom: 12px;
+            border: 2px solid #e94560;
+            box-shadow: 0 3px 0 #16213e;
+            letter-spacing: 2px;
+        }
+        
+        .tip {
+            font-size: 12px; color: #606060; margin-top: 14px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+        
+        @media (max-width: 500px) {
+            .panel { padding: 32px 24px; }
+            .panel h1 { font-size: 26px; letter-spacing: 3px; }
+            .score-display { font-size: 34px; }
+            .btn { padding: 10px 28px; font-size: 14px; }
+            .emoji-row { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div class="overlay active" id="startOverlay">
+        <div class="panel">
+            <h1>龙舟夺粽</h1>
+            <div class="subtitle">像素版</div>
+            <div class="emoji-row">
+                <span>🛶</span><span>🐉</span><span>🎋</span><span>🌿</span>
+            </div>
+            <input type="text" id="nickname" placeholder="你的名字" maxlength="10">
+            <button class="btn" id="startBtn">开始游戏</button>
+            <div class="tip">移动鼠标或触碰屏幕控制龙舟</div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="resultOverlay" style="display: none;">
+        <div class="panel">
+            <div id="resultContent"></div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="finalOverlay" style="display: none;">
+        <div class="panel">
+            <h1>全部通关</h1>
+            <div class="subtitle">你是粽子大师</div>
+            <div class="stars-row" id="finalStars"></div>
+            <div class="stats" id="finalStats"></div>
+            <button class="btn" id="restartAllBtn">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 禁用抗锯齿，启用像素渲染
+        ctx.imageSmoothingEnabled = false;
+        
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+        
+        let gameState = 'menu';
+        let currentLevel = 0;
+        let score = 0;
+        let timeLeft = 60;
+        let gameTime = 0;
+        let gameStartTime = 0;
+        let lastSpawnTime = 0;
+        let playerName = '';
+        let levelStars = [0, 0, 0];
+        let screenFlash = 0;
+        
+        // 像素风配色方案 - 经典复古游戏风格
+        const PALETTE = {
+            // 天空渐变
+            sky: ['#87CEEB', '#5DADE2', '#3498DB', '#2980B9'],
+            // 水面
+            water: ['#1ABC9C', '#16A085', '#0E6655', '#0B4F3C'],
+            // 龙舟 - 经典红色
+            boat: { 
+                body: '#C0392B', 
+                dark: '#922B21', 
+                light: '#E74C3C', 
+                scale: '#F39C12',
+                belly: '#A93226'
+            },
+            // 龙头
+            dragon: { 
+                head: '#E74C3C', 
+                horn: '#F1C40F', 
+                eye: '#FFF', 
+                pupil: '#000',
+                mouth: '#922B21',
+                tongue: '#E74C3C'
+            },
+            // 粽子
+            zongzi: { 
+                leaf: '#27AE60', 
+                leafDark: '#1E8449',
+                rice: '#F5F5DC', 
+                string: '#8B4513', 
+                blush: '#FFB6C1',
+                eye: '#2C3E50'
+            },
+            // 障碍物
+            trap: { 
+                bitter: '#2ECC71', 
+                bitterDark: '#27AE60',
+                mushroom: '#E74C3C', 
+                mushroomDark: '#C0392B',
+                stone: '#7F8C8D',
+                stoneDark: '#5D6D7E'
+            },
+            // UI
+            ui: { 
+                bg: '#2C3E50', 
+                border: '#F39C12', 
+                text: '#FFF', 
+                gold: '#FFD700',
+                red: '#E74C3C'
+            }
+        };
+        
+        const ZONGZI_TYPES = [
+            { id: 'normal', name: '白米粽', points: 10, color: '#F5F5DC', probability: 0.5 },
+            { id: 'meat', name: '鲜肉粽', points: 15, color: '#D2691E', probability: 0.25 },
+            { id: 'bean', name: '豆沙粽', points: 20, color: '#8B4513', probability: 0.15 },
+            { id: 'egg', name: '蛋黄粽', points: 30, color: '#FFD700', probability: 0.08 },
+            { id: 'golden', name: '金粽', points: 50, color: '#FFA500', isGolden: true, probability: 0.02 }
+        ];
+        
+        const TRAP_TYPES = [
+            { id: 'bitter', name: '苦胆', penalty: -20, color: '#2ECC71' },
+            { id: 'mushroom', name: '毒蘑菇', penalty: -30, color: '#E74C3C' },
+            { id: 'stone', name: '石头', penalty: -15, color: '#7F8C8D' }
+        ];
+        
+        const LEVELS = [
+            { level: 1, name: '初学乍练', duration: 60, targetScore: 150, spawnInterval: 1500, fallSpeedMin: 2, fallSpeedMax: 3.5, trapProbability: 0 },
+            { level: 2, name: '小有所成', duration: 60, targetScore: 300, spawnInterval: 1200, fallSpeedMin: 2.5, fallSpeedMax: 4, trapProbability: 0.2 },
+            { level: 3, name: '炉火纯青', duration: 60, targetScore: 500, spawnInterval: 850, fallSpeedMin: 3, fallSpeedMax: 4.8, trapProbability: 0.35 }
+        ];
+        
+        const dragonBoat = {
+            x: W / 2, y: H - 90, paddlePhase: 0, paddleSpeed: 0.15, targetX: W / 2
+        };
+        
+        let zongzis = [];
+        let traps = [];
+        let particles = [];
+        let floatingTexts = [];
+        let stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+        let totalStats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+        
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            dragonBoat.x = Math.min(Math.max(dragonBoat.x, 80), W - 80);
+            dragonBoat.y = H - 90;
+        }
+        window.addEventListener('resize', resize);
+        
+        // 像素绘制辅助函数
+        function pixelRect(x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+        }
+        
+        function pixelLine(x1, y1, x2, y2, color, width = 2) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(Math.floor(x1), Math.floor(y1));
+            ctx.lineTo(Math.floor(x2), Math.floor(y2));
+            ctx.stroke();
+        }
+        
+        // 绘制像素风背景
+        function drawBackground(t) {
+            const skyHeight = Math.floor(H * 0.45);
+            const blockSize = 8;
+            
+            // 天空 - 像素块渐变
+            for (let y = 0; y < skyHeight; y += blockSize) {
+                const ratio = y / skyHeight;
+                let color;
+                if (ratio < 0.25) color = PALETTE.sky[0];
+                else if (ratio < 0.5) color = PALETTE.sky[1];
+                else if (ratio < 0.75) color = PALETTE.sky[2];
+                else color = PALETTE.sky[3];
+                
+                for (let x = 0; x < W; x += blockSize) {
+                    // 添加像素噪点
+                    if (Math.random() > 0.97) {
+                        pixelRect(x, y, blockSize, blockSize, '#AED6F1');
+                    } else {
+                        pixelRect(x, y, blockSize, blockSize, color);
+                    }
+                }
+            }
+            
+            // 太阳 - 像素方块
+            const sunX = Math.floor(W - 120);
+            const sunY = Math.floor(80);
+            const sunSize = 20;
+            
+            // 太阳光晕
+            for (let dy = -sunSize - 8; dy <= sunSize + 8; dy += 4) {
+                for (let dx = -sunSize - 8; dx <= sunSize + 8; dx += 4) {
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist > sunSize && dist <= sunSize + 8 && Math.random() > 0.5) {
+                        pixelRect(sunX + dx, sunY + dy, 4, 4, 'rgba(241, 196, 15, 0.3)');
+                    }
+                }
+            }
+            
+            // 太阳主体
+            for (let dy = -sunSize; dy <= sunSize; dy += 4) {
+                for (let dx = -sunSize; dx <= sunSize; dx += 4) {
+                    if (dx*dx + dy*dy <= sunSize*sunSize) {
+                        pixelRect(sunX + dx, sunY + dy, 4, 4, '#F1C40F');
+                    }
+                }
+            }
+            // 太阳中心亮点
+            pixelRect(sunX - 4, sunY - 4, 8, 8, '#F39C12');
+            
+            // 云朵 - 像素块
+            const clouds = [
+                { x: 60 + Math.floor(Math.sin(t * 0.0003) * 30), y: 60, w: 80, h: 32 },
+                { x: Math.floor(W/2) - 60 + Math.floor(Math.cos(t * 0.0002) * 20), y: 100, w: 100, h: 40 },
+                { x: Math.floor(W) - 200 + Math.floor(Math.sin(t * 0.0004) * 25), y: 70, w: 70, h: 28 }
+            ];
+            
+            clouds.forEach(c => {
+                // 云朵主体
+                for (let cy = 0; cy < c.h; cy += 4) {
+                    for (let cx = 0; cx < c.w; cx += 4) {
+                        const dx = cx - c.w/2;
+                        const dy = cy - c.h/2;
+                        if (dx*dx/(c.w*c.w/4) + dy*dy/(c.h*c.h/4) < 1) {
+                            if (Math.random() > 0.15) {
+                                pixelRect(c.x + cx, c.y + cy, 4, 4, '#ECF0F1');
+                            }
+                        }
+                    }
+                }
+                // 云朵阴影
+                for (let cy = c.h/2; cy < c.h; cy += 4) {
+                    for (let cx = 0; cx < c.w; cx += 4) {
+                        const dx = cx - c.w/2;
+                        const dy = cy - c.h/2;
+                        if (dx*dx/(c.w*c.w/4) + dy*dy/(c.h*c.h/4) < 0.7) {
+                            if (Math.random() > 0.3) {
+                                pixelRect(c.x + cx, c.y + cy, 4, 4, '#BDC3C7');
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 远山 - 像素三角形
+            const mountainColors = ['#1E8449', '#196F3D', '#145A32'];
+            for (let m = 0; m < 3; m++) {
+                const mountainH = 50 + m * 15;
+                const offset = m * 80;
+                for (let x = -50 + offset; x < W + 50; x += 120) {
+                    const h = mountainH + Math.floor(Math.sin(x * 0.01) * 20);
+                    for (let my = 0; my < h; my += 4) {
+                        const width = Math.floor((h - my) * 1.8);
+                        pixelRect(x - width/2, skyHeight - h + my, width, 4, mountainColors[m]);
+                    }
+                }
+            }
+            
+            // 水面 - 像素波浪
+            const waterStart = skyHeight;
+            for (let y = waterStart; y < H; y += 6) {
+                const ratio = (y - waterStart) / (H - waterStart);
+                let color;
+                if (ratio < 0.25) color = PALETTE.water[0];
+                else if (ratio < 0.5) color = PALETTE.water[1];
+                else if (ratio < 0.75) color = PALETTE.water[2];
+                else color = PALETTE.water[3];
+                
+                for (let x = 0; x < W; x += 6) {
+                    const wave = Math.sin(x * 0.02 + t * 0.002 + y * 0.008) * 4;
+                    const wave2 = Math.cos(x * 0.03 + t * 0.001) * 2;
+                    if (Math.random() > 0.08) {
+                        pixelRect(x, y + wave + wave2, 6, 6, color);
+                    }
+                }
+            }
+            
+            // 水面高光
+            for (let x = 0; x < W; x += 40) {
+                const waveY = waterStart + 20 + Math.sin(x * 0.01 + t * 0.002) * 10;
+                pixelRect(x, waveY, 20, 3, 'rgba(255,255,255,0.2)');
+            }
+            
+            // 像素扫描线效果
+            ctx.fillStyle = 'rgba(0,0,0,0.03)';
+            for (let y = 0; y < H; y += 4) {
+                ctx.fillRect(0, y, W, 2);
+            }
+        }
+        
+        // 绘制像素风粽子
+        function drawPixelZongzi(z) {
+            ctx.save();
+            ctx.translate(Math.floor(z.x), Math.floor(z.y));
+            
+            const s = Math.floor((z.size || 44) / 2);
+            const t = z.type;
+            
+            if (t.isGolden) {
+                ctx.shadowColor = '#FFA500';
+                ctx.shadowBlur = 20;
+            }
+            
+            // 粽叶 - 像素三角形
+            ctx.fillStyle = PALETTE.zongzi.leaf;
+            for (let py = -s; py < s; py += 3) {
+                const width = Math.floor((s - Math.abs(py)) * 1.2);
+                pixelRect(-width/2, py, width, 3, PALETTE.zongzi.leaf);
+            }
+            
+            // 粽叶阴影
+            ctx.fillStyle = PALETTE.zongzi.leafDark;
+            for (let py = 0; py < s; py += 3) {
+                const width = Math.floor((s - Math.abs(py)) * 1.2);
+                pixelRect(-width/2 + 2, py, width - 4, 3, PALETTE.zongzi.leafDark);
+            }
+            
+            // 绑绳 - 像素线
+            ctx.fillStyle = PALETTE.zongzi.string;
+            pixelRect(-s, -2, s * 2, 3, PALETTE.zongzi.string);
+            pixelRect(-2, -s, 3, s * 2, PALETTE.zongzi.string);
+            
+            // 绳结
+            pixelRect(-4, -4, 8, 8, PALETTE.zongzi.string);
+            pixelRect(-2, -2, 4, 4, '#A0522D');
+            
+            // 糯米部分
+            ctx.fillStyle = t.color;
+            for (let py = -Math.floor(s*0.6); py < Math.floor(s*0.4); py += 3) {
+                const width = Math.floor((s * 0.8 - Math.abs(py) * 0.5));
+                pixelRect(-width/2, py, width, 3, t.color);
+            }
+            
+            // 眼睛 - 像素方块
+            ctx.fillStyle = PALETTE.zongzi.eye;
+            pixelRect(-8, -8, 5, 5, PALETTE.zongzi.eye);
+            pixelRect(4, -8, 5, 5, PALETTE.zongzi.eye);
+            
+            // 眼睛高光
+            ctx.fillStyle = '#FFF';
+            pixelRect(-6, -8, 2, 2, '#FFF');
+            pixelRect(6, -8, 2, 2, '#FFF');
+            
+            // 腮红
+            ctx.fillStyle = PALETTE.zongzi.blush;
+            pixelRect(-12, -2, 5, 4, PALETTE.zongzi.blush);
+            pixelRect(8, -2, 5, 4, PALETTE.zongzi.blush);
+            
+            // 微笑
+            pixelRect(-4, 3, 8, 2, PALETTE.zongzi.eye);
+            pixelRect(-6, 1, 2, 2, PALETTE.zongzi.eye);
+            pixelRect(6, 1, 2, 2, PALETTE.zongzi.eye);
+            
+            // 金粽特效
+            if (t.isGolden) {
+                ctx.fillStyle = '#FFA500';
+                const sparkles = [
+                    { x: -s-10, y: -s-10 }, { x: s+6, y: -s-6 },
+                    { x: s+10, y: 6 }, { x: -s-6, y: s+6 }
+                ];
+                sparkles.forEach(sp => {
+                    pixelRect(sp.x, sp.y, 4, 4, '#FFA500');
+                    pixelRect(sp.x-2, sp.y+2, 2, 2, '#FFD700');
+                });
+                
+                // 旋转光环
+                const ringAngle = t * 0.005;
+                for (let i = 0; i < 8; i++) {
+                    const angle = ringAngle + (i / 8) * Math.PI * 2;
+                    const rx = Math.cos(angle) * (s + 15);
+                    const ry = Math.sin(angle) * (s + 15);
+                    pixelRect(rx - 2, ry - 2, 4, 4, '#FFD700');
+                }
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+        
+        // 绘制像素风障碍物
+        function drawPixelTrap(trap) {
+            ctx.save();
+            ctx.translate(Math.floor(trap.x), Math.floor(trap.y));
+            
+            const s = Math.floor((trap.size || 42) / 2);
+            const t = trap.type;
+            
+            ctx.shadowColor = t.color;
+            ctx.shadowBlur = 15;
+            
+            if (t.id === 'bitter') {
+                // 苦胆 - 像素椭圆
+                ctx.fillStyle = PALETTE.trap.bitter;
+                for (let py = -s; py < s; py += 3) {
+                    const width = Math.floor(Math.sqrt(s*s - py*py) * 0.8);
+                    pixelRect(-width, py, width*2, 3, PALETTE.trap.bitter);
+                }
+                
+                // 苦胆高光
+                ctx.fillStyle = PALETTE.trap.bitterDark;
+                for (let py = -s/2; py < 0; py += 3) {
+                    const width = Math.floor(Math.sqrt(s*s - py*py) * 0.5);
+                    pixelRect(-width, py, width*2, 3, PALETTE.trap.bitterDark);
+                }
+                
+                // 苦胆表情
+                ctx.fillStyle = '#FFF';
+                pixelRect(-6, -6, 5, 5, '#FFF');
+                pixelRect(2, -6, 5, 5, '#FFF');
+                ctx.fillStyle = '#000';
+                pixelRect(-4, -4, 2, 2, '#000');
+                pixelRect(4, -4, 2, 2, '#000');
+                pixelRect(-6, 4, 12, 2, '#000');
+                
+            } else if (t.id === 'mushroom') {
+                // 毒蘑菇 - 像素方块
+                ctx.fillStyle = '#D2B48C';
+                pixelRect(-5, 0, 10, s, '#D2B48C');
+                
+                ctx.fillStyle = PALETTE.trap.mushroom;
+                for (let py = -s; py < 0; py += 3) {
+                    const width = Math.floor(Math.sqrt(s*s - py*py) * 1.2);
+                    pixelRect(-width, py, width*2, 3, PALETTE.trap.mushroom);
+                }
+                
+                // 蘑菇阴影
+                ctx.fillStyle = PALETTE.trap.mushroomDark;
+                for (let py = -s/2; py < 0; py += 3) {
+                    const width = Math.floor(Math.sqrt(s*s - py*py) * 0.8);
+                    pixelRect(-width, py, width*2, 3, PALETTE.trap.mushroomDark);
+                }
+                
+                // 斑点
+                ctx.fillStyle = '#FFF';
+                pixelRect(-10, -10, 5, 5, '#FFF');
+                pixelRect(6, -14, 4, 4, '#FFF');
+                pixelRect(-4, -16, 3, 3, '#FFF');
+                
+                // 骷髅标志
+                ctx.fillStyle = '#000';
+                pixelRect(-3, -8, 6, 6, '#000');
+                pixelRect(-2, -6, 2, 2, '#FFF');
+                pixelRect(2, -6, 2, 2, '#FFF');
+                
+            } else {
+                // 石头 - 像素方块
+                ctx.fillStyle = PALETTE.trap.stone;
+                for (let py = -s*0.6; py < s*0.6; py += 3) {
+                    const width = Math.floor(s * 0.8);
+                    pixelRect(-width/2, py, width, 3, PALETTE.trap.stone);
+                }
+                
+                // 石头阴影
+                ctx.fillStyle = PALETTE.trap.stoneDark;
+                for (let py = 0; py < s*0.6; py += 3) {
+                    const width = Math.floor(s * 0.6);
+                    pixelRect(-width/2, py, width, 3, PALETTE.trap.stoneDark);
+                }
+                
+                // 高光
+                ctx.fillStyle = '#A0A0A0';
+                pixelRect(-6, -6, 5, 5, '#A0A0A0');
+                pixelRect(-4, -4, 2, 2, '#FFF');
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+        
+        // 绘制像素风龙舟
+        function drawPixelBoat(t) {
+            ctx.save();
+            const x = Math.floor(dragonBoat.x);
+            const y = Math.floor(dragonBoat.y);
+            const bob = Math.floor(Math.sin(t * 0.003) * 3);
+            ctx.translate(x, y + bob);
+            
+            // 船影
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            for (let px = -50; px < 50; px += 4) {
+                pixelRect(px, 32, 4, 4, 'rgba(0,0,0,0.2)');
+            }
+            
+            // 龙尾
+            ctx.save();
+            ctx.translate(55, -4);
+            ctx.fillStyle = PALETTE.boat.dark;
+            
+            // 尾巴摆动
+            const tailWag = Math.sin(t * 0.008) * 8;
+            
+            // 尾鳍
+            for (let px = 0; px < 30; px += 4) {
+                for (let py = -12; py < 16; py += 4) {
+                    if (px + Math.abs(py - tailWag * 0.3) < 28) {
+                        pixelRect(px, py + tailWag * (px/30), 4, 4, PALETTE.boat.dark);
+                    }
+                }
+            }
+            
+            // 尾焰效果
+            const fireColors = ['#F39C12', '#E67E22', '#D35400', '#C0392B'];
+            for (let f = 0; f < 4; f++) {
+                ctx.fillStyle = fireColors[f];
+                const fireOffset = Math.sin(t * 0.01 + f) * 5;
+                for (let px = 25; px < 45 + f * 5; px += 4) {
+                    for (let py = -10 + f*3; py < 12 + f*3; py += 4) {
+                        if (Math.random() > 0.4) {
+                            pixelRect(px, py + fireOffset * (px/40), 4, 4, fireColors[f]);
+                        }
+                    }
+                }
+            }
+            ctx.restore();
+            
+            // 龙身
+            ctx.fillStyle = PALETTE.boat.body;
+            for (let px = -45; px < 55; px += 4) {
+                for (let py = -10; py < 18; py += 4) {
+                    pixelRect(px, py, 4, 4, PALETTE.boat.body);
+                }
+            }
+            
+            // 龙身阴影
+            ctx.fillStyle = PALETTE.boat.belly;
+            for (let px = -40; px < 50; px += 4) {
+                for (let py = 4; py < 16; py += 4) {
+                    pixelRect(px, py, 4, 4, PALETTE.boat.belly);
+                }
+            }
+            
+            // 龙鳞 - 像素点图案
+            ctx.fillStyle = PALETTE.boat.scale;
+            for (let row = 0; row < 3; row++) {
+                for (let col = -3; col <= 4; col++) {
+                    const sx = col * 14;
+                    const sy = -6 + row * 8;
+                    pixelRect(sx, sy, 5, 5, PALETTE.boat.scale);
+                    pixelRect(sx + 2, sy + 2, 3, 3, '#F4D03F');
+                }
+            }
+            
+            // 龙头
+            ctx.save();
+            ctx.translate(-55, -8);
+            
+            // 龙头主体 - 更精细的像素画
+            ctx.fillStyle = PALETTE.dragon.head;
+            for (let py = -16; py < 20; py += 3) {
+                for (let px = -18; px < 22; px += 3) {
+                    const dist = px*px + py*py;
+                    if (dist < 400) {
+                        pixelRect(px, py, 3, 3, PALETTE.dragon.head);
+                    }
+                }
+            }
+            
+            // 龙头阴影
+            ctx.fillStyle = PALETTE.boat.dark;
+            for (let py = 0; py < 18; py += 3) {
+                for (let px = -15; px < 18; px += 3) {
+                    const dist = px*px + py*py;
+                    if (dist < 350) {
+                        pixelRect(px + 2, py, 3, 3, PALETTE.boat.dark);
+                    }
+                }
+            }
+            
+            // 龙角 - 更精细
+            ctx.fillStyle = PALETTE.dragon.horn;
+            pixelRect(-10, -24, 5, 10, PALETTE.dragon.horn);
+            pixelRect(-6, -30, 5, 12, PALETTE.dragon.horn);
+            pixelRect(4, -24, 5, 10, PALETTE.dragon.horn);
+            pixelRect(8, -30, 5, 12, PALETTE.dragon.horn);
+            
+            // 龙角高光
+            ctx.fillStyle = '#F4D03F';
+            pixelRect(-8, -22, 2, 6, '#F4D03F');
+            pixelRect(-4, -28, 2, 8, '#F4D03F');
+            pixelRect(6, -22, 2, 6, '#F4D03F');
+            pixelRect(10, -28, 2, 8, '#F4D03F');
+            
+            // 龙眼 - 更精细
+            ctx.fillStyle = PALETTE.dragon.eye;
+            pixelRect(-12, -6, 10, 10, PALETTE.dragon.eye);
+            pixelRect(4, -6, 10, 10, PALETTE.dragon.eye);
+            
+            // 眼睛阴影
+            ctx.fillStyle = '#BDC3C7';
+            pixelRect(-10, -4, 6, 6, '#BDC3C7');
+            pixelRect(6, -4, 6, 6, '#BDC3C7');
+            
+            // 瞳孔
+            ctx.fillStyle = PALETTE.dragon.pupil;
+            pixelRect(-8, -2, 4, 4, PALETTE.dragon.pupil);
+            pixelRect(8, -2, 4, 4, PALETTE.dragon.pupil);
+            
+            // 眼睛高光
+            ctx.fillStyle = '#FFF';
+            pixelRect(-6, -4, 2, 2, '#FFF');
+            pixelRect(10, -4, 2, 2, '#FFF');
+            
+            // 龙眉
+            ctx.fillStyle = PALETTE.boat.dark;
+            pixelRect(-14, -10, 12, 3, PALETTE.boat.dark);
+            pixelRect(4, -10, 12, 3, PALETTE.boat.dark);
+            
+            // 龙嘴
+            ctx.fillStyle = PALETTE.dragon.mouth;
+            pixelRect(-14, 10, 28, 10, PALETTE.dragon.mouth);
+            
+            // 牙齿
+            ctx.fillStyle = '#FFF';
+            pixelRect(-12, 10, 4, 4, '#FFF');
+            pixelRect(-4, 10, 4, 4, '#FFF');
+            pixelRect(4, 10, 4, 4, '#FFF');
+            pixelRect(10, 10, 4, 4, '#FFF');
+            
+            // 舌头
+            ctx.fillStyle = PALETTE.dragon.tongue;
+            pixelRect(-6, 16, 12, 4, PALETTE.dragon.tongue);
+            
+            // 龙须
+            ctx.fillStyle = PALETTE.dragon.horn;
+            const whiskerWave = Math.sin(t * 0.01) * 3;
+            pixelRect(-16, 6, 8, 3, PALETTE.dragon.horn);
+            pixelRect(-20, 8 + whiskerWave, 6, 3, PALETTE.dragon.horn);
+            pixelRect(10, 6, 8, 3, PALETTE.dragon.horn);
+            pixelRect(16, 8 - whiskerWave, 6, 3, PALETTE.dragon.horn);
+            
+            ctx.restore();
+            
+            // 船桨
+            dragonBoat.paddlePhase += dragonBoat.paddleSpeed;
+            [-25, 30].forEach((offset, idx) => {
+                const angle = Math.sin(dragonBoat.paddlePhase + idx * Math.PI) * 0.5;
+                ctx.save();
+                ctx.translate(offset, 14);
+                ctx.rotate(angle);
+                
+                // 桨杆
+                ctx.fillStyle = '#8B4513';
+                pixelRect(-3, 0, 6, 36, '#8B4513');
+                
+                // 桨叶
+                ctx.fillStyle = '#A0522D';
+                for (let py = 32; py < 48; py += 3) {
+                    const width = 16 - (py - 32) * 0.5;
+                    pixelRect(-width/2, py, width, 3, '#A0522D');
+                }
+                
+                ctx.restore();
+            });
+            
+            ctx.restore();
+        }
+        
+        function drawParticles() {
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12;
+                p.life--;
+                ctx.globalAlpha = p.life / 30;
+                
+                // 像素粒子
+                const size = Math.max(2, Math.floor(p.size * (p.life / 30)));
+                pixelRect(Math.floor(p.x), Math.floor(p.y), size, size, p.color);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        function drawFloatingTexts() {
+            floatingTexts = floatingTexts.filter(t => t.life > 0);
+            floatingTexts.forEach(txt => {
+                txt.y -= 1.5;
+                txt.life--;
+                ctx.globalAlpha = txt.life / 40;
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillStyle = txt.color;
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.textAlign = 'center';
+                ctx.strokeText(txt.text, Math.floor(txt.x), Math.floor(txt.y));
+                ctx.fillText(txt.text, Math.floor(txt.x), Math.floor(txt.y));
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        function drawUI(t) {
+            const level = LEVELS[currentLevel];
+            
+            // UI背景 - 像素块
+            ctx.fillStyle = 'rgba(44, 62, 80, 0.9)';
+            const uw = 320, uh = 70;
+            for (let py = 16; py < 16 + uh; py += 4) {
+                for (let px = W/2 - uw/2; px < W/2 + uw/2; px += 4) {
+                    pixelRect(px, py, 4, 4, 'rgba(44, 62, 80, 0.9)');
+                }
+            }
+            
+            // 边框
+            ctx.strokeStyle = '#F39C12';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(Math.floor(W/2 - uw/2), 16, uw, uh);
+            
+            // 内边框
+            ctx.strokeStyle = '#E74C3C';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(Math.floor(W/2 - uw/2) + 4, 20, uw - 8, uh - 8);
+            
+            ctx.fillStyle = '#FFF';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`第${level.level}关 ${level.name}`, W/2, 32);
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.font = 'bold 20px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('S:' + score, W/2 - 140, 58);
+            
+            const tc = timeLeft <= 10 ? '#E74C3C' : '#FFF';
+            ctx.fillStyle = tc;
+            ctx.font = 'bold 16px "Courier New", monospace';
+            ctx.fillText('T:' + Math.ceil(timeLeft), W/2 + 60, 58);
+            
+            ctx.fillStyle = '#95A5A6';
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('GOAL:' + level.targetScore, W/2, 80);
+        }
+        
+        function spawnZongzi() {
+            const rand = Math.random();
+            let cumulative = 0;
+            
+            for (const type of ZONGZI_TYPES) {
+                cumulative += type.probability;
+                if (rand < cumulative) {
+                    zongzis.push({
+                        x: Math.random() * (W - 120) + 60,
+                        y: -60,
+                        size: 40 + Math.random() * 12,
+                        type: type,
+                        rotation: 0,
+                        rotationSpeed: (Math.random() - 0.5) * 0.07,
+                        speed: LEVELS[currentLevel].fallSpeedMin + Math.random() * (LEVELS[currentLevel].fallSpeedMax - LEVELS[currentLevel].fallSpeedMin)
+                    });
+                    break;
+                }
+            }
+        }
+        
+        function spawnTrap() {
+            const level = LEVELS[currentLevel];
+            if (Math.random() < level.trapProbability) {
+                const type = TRAP_TYPES[Math.floor(Math.random() * TRAP_TYPES.length)];
+                traps.push({
+                    x: Math.random() * (W - 100) + 50,
+                    y: -55,
+                    size: 42,
+                    type: type,
+                    rotation: 0,
+                    rotationSpeed: (Math.random() - 0.5) * 0.1,
+                    speed: level.fallSpeedMin + Math.random() * (level.fallSpeedMax - level.fallSpeedMin) * 0.8
+                });
+            }
+        }
+        
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2;
+                const speed = 2 + Math.random() * 3.5;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    color: color,
+                    size: 4 + Math.random() * 4,
+                    life: 30
+                });
+            }
+        }
+        
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 40 });
+        }
+        
+        function update(t) {
+            gameTime++;
+            
+            const diff = dragonBoat.targetX - dragonBoat.x;
+            dragonBoat.x += diff * 0.2;
+            dragonBoat.x = Math.max(80, Math.min(W - 80, dragonBoat.x));
+            
+            zongzis.forEach(z => { z.y += z.speed; z.rotation += z.rotationSpeed; });
+            zongzis = zongzis.filter(z => z.y < H + 90);
+            
+            traps.forEach(tr => { tr.y += tr.speed; tr.rotation += tr.rotationSpeed; });
+            traps = traps.filter(tr => tr.y < H + 90);
+            
+            zongzis = zongzis.filter(z => {
+                const dx = z.x - dragonBoat.x;
+                const dy = z.y - dragonBoat.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 65) {
+                    score += z.type.points;
+                    stats.zongziCaught++;
+                    stats.byType[z.type.name] = (stats.byType[z.type.name] || 0) + 1;
+                    
+                    const c = z.type.isGolden ? '#FFA500' : '#27AE60';
+                    createParticles(z.x, z.y, c, z.type.isGolden ? 15 : 10);
+                    createFloatingText(z.x, z.y - 18, '+' + z.type.points, z.type.isGolden ? '#FFA500' : '#FFD700');
+                    return false;
+                }
+                return true;
+            });
+            
+            traps = traps.filter(tr => {
+                const dx = tr.x - dragonBoat.x;
+                const dy = tr.y - dragonBoat.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 55) {
+                    score = Math.max(0, score + tr.type.penalty);
+                    stats.trapsHit++;
+                    screenFlash = 8;
+                    createParticles(tr.x, tr.y, '#E74C3C', 8);
+                    createFloatingText(tr.x, tr.y - 18, tr.type.penalty.toString(), '#E74C3C');
+                    return false;
+                }
+                return true;
+            });
+        }
+        
+        function gameLoop(t) {
+            ctx.clearRect(0, 0, W, H);
+            
+            if (screenFlash > 0) {
+                ctx.fillStyle = `rgba(231, 76, 60, ${screenFlash * 0.04})`;
+                ctx.fillRect(0, 0, W, H);
+                screenFlash--;
+            }
+            
+            drawBackground(t);
+            
+            if (gameState === 'playing') {
+                zongzis.forEach(z => drawPixelZongzi(z));
+                traps.forEach(tr => drawPixelTrap(tr));
+                drawPixelBoat(t);
+                drawParticles();
+                drawFloatingTexts();
+                drawUI(t);
+                update(t);
+                
+                const level = LEVELS[currentLevel];
+                if (t - lastSpawnTime > level.spawnInterval) {
+                    spawnZongzi();
+                    spawnTrap();
+                    lastSpawnTime = t;
+                }
+                
+                timeLeft = level.duration - Math.floor((t - gameStartTime) / 1000);
+                if (timeLeft <= 0) endLevel();
+            } else if (gameState === 'menu') {
+                drawPixelBoat(t);
+            } else if (gameState === 'result' || gameState === 'final') {
+                drawPixelBoat(t);
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function calculateStars(s, target) {
+            if (s >= target * 1.5) return 3;
+            if (s >= target * 1.2) return 2;
+            if (s >= target) return 1;
+            return 0;
+        }
+        
+        function endLevel() {
+            gameState = 'result';
+            const level = LEVELS[currentLevel];
+            const passed = score >= level.targetScore;
+            const stars = calculateStars(score, level.targetScore);
+            levelStars[currentLevel] = Math.max(levelStars[currentLevel], stars);
+            
+            for (const [name, count] of Object.entries(stats.byType)) {
+                totalStats.byType[name] = (totalStats.byType[name] || 0) + count;
+            }
+            totalStats.zongziCaught += stats.zongziCaught;
+            totalStats.trapsHit += stats.trapsHit;
+            
+            let statsHTML = `<div class="stats-row"><span>接到粽子</span><span>${stats.zongziCaught}个</span></div>`;
+            for (const [name, count] of Object.entries(stats.byType)) {
+                statsHTML += `<div class="stats-row"><span>${name}</span><span>${count}个</span></div>`;
+            }
+            statsHTML += `<div class="stats-row"><span>碰到障碍</span><span>${stats.trapsHit}次</span></div>`;
+            
+            let resultHTML = `
+                <div class="level-badge">第${level.level}关 ${level.name}</div>
+                <h1 style="color: ${passed ? '#FFD700' : '#E74C3C'}">${passed ? '通关成功' : '再接再厉'}</h1>
+                <div class="score-display">${score}分</div>
+                <div class="stars-row">
+                    ${[1,2,3].map(i => `<span class="star-icon ${i <= stars ? '' : 'empty'}">★</span>`).join('')}
+                </div>
+                <div class="subtitle">目标: ${level.targetScore}分</div>
+                <div class="stats">${statsHTML}</div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="retryLevel()">重试</button>
+                    ${passed && currentLevel < LEVELS.length - 1 ? '<button class="btn" onclick="nextLevel()">下一关</button>' : ''}
+                </div>
+            `;
+            
+            if (passed && currentLevel === LEVELS.length - 1) {
+                resultHTML = `
+                    <div class="level-badge">全部通关</div>
+                    <h1 style="color: #FFD700">恭喜完成</h1>
+                    <div class="score-display">${score}分</div>
+                    <div class="stars-row">
+                        ${[1,2,3].map(i => `<span class="star-icon ${i <= stars ? '' : 'empty'}">★</span>`).join('')}
+                    </div>
+                    <div class="subtitle">最终关卡完成</div>
+                    <div class="stats">${statsHTML}</div>
+                    <button class="btn" onclick="showFinal()">查看成绩</button>
+                `;
+            }
+            
+            document.getElementById('resultContent').innerHTML = resultHTML;
+            document.getElementById('resultOverlay').style.display = 'flex';
+            document.getElementById('resultOverlay').classList.add('active');
+        }
+        
+        function retryLevel() {
+            score = 0; lastSpawnTime = performance.now();
+            zongzis = []; traps = []; particles = []; floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing'; gameStartTime = performance.now();
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('resultOverlay').classList.remove('active');
+        }
+        
+        function nextLevel() {
+            currentLevel++; score = 0; lastSpawnTime = performance.now();
+            zongzis = []; traps = []; particles = []; floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing'; gameStartTime = performance.now();
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('resultOverlay').classList.remove('active');
+        }
+        
+        function showFinal() {
+            gameState = 'final';
+            let starsHTML = '';
+            levelStars.forEach((stars, i) => {
+                starsHTML += `<div style="text-align:center;margin:0 8px;">
+                    <div style="font-size:12px;margin-bottom:3px;color:#C4A85A;font-weight:600;">第${i+1}关</div>
+                    <div style="display:flex;gap:3px;">
+                        ${[1,2,3].map(j => `<span class="star-icon ${j <= stars ? '' : 'empty'}" style="font-size:26px;">★</span>`).join('')}
+                    </div>
+                </div>`;
+            });
+            document.getElementById('finalStars').innerHTML = starsHTML;
+            
+            let statsHTML = `<div class="stats-row"><span>总星星</span><span>${levelStars.reduce((a,b)=>a+b,0)}/9 ★</span></div>`;
+            statsHTML += `<div class="stats-row"><span>总粽子</span><span>${totalStats.zongziCaught}个</span></div>`;
+            for (const [name, count] of Object.entries(totalStats.byType)) {
+                statsHTML += `<div class="stats-row"><span>${name}</span><span>${count}个</span></div>`;
+            }
+            statsHTML += `<div class="stats-row"><span>总障碍</span><span>${totalStats.trapsHit}次</span></div>`;
+            document.getElementById('finalStats').innerHTML = statsHTML;
+            
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('finalOverlay').style.display = 'flex';
+            document.getElementById('finalOverlay').classList.add('active');
+        }
+        
+        function startGame() {
+            playerName = document.getElementById('nickname').value || '玩家';
+            currentLevel = 0; score = 0; levelStars = [0,0,0];
+            totalStats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            lastSpawnTime = performance.now();
+            zongzis = []; traps = []; particles = []; floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing'; gameStartTime = performance.now();
+            document.getElementById('startOverlay').style.display = 'none';
+            document.getElementById('startOverlay').classList.remove('active');
+        }
+        
+        function restartAll() {
+            document.getElementById('finalOverlay').style.display = 'none';
+            document.getElementById('finalOverlay').classList.remove('active');
+            document.getElementById('startOverlay').style.display = 'flex';
+            document.getElementById('startOverlay').classList.add('active');
+            gameState = 'menu';
+        }
+        
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                dragonBoat.targetX = Math.max(80, dragonBoat.targetX - 65);
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                dragonBoat.targetX = Math.min(W - 80, dragonBoat.targetX + 65);
+            }
+        });
+        
+        document.addEventListener('mousemove', e => { dragonBoat.targetX = e.clientX; });
+        
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            dragonBoat.targetX = e.touches[0].clientX;
+        });
+        
+        canvas.addEventListener('touchstart', e => {
+            e.preventDefault();
+            dragonBoat.targetX = e.touches[0].clientX;
+        });
+        
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartAllBtn').addEventListener('click', restartAll);
+        
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

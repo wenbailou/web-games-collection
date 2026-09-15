@@ -1,0 +1,13 @@
+{
+  "root": {
+    "nodeId": "gen-game",
+    "kind": "page-leaf",
+    "pageIds": ["page-game"],
+    "output": "pages/game.html",
+    "sharedRegions": [],
+    "privateRegions": ["full game page"],
+    "mutableSlots": [],
+    "status": "generated",
+    "children": []
+  }
+}

@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>拼图游戏后台</title>
+<style>
+  :root {
+    --deep-green: #002D28;
+    --sand: #CEA472;
+    --ui-deep-green: #00726D;
+    --black: #000000;
+    --white: #FFFFFF;
+    --gray-80: #333333;
+    --gray-60: #666666;
+    --gray-20: #CCCCCC;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: var(--deep-green);
+    color: var(--white);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    padding: 20px;
+    padding-top: calc(env(safe-area-inset-top, 0) + 20px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0) + 20px);
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 24px;
+    color: var(--sand);
+    margin-bottom: 6px;
+  }
+  .header p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .card {
+    background: var(--white);
+    color: var(--black);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.3);
+  }
+  .card h2 {
+    font-size: 17px;
+    color: var(--deep-green);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .upload-area {
+    border: 2px dashed var(--gray-20);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--sand);
+    background: rgba(206, 164, 114, 0.08);
+  }
+  .upload-area .icon { font-size: 36px; margin-bottom: 8px; }
+  .upload-area .text { color: var(--gray-60); font-size: 14px; }
+  .upload-area .hint { color: var(--gray-60); font-size: 12px; margin-top: 6px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    font-family: inherit;
+    min-height: 40px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--sand);
+    color: var(--deep-green);
+  }
+  .btn-secondary {
+    background: var(--ui-deep-green);
+    color: var(--white);
+  }
+  .btn-danger {
+    background: transparent;
+    color: #c0392b;
+    border: 1px solid #c0392b;
+  }
+  .btn-sm { padding: 7px 12px; font-size: 13px; min-height: 34px; }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 420px) {
+    .image-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .image-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid transparent;
+    background: #f5f5f5;
+    aspect-ratio: 1 / 1;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.1s;
+  }
+  .image-item:hover { transform: scale(1.02); }
+  .image-item.active { border-color: var(--sand); }
+  .image-item.selected { outline: 3px solid var(--ui-deep-green); outline-offset: -3px; }
+  .image-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .image-item .badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: var(--sand);
+    color: var(--deep-green);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 10px;
+    display: none;
+  }
+  .image-item.active .badge { display: block; }
+  .image-item .actions {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 8px;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .image-item:hover .actions, .image-item.active .actions { opacity: 1; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--gray-60);
+    font-size: 14px;
+    grid-column: 1 / -1;
+  }
+
+  .storage-bar {
+    background: #f0f0f0;
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .storage-bar .fill {
+    background: var(--ui-deep-green);
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.3s;
+  }
+  .storage-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--gray-60);
+    margin-top: 6px;
+  }
+
+  .toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 45, 40, 0.95);
+    color: var(--sand);
+    padding: 14px 26px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 100;
+    display: none;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    text-align: center;
+    max-width: 80vw;
+  }
+  .toast.show { display: block; animation: toastFade 1.6s ease forwards; }
+  @keyframes toastFade {
+    0% { opacity: 0; transform: translate(-50%, -40%); }
+    15% { opacity: 1; transform: translate(-50%, -50%); }
+    85% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -60%); }
+  }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--gray-60);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--gray-20);
+  }
+  .info-row:last-child { border-bottom: none; }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gray-20);
+    margin-right: 6px;
+  }
+  .status-dot.ready { background: #27ae60; }
+  .status-dot.empty { background: #e74c3c; }
+
+  .input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--gray-20);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--black);
+    background: var(--white);
+    transition: border-color 0.2s;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--ui-deep-green);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .stat-item {
+    background: #f8f8f8;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--gray-60);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--deep-green);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>拼图游戏后台</h1>
+    <p>上传图片并设置当前游戏使用的拼图图片</p>
+  </div>
+
+  <div class="card">
+    <h2>📊 访问统计</h2>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">总访问量 (PV)</div>
+        <div class="stat-value" id="statPV">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">独立访客 (UV)</div>
+        <div class="stat-value" id="statUV">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">今日PV</div>
+        <div class="stat-value" id="statTodayPV">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">今日UV</div>
+        <div class="stat-value" id="statTodayUV">-</div>
+      </div>
+    </div>
+    <button id="refreshStatsBtn" class="btn btn-secondary" style="width:100%;margin-top:12px;">刷新统计</button>
+  </div>
+
+  <div class="card">
+    <h2>📤 上传图片</h2>
+    <div id="uploadArea" class="upload-area">
+      <div class="icon">🖼️</div>
+      <div class="text">点击或拖拽上传图片</div>
+      <div class="hint">支持 JPG、PNG、GIF · 自动居中裁剪为正方形</div>
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🖼️ 图片库</h2>
+    <div class="toolbar">
+      <button id="setLevel1Btn" class="btn btn-primary" disabled>设为第1关</button>
+      <button id="setLevel2Btn" class="btn btn-primary" disabled>设为第2关</button>
+      <button id="setLevel3Btn" class="btn btn-primary" disabled>设为第3关</button>
+      <button id="deleteBtn" class="btn btn-danger" disabled>删除选中</button>
+      <button id="clearAllBtn" class="btn btn-secondary">清空全部</button>
+    </div>
+    <div id="imageGrid" class="image-grid">
+      <div class="empty-state">暂无图片，请上传</div>
+    </div>
+    <div class="storage-info">
+      <span>已用存储：<span id="usedSize">0 KB</span></span>
+      <span id="statusText"><span class="status-dot empty"></span>未设置关卡图片</span>
+    </div>
+    <div class="storage-bar"><div id="storageFill" class="fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>💬 产品点文案（站点A）</h2>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-size:13px;color:var(--gray-60);margin-bottom:6px;">第1关文案</label>
+      <input type="text" id="productDesc1" class="input" placeholder="输入第1关产品点介绍（留空则不显示）" maxlength="100">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-size:13px;color:var(--gray-60);margin-bottom:6px;">第2关文案</label>
+      <input type="text" id="productDesc2" class="input" placeholder="输入第2关产品点介绍（留空则不显示）" maxlength="100">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-size:13px;color:var(--gray-60);margin-bottom:6px;">第3关文案</label>
+      <input type="text" id="productDesc3" class="input" placeholder="输入第3关产品点介绍（留空则不显示）" maxlength="100">
+    </div>
+    <button id="saveProductDescBtn" class="btn btn-primary" style="width:100%;">保存文案</button>
+  </div>
+
+  <div class="card">
+    <h2>ℹ️ 使用说明</h2>
+    <div class="info-row">
+      <span>1. 上传图片到图片库</span>
+    </div>
+    <div class="info-row">
+      <span>2. 选中图片，分别设为第1/2/3关</span>
+    </div>
+    <div class="info-row">
+      <span>3. 编辑产品点文案（仅站点A显示）</span>
+    </div>
+    <div class="info-row">
+      <span>4. 玩家每关将使用不同图片进行拼图</span>
+    </div>
+    <div style="margin-top:14px;">
+      <a href="拼图游戏.html" class="btn btn-primary" style="width:100%;text-decoration:none;">打开游戏页面</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============ Site Config ============
+  const urlParams = new URLSearchParams(window.location.search);
+  let SITE_ID = urlParams.get('site');
+  if (!SITE_ID) {
+    SITE_ID = window.location.hostname.includes('-b.') ? 'site_b' : 'site_a';
+  }
+
+  // ============ Supabase Config ============
+  const SUPABASE = {
+    URL: 'https://pgdytckhcgrvgdztxyut.supabase.co',
+    KEY: 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+    T_IMAGES: 'puzzle_images',
+    T_LEVEL_CONFIG: 'puzzle_level_config',
+    T_PAGE_VIEWS: 'puzzle_page_views'
+  };
+  const SB_HEADERS = {
+    'Content-Type': 'application/json',
+    'apikey': SUPABASE.KEY,
+    'Authorization': 'Bearer ' + SUPABASE.KEY,
+    'Prefer': 'return=representation'
+  };
+
+  function sbUrl(path, query) {
+    return SUPABASE.URL + '/rest/v1/' + path + (query ? '?' + query : '');
+  }
+
+  async function sbSelect(path, query) {
+    let baseUrl = sbUrl(path, query);
+    if (!baseUrl.includes('limit=')) {
+      baseUrl += (baseUrl.includes('?') ? '&' : '?') + 'limit=1000';
+    }
+    const allRows = [];
+    let offset = 0;
+    const PAGE_SIZE = 1000;
+    while (true) {
+      const pageUrl = baseUrl + '&offset=' + offset;
+      const resp = await fetch(pageUrl, { headers: Object.assign({}, SB_HEADERS, { 'Prefer': 'count=exact' }) });
+      if (!resp.ok) throw new Error('SELECT ' + path + ' failed: ' + resp.status);
+      const data = await resp.json();
+      if (!data || data.length === 0) break;
+      allRows.push.apply(allRows, data);
+      const range = resp.headers.get('Content-Range');
+      if (range) {
+        const total = parseInt(range.split('/')[1], 10);
+        if (allRows.length >= total) break;
+      }
+      if (data.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
+    }
+    return allRows;
+  }
+
+  async function sbInsert(path, rows) {
+    const resp = await fetch(sbUrl(path), {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Prefer': 'return=representation,resolution=merge-duplicates' }),
+      body: JSON.stringify(rows)
+    });
+    if (!resp.ok) throw new Error('INSERT ' + path + ' failed: ' + resp.status);
+    return await resp.json();
+  }
+
+  async function sbUpsert(path, rows) {
+    const resp = await fetch(sbUrl(path), {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Prefer': 'return=representation,resolution=merge-duplicates' }),
+      body: JSON.stringify(rows)
+    });
+    if (!resp.ok) throw new Error('UPSERT ' + path + ' failed: ' + resp.status);
+    return await resp.json();
+  }
+
+  async function sbUpdate(path, query, patch) {
+    const resp = await fetch(sbUrl(path, query), {
+      method: 'PATCH',
+      headers: SB_HEADERS,
+      body: JSON.stringify(patch)
+    });
+    if (!resp.ok) throw new Error('UPDATE ' + path + ' failed: ' + resp.status);
+    return await resp.json();
+  }
+
+  async function sbDelete(path, query) {
+    const resp = await fetch(sbUrl(path, query), {
+      method: 'DELETE',
+      headers: SB_HEADERS
+    });
+    if (!resp.ok) throw new Error('DELETE ' + path + ' failed: ' + resp.status);
+    return true;
+  }
+
+  let images = [];
+  let levelConfig = { level1: null, level2: null, level3: null, product_desc1: '', product_desc2: '', product_desc3: '' };
+  let selectedId = null;
+
+  function init() {
+    setupEvents();
+    refreshAll();
+    loadStats();
+  }
+
+  async function refreshAll() {
+    showLoading(true);
+    try {
+      const imagesRows = await sbSelect(SUPABASE.T_IMAGES, 'site=eq.' + encodeURIComponent(SITE_ID) + '&select=id,name,data_url,created_at&order=created_at.asc');
+      images = imagesRows || [];
+
+      let configRows;
+      try {
+        configRows = await sbSelect(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID) + '&select=level1,level2,level3');
+      } catch(configErr) {
+        if (configErr.message.includes('400')) {
+          try {
+            await sbUpsert(SUPABASE.T_LEVEL_CONFIG, [{ id: SITE_ID, level1: null, level2: null, level3: null }]);
+            configRows = await sbSelect(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID) + '&select=level1,level2,level3');
+          } catch(createErr) {
+            showToast('创建站点配置失败：' + createErr.message);
+            configRows = [];
+          }
+        } else {
+          throw configErr;
+        }
+      }
+      levelConfig = configRows[0] || { level1: null, level2: null, level3: null };
+    } catch(e) {
+      showToast('加载失败：' + e.message);
+      images = [];
+      levelConfig = { level1: null, level2: null, level3: null };
+    }
+    showLoading(false);
+    renderGrid();
+    loadProductDescFromCloud();
+  }
+
+  function showLoading(loading) {
+    const grid = document.getElementById('imageGrid');
+    if (loading) {
+      grid.innerHTML = '<div class="empty-state">加载中...</div>';
+    }
+  }
+
+  function getImageLevelBadges(imgId) {
+    const badges = [];
+    if (levelConfig.level1 === imgId) badges.push('1');
+    if (levelConfig.level2 === imgId) badges.push('2');
+    if (levelConfig.level3 === imgId) badges.push('3');
+    return badges;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('imageGrid');
+
+    if (!images.length) {
+      grid.innerHTML = '<div class="empty-state">暂无图片，请上传</div>';
+    } else {
+      let html = '';
+      for (const img of images) {
+        const badges = getImageLevelBadges(img.id);
+        const isUsed = badges.length > 0;
+        html += '<div class="image-item ' + (isUsed ? 'active' : '') + '" data-id="' + img.id + '">' +
+          '<img src="' + img.data_url + '" alt="">' +
+          (badges.length ? '<span class="badge">第' + badges.join('/') + '关</span>' : '') +
+          '<div class="actions">' +
+            '<button class="btn btn-secondary btn-sm set-btn" data-id="' + img.id + '" data-lvl="1">第1关</button>' +
+            '<button class="btn btn-secondary btn-sm set-btn" data-id="' + img.id + '" data-lvl="2">第2关</button>' +
+            '<button class="btn btn-secondary btn-sm set-btn" data-id="' + img.id + '" data-lvl="3">第3关</button>' +
+            '<button class="btn btn-danger btn-sm del-btn" data-id="' + img.id + '">删除</button>' +
+          '</div>' +
+        '</div>';
+      }
+      grid.innerHTML = html;
+    }
+
+    updateToolbar();
+    updateStorageInfo();
+    updateStatus();
+  }
+
+  function updateToolbar() {
+    const hasSelected = !!selectedId;
+    const isSetL1 = levelConfig.level1 === selectedId;
+    const isSetL2 = levelConfig.level2 === selectedId;
+    const isSetL3 = levelConfig.level3 === selectedId;
+
+    document.getElementById('setLevel1Btn').disabled = !hasSelected || isSetL1;
+    document.getElementById('setLevel2Btn').disabled = !hasSelected || isSetL2;
+    document.getElementById('setLevel3Btn').disabled = !hasSelected || isSetL3;
+    document.getElementById('deleteBtn').disabled = !hasSelected;
+  }
+
+  function updateStorageInfo() {
+    let total = 0;
+    for (const img of images) {
+      total += img.data_url ? img.data_url.length * 2 : 0;
+    }
+    const kb = (total / 1024).toFixed(1);
+    document.getElementById('usedSize').textContent = kb + ' KB';
+
+    const percent = Math.min(100, (total / (5 * 1024 * 1024)) * 100);
+    document.getElementById('storageFill').style.width = percent + '%';
+  }
+
+  function updateStatus() {
+    const setCount = (levelConfig.level1 ? 1 : 0) + (levelConfig.level2 ? 1 : 0) + (levelConfig.level3 ? 1 : 0);
+    const statusEl = document.getElementById('statusText');
+    if (setCount === 3) {
+      statusEl.innerHTML = '<span class="status-dot ready"></span>3关图片已设置';
+    } else {
+      statusEl.innerHTML = '<span class="status-dot empty"></span>已设置 ' + setCount + '/3 关图片';
+    }
+  }
+
+  function setupEvents() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+
+    uploadArea.addEventListener('click', function() { fileInput.click(); });
+    fileInput.addEventListener('change', function(e) {
+      handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    uploadArea.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', function() {
+      uploadArea.classList.remove('dragover');
+    });
+    uploadArea.addEventListener('drop', function(e) {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById('imageGrid').addEventListener('click', function(e) {
+      const item = e.target.closest('.image-item');
+      if (item) {
+        selectedId = item.dataset.id;
+        document.querySelectorAll('.image-item').forEach(function(el) { el.classList.remove('selected'); });
+        item.classList.add('selected');
+        updateToolbar();
+      }
+
+      const setBtn = e.target.closest('.set-btn');
+      if (setBtn) {
+        selectedId = setBtn.dataset.id;
+        const level = parseInt(setBtn.dataset.lvl, 10);
+        setLevelImage(level);
+        return;
+      }
+
+      const delBtn = e.target.closest('.del-btn');
+      if (delBtn) {
+        selectedId = delBtn.dataset.id;
+        deleteSelected();
+        return;
+      }
+    });
+
+    document.getElementById('setLevel1Btn').addEventListener('click', function() { setLevelImage(1); });
+    document.getElementById('setLevel2Btn').addEventListener('click', function() { setLevelImage(2); });
+    document.getElementById('setLevel3Btn').addEventListener('click', function() { setLevelImage(3); });
+    document.getElementById('deleteBtn').addEventListener('click', deleteSelected);
+    document.getElementById('clearAllBtn').addEventListener('click', function() {
+      if (!images.length) return;
+      if (confirm('确定清空所有图片吗？此操作不可恢复。')) {
+        clearAll();
+      }
+    });
+
+    document.getElementById('saveProductDescBtn').addEventListener('click', saveProductDesc);
+    document.getElementById('refreshStatsBtn').addEventListener('click', loadStats);
+  }
+
+  async function loadStats() {
+    try {
+      const allRows = await sbSelect(SUPABASE.T_PAGE_VIEWS, 'select=visitor_id,created_at');
+
+      const pv = allRows.length;
+      const uv = new Set(allRows.map(function(r) { return r.visitor_id; })).size;
+
+      const now = new Date();
+      const beijingOffset = 8 * 60 * 60 * 1000;
+      const beijingNow = new Date(now.getTime() + beijingOffset);
+      const beijingTodayStart = new Date(Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate()));
+      const todayStartMs = beijingTodayStart.getTime() - beijingOffset;
+
+      let todayPV = 0;
+      let todayUVSet = new Set();
+      for (let i = 0; i < allRows.length; i++) {
+        const rowMs = new Date(allRows[i].created_at).getTime();
+        if (rowMs >= todayStartMs) {
+          todayPV++;
+          todayUVSet.add(allRows[i].visitor_id);
+        }
+      }
+
+      document.getElementById('statPV').textContent = pv;
+      document.getElementById('statUV').textContent = uv;
+      document.getElementById('statTodayPV').textContent = todayPV;
+      document.getElementById('statTodayUV').textContent = todayUVSet.size;
+    } catch(e) {
+      document.getElementById('statPV').textContent = '加载失败';
+      document.getElementById('statUV').textContent = '';
+      document.getElementById('statTodayPV').textContent = '';
+      document.getElementById('statTodayUV').textContent = '';
+    }
+  }
+
+  async function loadProductDescFromCloud() {
+    try {
+      const rows = await sbSelect(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID) + '&select=product_desc1,product_desc2,product_desc3');
+      if (rows[0]) {
+        levelConfig.product_desc1 = rows[0].product_desc1 || '';
+        levelConfig.product_desc2 = rows[0].product_desc2 || '';
+        levelConfig.product_desc3 = rows[0].product_desc3 || '';
+      }
+    } catch(e) {
+      // product_desc fields not yet added to database
+      levelConfig.product_desc1 = '';
+      levelConfig.product_desc2 = '';
+      levelConfig.product_desc3 = '';
+    }
+    document.getElementById('productDesc1').value = levelConfig.product_desc1;
+    document.getElementById('productDesc2').value = levelConfig.product_desc2;
+    document.getElementById('productDesc3').value = levelConfig.product_desc3;
+  }
+
+  async function saveProductDesc() {
+    const desc1 = document.getElementById('productDesc1').value.trim();
+    const desc2 = document.getElementById('productDesc2').value.trim();
+    const desc3 = document.getElementById('productDesc3').value.trim();
+
+    const btn = document.getElementById('saveProductDescBtn');
+    btn.textContent = '保存中...';
+    btn.disabled = true;
+
+    try {
+      await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), {
+        product_desc1: desc1,
+        product_desc2: desc2,
+        product_desc3: desc3
+      });
+      levelConfig.product_desc1 = desc1;
+      levelConfig.product_desc2 = desc2;
+      levelConfig.product_desc3 = desc3;
+      showToast('产品点文案已保存');
+    } catch(e) {
+      showToast('保存失败，请先在数据库执行 add_product_desc_fields.sql');
+    }
+    btn.textContent = '保存文案';
+    btn.disabled = false;
+  }
+
+  function handleFiles(files) {
+    const imageFiles = Array.from(files).filter(function(f) { return f.type.startsWith('image/'); });
+    if (!imageFiles.length) {
+      showToast('请选择图片文件');
+      return;
+    }
+
+    const MAX_SIZE = 20 * 1024 * 1024;
+    for (const f of imageFiles) {
+      if (f.size > MAX_SIZE) {
+        showToast(f.name + ' 超过20MB限制');
+        return;
+      }
+    }
+
+    let processed = 0;
+    for (const file of imageFiles) {
+      processAndUpload(file, function() {
+        processed++;
+        if (processed === imageFiles.length) {
+          refreshAll().then(function() {
+            showToast('上传成功 ' + imageFiles.length + ' 张图片');
+          });
+        }
+      });
+    }
+  }
+
+  function processAndUpload(file, callback) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        let width = img.width;
+        let height = img.height;
+        const MAX_DIM = 2048;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          if (width > height) {
+            height = (height * MAX_DIM) / width;
+            width = MAX_DIM;
+          } else {
+            width = (width * MAX_DIM) / height;
+            height = MAX_DIM;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const newId = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        sbInsert(SUPABASE.T_IMAGES, [{ id: newId, name: file.name, data_url: dataUrl, site: SITE_ID }]).then(function() {
+          callback();
+        }).catch(function(err) {
+          showToast('上传失败：' + err.message);
+          callback();
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function setLevelImage(level) {
+    if (!selectedId) return;
+    const patch = {};
+    patch['level' + level] = selectedId;
+    try {
+      await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), patch);
+      levelConfig['level' + level] = selectedId;
+      renderGrid();
+      showToast('已设为第' + level + '关图片');
+    } catch(e) {
+      showToast('设置失败：' + e.message);
+    }
+  }
+
+  async function deleteSelected() {
+    if (!selectedId) return;
+    const img = images.find(function(i) { return i.id === selectedId; });
+    if (!confirm('确定删除图片' + (img ? '「' + img.name + '」' : '') + '吗？')) return;
+    try {
+      await sbDelete(SUPABASE.T_IMAGES, 'id=eq.' + encodeURIComponent(selectedId));
+      if (levelConfig.level1 === selectedId) {
+        await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), { level1: null });
+        levelConfig.level1 = null;
+      }
+      if (levelConfig.level2 === selectedId) {
+        await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), { level2: null });
+        levelConfig.level2 = null;
+      }
+      if (levelConfig.level3 === selectedId) {
+        await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), { level3: null });
+        levelConfig.level3 = null;
+      }
+      selectedId = null;
+      await refreshAll();
+      showToast('已删除');
+    } catch(e) {
+      showToast('删除失败：' + e.message);
+    }
+  }
+
+  async function clearAll() {
+    if (!confirm('确定清空全部图片吗？此操作不可恢复。')) return;
+    try {
+      const rows = await sbSelect(SUPABASE.T_IMAGES, 'site=eq.' + encodeURIComponent(SITE_ID) + '&select=id');
+      for (const r of rows) {
+        await sbDelete(SUPABASE.T_IMAGES, 'id=eq.' + encodeURIComponent(r.id));
+      }
+      await sbUpdate(SUPABASE.T_LEVEL_CONFIG, 'id=eq.' + encodeURIComponent(SITE_ID), { level1: null, level2: null, level3: null });
+      levelConfig = { level1: null, level2: null, level3: null };
+      selectedId = null;
+      await refreshAll();
+      showToast('已清空全部图片');
+    } catch(e) {
+      showToast('清空失败：' + e.message);
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.remove('show');
+    void toast.offsetWidth;
+    toast.classList.add('show');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

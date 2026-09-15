@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#fce9c9">
+    <title>龙舟夺粽</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: linear-gradient(135deg, #fef5e0 0%, #fce9c9 50%, #fde4c9 100%);
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        
+        canvas { 
+            display: block; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+        }
+        
+        /* 遮罩层 - 面板自身滚动，遮罩不可滚动避免双滚动条 */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none; z-index: 10;
+            background: rgba(255, 243, 224, 0.92);
+        }
+        .overlay.active { pointer-events: auto; }
+        
+        /* 面板设计 - 参考飞花令游戏：面板整体可滚动 + 明细区域独立滚动 */
+        .panel {
+            background: white;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 30px 28px;
+            text-align: center;
+            max-width: 400px;
+            width: 92%;
+            margin: auto;
+            max-height: 90vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            animation: slideUp 0.4s ease;
+            color: #5d4e37;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .panel::-webkit-scrollbar { width: 0; display: none; }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .panel h1 {
+            font-size: 36px; font-weight: bold;
+            background: linear-gradient(135deg, #f5a623 0%, #f7b84e 50%, #f5a623 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px; letter-spacing: 2px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .panel h1 .title-icon {
+            font-size: 30px;
+            -webkit-text-fill-color: initial;
+        }
+        
+        .panel .subtitle {
+            font-size: 16px; color: #8d6e63; margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        /* 输入框 */
+        .panel input[type="text"] {
+            width: 100%; padding: 14px 18px;
+            border: 2px solid #f0e6d3;
+            background: #fffbf5;
+            font-size: 18px; text-align: center;
+            outline: none; color: #5d4e37;
+            border-radius: 50px;
+            margin-bottom: 16px;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .panel input[type="text"]:focus {
+            border-color: #f5a623;
+            box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+        }
+        .panel input[type="text"]::placeholder {
+            color: #c4b5a5;
+        }
+        
+        /* 按钮 - 参考连线游戏 */
+        .btn {
+            display: inline-block;
+            padding: 12px 32px;
+            border: none;
+            font-size: 17px; font-weight: bold;
+            cursor: pointer; margin-top: 10px;
+            background: linear-gradient(90deg, #f5a623 0%, #f7b84e 100%);
+            color: white;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(245, 166, 35, 0.35);
+            font-family: inherit;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 166, 35, 0.45);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            color: #6b7280;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .btn-secondary:hover {
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+        
+        /* 分数显示 */
+        .score-display {
+            font-size: 52px; font-weight: bold;
+            color: #f5a623;
+            margin: 12px 0;
+            text-shadow: 2px 2px 8px rgba(245, 166, 35, 0.25);
+        }
+        
+        /* 星星 */
+        .stars-row { display: flex; gap: 8px; justify-content: center; margin: 15px 0; }
+        .star-icon {
+            font-size: 40px;
+            animation: starPop 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55) backwards;
+        }
+        .star-icon:nth-child(1) { animation-delay: 0.1s; }
+        .star-icon:nth-child(2) { animation-delay: 0.25s; }
+        .star-icon:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes starPop {
+            from { opacity: 0; transform: scale(0) rotate(-20deg); }
+            to { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        .star-icon.empty { opacity: 0.25; filter: grayscale(1); }
+        
+        /* 结算数据明细 - 独立可滚动区域 */
+        .stats {
+            margin: 15px 0;
+            font-size: 14px;
+            color: #6d5d4d;
+            line-height: 1.8;
+            text-align: left;
+            padding: 15px 18px;
+            background: #fffbf5;
+            border-radius: 14px;
+            border: 1.5px dashed #f0e6d3;
+            font-weight: 500;
+            max-width: 280px;
+            margin-left: auto;
+            margin-right: auto;
+            max-height: 220px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .stats::-webkit-scrollbar { width: 4px; }
+        .stats::-webkit-scrollbar-thumb { background: #e0d5c5; border-radius: 2px; }
+        .stats::-webkit-scrollbar-track { background: transparent; }
+        .stats-row {
+            display: flex; justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px dashed rgba(245, 166, 35, 0.12);
+        }
+        .stats-row:last-child { border-bottom: none; }
+        .stats-row span:last-child { font-weight: bold; color: #5d4e37; }
+        
+        /* Emoji装饰行 */
+        .emoji-row { 
+            display: flex; gap: 10px; 
+            justify-content: center; 
+            margin: 15px 0; 
+            font-size: 36px; 
+        }
+        
+        .button-group { 
+            display: flex; 
+            gap: 10px; 
+            justify-content: center; 
+            margin-top: 15px; 
+            flex-wrap: wrap;
+        }
+        
+        /* 关卡徽章 */
+        .level-badge {
+            display: inline-block;
+            padding: 8px 22px;
+            background: linear-gradient(90deg, #f5a623 0%, #f7b84e 100%);
+            color: white;
+            border-radius: 50px;
+            font-size: 14px; font-weight: bold;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(245, 166, 35, 0.3);
+        }
+        
+        /* 提示 */
+        .tip {
+            font-size: 13px; color: #a89080; margin-top: 15px;
+            font-weight: 500;
+        }
+        
+        /* 玩家信息 */
+        .player-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 0;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-radius: 50px;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .player-label {
+            font-size: 13px;
+            color: #4ade80;
+            font-weight: 500;
+        }
+        .player-value {
+            font-size: 16px;
+            color: #16a34a;
+            font-weight: bold;
+        }
+        
+        /* 响应式 - 手机适配 */
+        @media (max-width: 500px) {
+            .panel { 
+                padding: 24px 18px; 
+                border-radius: 18px;
+                max-height: 88vh;
+            }
+            .panel h1 { font-size: 28px; }
+            .panel h1 .title-icon { font-size: 24px; }
+            .panel .subtitle { font-size: 14px; }
+            .panel input[type="text"] { padding: 12px 16px; font-size: 16px; }
+            .score-display { font-size: 42px; }
+            .btn { padding: 12px 28px; font-size: 16px; min-height: 46px; }
+            .btn-secondary { padding: 10px 24px; font-size: 15px; }
+            .emoji-row { font-size: 30px; }
+            .stats { font-size: 13px; padding: 12px 15px; max-width: 240px; max-height: 180px; }
+            .level-badge { font-size: 13px; padding: 6px 18px; }
+            .tip { font-size: 12px; }
+            .star-icon { font-size: 34px; }
+        }
+        
+        /* 超小屏幕 */
+        @media (max-width: 380px) {
+            .panel { padding: 20px 14px; max-height: 86vh; }
+            .panel h1 { font-size: 24px; }
+            .btn { padding: 10px 22px; font-size: 15px; }
+            .emoji-row { font-size: 26px; gap: 8px; }
+            .stats { max-height: 150px; }
+        }
+        
+        /* 横屏模式 */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .panel { 
+                padding: 18px 22px;
+                max-width: 450px;
+                max-height: 80vh;
+            }
+            .panel h1 { font-size: 24px; margin-bottom: 4px; }
+            .panel .subtitle { margin-bottom: 10px; font-size: 14px; }
+            .panel input[type="text"] { margin-bottom: 10px; padding: 10px; }
+            .btn { padding: 8px 20px; font-size: 15px; margin-top: 6px; }
+            .stats { margin: 8px 0; padding: 10px 14px; max-height: 120px; }
+        }
+        
+        /* 触摸反馈 */
+        @media (hover: none) and (pointer: coarse) {
+            .btn:active { transform: scale(0.96); transition: transform 0.1s; }
+            body {
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- 开始界面 -->
+    <div class="overlay active" id="startOverlay">
+        <div class="panel">
+            <h1>
+                <span class="title-icon">🛶</span>
+                龙舟夺粽
+                <span class="title-icon">🛶</span>
+            </h1>
+            <div class="subtitle">端午节快乐 🎋</div>
+            <div class="emoji-row">
+                <span>🐲</span><span>🫔</span><span>⭐</span><span>🎋</span>
+            </div>
+            <input type="text" id="nickname" placeholder="输入你的名字" maxlength="10">
+            <button class="btn" id="startBtn">🎮 开始游戏</button>
+            <div class="tip">💡 触碰屏幕控制龙舟</div>
+        </div>
+    </div>
+    
+    <!-- 关卡结算界面 -->
+    <div class="overlay" id="resultOverlay" style="display: none;">
+        <div class="panel">
+            <div id="resultContent"></div>
+        </div>
+    </div>
+    
+    <!-- 最终通关界面 -->
+    <div class="overlay" id="finalOverlay" style="display: none;">
+        <div class="panel">
+            <div class="emoji-row" style="font-size: 45px; margin-bottom: 8px;">
+                <span>🏆</span>
+            </div>
+            <h1 style="font-size: 28px;">
+                全部通关！
+            </h1>
+            <div class="subtitle">粽子大师 🫔✨</div>
+            <div class="stars-row" id="finalStars"></div>
+            <div class="player-info">
+                <span class="player-label">玩家</span>
+                <span class="player-value" id="finalPlayerName"></span>
+            </div>
+            <div class="stats" id="finalStats"></div>
+            <button class="btn" id="restartAllBtn">🔄 再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+        
+        let gameState = 'menu';
+        let currentLevel = 0;
+        let score = 0;
+        let timeLeft = 60;
+        let gameStartTime = 0;
+        let lastSpawnTime = 0;
+        let playerName = '';
+        let levelStars = [0, 0, 0];
+        let screenFlash = 0;
+        
+        // 粽子类型定义 - 使用单个emoji确保正确显示
+        const ZONGZI_TYPES = [
+            { id: 'normal', name: '白米粽', points: 10, emoji: '🫔', probability: 0.50 },
+            { id: 'meat', name: '鲜肉粽', points: 15, emoji: '🍖', probability: 0.25 },
+            { id: 'bean', name: '豆沙粽', points: 20, emoji: '🍡', probability: 0.15 },
+            { id: 'egg', name: '蛋黄粽', points: 30, emoji: '🥚', probability: 0.08 },
+            { id: 'golden', name: '神奇金粽', points: 50, emoji: '🌟', isGolden: true, probability: 0.02 }
+        ];
+        
+        // 扣分道具类型
+        const TRAP_TYPES = [
+            { id: 'bitter', name: '苦瓜', penalty: -20, emoji: '🥬' },
+            { id: 'mushroom', name: '毒蘑菇', penalty: -30, emoji: '🍄' },
+            { id: 'stone', name: '石头', penalty: -15, emoji: '🪨' }
+        ];
+        
+        // 关卡配置 - 难度递增
+        const LEVELS = [
+            { level: 1, name: '初学乍练', duration: 60, targetScore: 250, spawnInterval: 1200, fallSpeedMin: 3.0, fallSpeedMax: 5.0, trapProbability: 0.1, windStrength: 0.3 },
+            { level: 2, name: '小有所成', duration: 60, targetScore: 450, spawnInterval: 900, fallSpeedMin: 3.8, fallSpeedMax: 5.8, trapProbability: 0.2, windStrength: 0.6 },
+            { level: 3, name: '炉火纯青', duration: 60, targetScore: 700, spawnInterval: 650, fallSpeedMin: 4.8, fallSpeedMax: 7.0, trapProbability: 0.3, windStrength: 1.0 }
+        ];
+        
+        const dragonBoat = {
+            x: W / 2, y: H - 100, emoji: '🛶', targetX: W / 2
+        };
+        
+        let zongzis = [];
+        let traps = [];
+        let particles = [];
+        let floatingTexts = [];
+        let stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+        let totalStats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+        
+        // 屏幕适配
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            dragonBoat.x = Math.min(Math.max(dragonBoat.x, 80), W - 80);
+            dragonBoat.y = H - 100;
+        }
+        window.addEventListener('resize', resize);
+        
+        // 基础背景层 - 纯色天空和湖面（响应式）
+        function drawBackground(t) {
+            const isSmallScreen = W < 500;
+            const skyHeight = H * 0.5;
+            
+            // 天空渐变
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, skyHeight);
+            skyGrad.addColorStop(0, '#ffecd2');
+            skyGrad.addColorStop(0.5, '#fcb69f');
+            skyGrad.addColorStop(1, '#ffecd2');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, skyHeight);
+            
+            // 山峦剪影
+            ctx.fillStyle = 'rgba(180, 140, 100, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(0, skyHeight * 0.9);
+            for (let x = 0; x <= W; x += 50) {
+                const y = skyHeight * 0.9 - Math.sin(x * 0.008) * 25 - Math.sin(x * 0.015) * 15;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(W, skyHeight);
+            ctx.lineTo(0, skyHeight);
+            ctx.fill();
+            
+            // 太阳光芒 - 响应式位置和大小
+            const sunSize = isSmallScreen ? 35 : 45;
+            const sunX = W - (isSmallScreen ? 60 : 100);
+            const sunY = isSmallScreen ? 70 : 90;
+            ctx.save();
+            ctx.fillStyle = '#fff5e6';
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = isSmallScreen ? 60 : 80;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunSize, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            // 太阳emoji - 响应式大小
+            const sunEmojiSize = isSmallScreen ? 45 : 60;
+            ctx.font = `${sunEmojiSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
+            ctx.fillStyle = '#000000';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('☀', sunX, sunY);
+            
+            // 云朵 - 响应式大小和数量
+            const cloudSize = isSmallScreen ? 25 : 35;
+            const cloudCount = isSmallScreen ? 3 : 4;
+            ctx.font = `${cloudSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i < cloudCount; i++) {
+                const baseX = ((i * W * 0.3) + t * 0.015 * (i % 2 === 0 ? 1 : -1)) % (W + 100) - 50;
+                const y = 30 + i * 15;
+                ctx.globalAlpha = 0.7 - i * 0.12;
+                ctx.fillText('☁', baseX + cloudSize * 0.5, y + cloudSize * 0.5);
+            }
+            ctx.globalAlpha = 1;
+            
+            // 湖面渐变
+            const waterTop = H * 0.5;
+            const waterGrad = ctx.createLinearGradient(0, waterTop, 0, H);
+            waterGrad.addColorStop(0, '#7ec8e3');
+            waterGrad.addColorStop(0.4, '#55b8d6');
+            waterGrad.addColorStop(1, '#2196b3');
+            ctx.fillStyle = waterGrad;
+            ctx.fillRect(0, waterTop, W, H - waterTop);
+        }
+        
+        // Emoji绘制函数 - 修复iOS Safari emoji渲染问题
+        function drawEmoji(emoji, x, y, size, rotation = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#000000'; // 必须设置为黑色才能正确渲染彩色emoji
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 3;
+            ctx.fillText(emoji, 0, 0);
+            ctx.restore();
+        }
+        
+        // 绘制龙舟
+        function drawDragonBoat(t) {
+            const x = dragonBoat.x;
+            const y = dragonBoat.y;
+            const bob = Math.sin(t * 0.003) * 5;
+            
+            // 龙头
+            drawEmoji('🐲', x - 95, y + bob - 12, 80);
+            
+            // 龙舟船身
+            drawEmoji('🛶', x, y + bob, 105);
+            
+            // 装饰荷花
+            drawEmoji('🪷', x + 90, y + bob + 20, 40);
+        }
+        
+        // 绘制粒子效果
+        function drawParticles() {
+            const emojiFont = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial';
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12;
+                p.life--;
+                ctx.globalAlpha = p.life / 25;
+                ctx.font = `${p.size}px ${emojiFont}`;
+                ctx.fillStyle = '#000000'; // iOS Safari修复：必须设置为黑色
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.emoji, p.x, p.y);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        // 绘制飘浮文字
+        function drawFloatingTexts() {
+            floatingTexts = floatingTexts.filter(t => t.life > 0);
+            floatingTexts.forEach(txt => {
+                txt.y -= 2.5;
+                txt.life--;
+                ctx.globalAlpha = txt.life / 35;
+                ctx.font = 'bold 30px Arial';
+                ctx.fillStyle = txt.color;
+                ctx.strokeStyle = '#FFF';
+                ctx.lineWidth = 4;
+                ctx.textAlign = 'center';
+                ctx.strokeText(txt.text, txt.x, txt.y);
+                ctx.fillText(txt.text, txt.x, txt.y);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        // 绘制游戏UI - 分数(左) | 关卡+目标(中) | 倒计时(右)
+        function drawUI(t) {
+            const level = LEVELS[currentLevel];
+            const emojiFont = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial';
+            
+            const isSmallScreen = W < 500;
+            const uiWidth = isSmallScreen ? W - 16 : Math.min(W - 40, 420);
+            const uiHeight = isSmallScreen ? 70 : 76;
+            const topPadding = isSmallScreen ? 8 : 14;
+            const panelLeft = W / 2 - uiWidth / 2;
+            const panelRight = W / 2 + uiWidth / 2;
+            const panelCenterY = topPadding + uiHeight / 2;
+            const nameFontSize = isSmallScreen ? 12 : 14;
+            const valFontSize = isSmallScreen ? 20 : 26;
+            const subFontSize = isSmallScreen ? 10 : 11;
+            const innerPad = isSmallScreen ? 16 : 24;
+            const subOffset = isSmallScreen ? 13 : 15;
+            
+            // 背景面板
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.shadowColor = 'rgba(245, 166, 35, 0.2)';
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetY = 5;
+            ctx.beginPath();
+            ctx.roundRect(panelLeft, topPadding, uiWidth, uiHeight, 20);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            
+            ctx.textBaseline = 'middle';
+            
+            // ---- 左区域 · 分数 ----
+            const leftAreaX = panelLeft + innerPad;
+            ctx.font = `${valFontSize}px ${emojiFont}`;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#000000';
+            ctx.fillText('🫔', leftAreaX, panelCenterY);
+            const emojiW = ctx.measureText('🫔').width;
+            ctx.fillStyle = '#5d4e37';
+            ctx.font = `bold ${valFontSize}px Arial`;
+            ctx.fillText(' ' + score, leftAreaX + emojiW + 6, panelCenterY);
+            
+            // ---- 右区域 · 倒计时 ----
+            const timeStr = Math.ceil(timeLeft) + 's';
+            ctx.font = `${valFontSize}px ${emojiFont}`;
+            const timeEmojiW = ctx.measureText('⏱').width;
+            ctx.font = `bold ${valFontSize}px Arial`;
+            const timeNumW = ctx.measureText(' ' + timeStr).width;
+            const timeW = timeEmojiW + timeNumW + 10;
+            const rightAreaX = panelRight - innerPad;
+            
+            if (timeLeft <= 10) {
+                ctx.fillStyle = 'rgba(229, 57, 53, 0.12)';
+                ctx.beginPath();
+                ctx.roundRect(rightAreaX - timeW - 8, panelCenterY - valFontSize * 0.6, timeW + 16, valFontSize * 1.2, 10);
+                ctx.fill();
+            }
+            
+            ctx.font = `${valFontSize}px ${emojiFont}`;
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#000000';
+            ctx.fillText('⏱', rightAreaX - timeNumW - 4, panelCenterY);
+            ctx.font = `bold ${valFontSize}px Arial`;
+            ctx.fillStyle = timeLeft <= 10 ? '#e53935' : '#5d4e37';
+            ctx.fillText(' ' + timeStr, rightAreaX, panelCenterY);
+            
+            // ---- 中区域 · 关卡名 + 目标分数（居中对齐）----
+            const centerY1 = panelCenterY - subOffset;
+            const centerY2 = panelCenterY + subOffset;
+            
+            ctx.fillStyle = '#8d6e63';
+            ctx.font = `bold ${nameFontSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`第${level.level}关 · ${level.name}`, W / 2, centerY1);
+            
+            ctx.font = `${subFontSize}px Arial`;
+            ctx.fillStyle = '#a89080';
+            ctx.fillText('目标 ' + level.targetScore + '分', W / 2, centerY2);
+        }
+        
+        // 生成粽子
+        function spawnZongzi() {
+            const rand = Math.random();
+            let cumulative = 0;
+            const level = LEVELS[currentLevel];
+            
+            for (const type of ZONGZI_TYPES) {
+                cumulative += type.probability;
+                if (rand < cumulative) {
+                    const windDrift = (Math.random() - 0.5) * level.windStrength;
+                    zongzis.push({
+                        x: Math.random() * (W - 120) + 60,
+                        y: -60,
+                        size: 42 + Math.random() * 12,
+                        type: type,
+                        rotation: (Math.random() - 0.5) * 0.3,
+                        speed: level.fallSpeedMin + Math.random() * (level.fallSpeedMax - level.fallSpeedMin),
+                        windDrift: windDrift,
+                        driftTimer: 0
+                    });
+                    break;
+                }
+            }
+        }
+        
+        // 生成扣分道具
+        function spawnTrap() {
+            const level = LEVELS[currentLevel];
+            if (Math.random() < level.trapProbability) {
+                const type = TRAP_TYPES[Math.floor(Math.random() * TRAP_TYPES.length)];
+                const windDrift = (Math.random() - 0.5) * level.windStrength * 1.2;
+                traps.push({
+                    x: Math.random() * (W - 100) + 50,
+                    y: -55,
+                    size: 42,
+                    type: type,
+                    rotation: (Math.random() - 0.5) * 0.4,
+                    speed: level.fallSpeedMin + Math.random() * (level.fallSpeedMax - level.fallSpeedMin) * 0.8,
+                    windDrift: windDrift,
+                    driftTimer: 0
+                });
+            }
+        }
+        
+        // 创建粒子
+        function createParticles(x, y, color, emoji, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2;
+                const speed = 2.5 + Math.random() * 4;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    color: color,
+                    emoji: emoji,
+                    size: 16 + Math.random() * 10,
+                    life: 25
+                });
+            }
+        }
+        
+        // 创建飘浮文字
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x: x, y: y, text: text, color: color, life: 35
+            });
+        }
+        
+        // 检测是否为移动设备
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                         ('ontouchstart' in window);
+        
+        // 游戏更新逻辑
+        function update(t) {
+            // 龙舟实时跟随 - 移动设备响应更快
+            const diff = dragonBoat.targetX - dragonBoat.x;
+            const speedFactor = isMobile ? 0.35 : 0.25;
+            dragonBoat.x += diff * speedFactor;
+            dragonBoat.x = Math.max(80, Math.min(W - 80, dragonBoat.x));
+            
+            // 更新粽子位置 - 带水平漂移
+            zongzis.forEach(z => {
+                z.y += z.speed;
+                z.rotation += (Math.random() - 0.5) * 0.03;
+                z.driftTimer++;
+                z.x += z.windDrift + Math.sin(z.driftTimer * 0.05) * 0.4;
+                if (z.x < 30) z.x = 30;
+                if (z.x > W - 30) z.x = W - 30;
+            });
+            zongzis = zongzis.filter(z => z.y < H + 80);
+            
+            // 更新扣分道具位置 - 带水平漂移
+            traps.forEach(tr => {
+                tr.y += tr.speed;
+                tr.rotation += (Math.random() - 0.5) * 0.035;
+                tr.driftTimer++;
+                tr.x += tr.windDrift + Math.sin(tr.driftTimer * 0.06) * 0.5;
+                if (tr.x < 30) tr.x = 30;
+                if (tr.x > W - 30) tr.x = W - 30;
+            });
+            traps = traps.filter(tr => tr.y < H + 80);
+            
+            // 粽子碰撞检测
+            zongzis = zongzis.filter(z => {
+                const dx = z.x - dragonBoat.x;
+                const dy = z.y - dragonBoat.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 60) {
+                    score += z.type.points;
+                    stats.zongziCaught++;
+                    stats.byType[z.type.name] = (stats.byType[z.type.name] || 0) + 1;
+                    
+                    const c = z.type.isGolden ? '#FFD700' : '#66bb6a';
+                    const e = z.type.isGolden ? '✨' : '🌟';
+                    createParticles(z.x, z.y, c, e, z.type.isGolden ? 15 : 10);
+                    createFloatingText(z.x, z.y - 25, '+' + z.type.points, z.type.isGolden ? '#FFD700' : '#2e7d32');
+                    return false;
+                }
+                return true;
+            });
+            
+            // 扣分道具碰撞检测
+            traps = traps.filter(tr => {
+                const dx = tr.x - dragonBoat.x;
+                const dy = tr.y - dragonBoat.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 60) {
+                    score = Math.max(0, score + tr.type.penalty);
+                    stats.trapsHit++;
+                    screenFlash = 10;
+                    createParticles(tr.x, tr.y, '#e53935', '💥', 8);
+                    createFloatingText(tr.x, tr.y - 25, tr.type.penalty.toString(), '#e53935');
+                    return false;
+                }
+                return true;
+            });
+        }
+        
+        // 游戏主循环
+        function gameLoop(t) {
+            ctx.clearRect(0, 0, W, H);
+            
+            // 红色闪烁效果
+            if (screenFlash > 0) {
+                ctx.fillStyle = `rgba(229, 57, 53, ${screenFlash * 0.035})`;
+                ctx.fillRect(0, 0, W, H);
+                screenFlash--;
+            }
+            
+            drawBackground(t);
+            
+            if (gameState === 'playing') {
+                const emojiFont = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial';
+                
+                // 更新逻辑
+                update(t);
+                
+                // ======== 游戏元素层（最上层） ========
+                // 绘制粽子 - 带阴影
+                zongzis.forEach(z => {
+                    ctx.save();
+                    ctx.translate(z.x, z.y);
+                    ctx.rotate(z.rotation);
+                    ctx.font = `${z.size}px ${emojiFont}`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#000000'; // iOS Safari修复：必须设置为黑色
+                    // 阴影
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.shadowOffsetY = 3;
+                    ctx.fillText(z.type.emoji, 0, 0);
+                    ctx.restore();
+                });
+                
+                // 绘制扣分道具
+                traps.forEach(tr => {
+                    ctx.save();
+                    ctx.translate(tr.x, tr.y);
+                    ctx.rotate(tr.rotation);
+                    ctx.font = `${tr.size}px ${emojiFont}`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#000000'; // iOS Safari修复：必须设置为黑色
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.shadowOffsetY = 3;
+                    ctx.fillText(tr.type.emoji, 0, 0);
+                    ctx.restore();
+                });
+                
+                // 绘制龙舟 - 最上层
+                drawDragonBoat(t);
+                
+                // 粒子
+                drawParticles();
+                drawFloatingTexts();
+                drawUI(t);
+                
+                // 绘制触摸指示器（移动端）
+                if (touchIndicator.active && touchIndicator.alpha > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = touchIndicator.alpha;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(touchIndicator.x, touchIndicator.y, 35, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(touchIndicator.x, touchIndicator.y, 25, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                    touchIndicator.alpha *= 0.95;
+                }
+                
+                // 生成粽子
+                const level = LEVELS[currentLevel];
+                if (t - lastSpawnTime > level.spawnInterval) {
+                    spawnZongzi();
+                    spawnTrap();
+                    lastSpawnTime = t;
+                }
+                
+                // 计时
+                timeLeft = level.duration - Math.floor((t - gameStartTime) / 1000);
+                if (timeLeft <= 0) {
+                    endLevel();
+                }
+            } else if (gameState === 'menu') {
+                drawDragonBoat(t);
+            } else if (gameState === 'result' || gameState === 'final') {
+                drawDragonBoat(t);
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 计算星星数量
+        function calculateStars(s, target) {
+            if (s >= target * 1.5) return 3;
+            if (s >= target * 1.2) return 2;
+            if (s >= target) return 1;
+            return 0;
+        }
+        
+        // 关卡结束
+        function endLevel() {
+            gameState = 'result';
+            const level = LEVELS[currentLevel];
+            const passed = score >= level.targetScore;
+            const stars = calculateStars(score, level.targetScore);
+            levelStars[currentLevel] = Math.max(levelStars[currentLevel], stars);
+            
+            // 累计统计
+            for (const [name, count] of Object.entries(stats.byType)) {
+                totalStats.byType[name] = (totalStats.byType[name] || 0) + count;
+            }
+            totalStats.zongziCaught += stats.zongziCaught;
+            totalStats.trapsHit += stats.trapsHit;
+            
+            // 生成统计HTML
+            let statsHTML = `<div class="stats-row"><span>🫔 接粽</span><span>${stats.zongziCaught}个</span></div>`;
+            for (const [name, count] of Object.entries(stats.byType)) {
+                statsHTML += `<div class="stats-row"><span>${name}</span><span>${count}个</span></div>`;
+            }
+            if (stats.trapsHit > 0) {
+                statsHTML += `<div class="stats-row"><span>💥 障碍</span><span>${stats.trapsHit}次</span></div>`;
+            }
+            
+            let resultHTML = `
+                <div class="level-badge">第${level.level}关 · ${level.name}</div>
+                <div class="emoji-row" style="font-size: 40px; margin: 10px 0;">
+                    <span>${passed ? '🎉' : '💪'}</span>
+                </div>
+                <h1 style="font-size: 28px; background: linear-gradient(135deg, ${passed ? '#66bb6a' : '#f5a623'} 0%, ${passed ? '#43a047' : '#f7b84e'} 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                    ${passed ? '通关成功！' : '再接再厉！'}
+                </h1>
+                <div class="score-display">${score}分</div>
+                <div class="stars-row">
+                    ${[1, 2, 3].map(i => `<span class="star-icon ${i <= stars ? '' : 'empty'}">⭐</span>`).join('')}
+                </div>
+                <div class="subtitle">目标: ${level.targetScore}分</div>
+                <div class="stats">${statsHTML}</div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="retryLevel()">🔄 重试</button>
+                    ${passed && currentLevel < LEVELS.length - 1 ? '<button class="btn" onclick="nextLevel()">▶ 下一关</button>' : ''}
+                </div>
+            `;
+            
+            // 全部通关
+            if (passed && currentLevel === LEVELS.length - 1) {
+                resultHTML = `
+                    <div class="level-badge">🏆 全部通关！</div>
+                    <div class="emoji-row" style="font-size: 45px; margin: 10px 0;">
+                        <span>🎉</span>
+                    </div>
+                    <h1 style="font-size: 30px; background: linear-gradient(135deg, #f5a623 0%, #f7b84e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                        恭喜完成！
+                    </h1>
+                    <div class="score-display">${score}分</div>
+                    <div class="stars-row">
+                        ${[1, 2, 3].map(i => `<span class="star-icon ${i <= stars ? '' : 'empty'}">⭐</span>`).join('')}
+                    </div>
+                    <div class="subtitle">最终关卡完成！</div>
+                    <div class="stats">${statsHTML}</div>
+                    <button class="btn" onclick="showFinal()">🏆 查看成绩</button>
+                `;
+            }
+            
+            document.getElementById('resultContent').innerHTML = resultHTML;
+            document.getElementById('resultOverlay').style.display = 'flex';
+            document.getElementById('resultOverlay').classList.add('active');
+        }
+        
+        // 重试当前关卡
+        function retryLevel() {
+            score = 0;
+            lastSpawnTime = performance.now();
+            zongzis = [];
+            traps = [];
+            particles = [];
+            floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing';
+            gameStartTime = performance.now();
+            
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('resultOverlay').classList.remove('active');
+        }
+        
+        // 进入下一关
+        function nextLevel() {
+            currentLevel++;
+            score = 0;
+            lastSpawnTime = performance.now();
+            zongzis = [];
+            traps = [];
+            particles = [];
+            floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing';
+            gameStartTime = performance.now();
+            
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('resultOverlay').classList.remove('active');
+        }
+        
+        // 显示最终成绩
+        function showFinal() {
+            gameState = 'final';
+            
+            let starsHTML = '';
+            levelStars.forEach((stars, i) => {
+                starsHTML += `<div style="text-align: center; margin: 0 8px;">
+                    <div style="font-size: 12px; margin-bottom: 3px; color: #8d6e63; font-weight: 500;">第${i + 1}关</div>
+                    <div style="display: flex; gap: 3px;">
+                        ${[1, 2, 3].map(j => `<span class="star-icon ${j <= stars ? '' : 'empty'}" style="font-size: 28px;">⭐</span>`).join('')}
+                    </div>
+                </div>`;
+            });
+            document.getElementById('finalStars').innerHTML = starsHTML;
+            document.getElementById('finalPlayerName').textContent = playerName;
+            
+            let statsHTML = `<div class="stats-row"><span>🏆 总星星</span><span>${levelStars.reduce((a,b) => a+b, 0)}/9⭐</span></div>`;
+            statsHTML += `<div class="stats-row"><span>🫔 总接粽</span><span>${totalStats.zongziCaught}个</span></div>`;
+            for (const [name, count] of Object.entries(totalStats.byType)) {
+                statsHTML += `<div class="stats-row"><span>${name}</span><span>${count}个</span></div>`;
+            }
+            if (totalStats.trapsHit > 0) {
+                statsHTML += `<div class="stats-row"><span>💥 总障碍</span><span>${totalStats.trapsHit}次</span></div>`;
+            }
+            document.getElementById('finalStats').innerHTML = statsHTML;
+            
+            document.getElementById('resultOverlay').style.display = 'none';
+            document.getElementById('finalOverlay').style.display = 'flex';
+            document.getElementById('finalOverlay').classList.add('active');
+        }
+        
+        // 开始游戏
+        function startGame() {
+            playerName = document.getElementById('nickname').value || '玩家';
+            currentLevel = 0;
+            score = 0;
+            levelStars = [0, 0, 0];
+            totalStats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            lastSpawnTime = performance.now();
+            zongzis = [];
+            traps = [];
+            particles = [];
+            floatingTexts = [];
+            stats = { zongziCaught: 0, trapsHit: 0, byType: {} };
+            gameState = 'playing';
+            gameStartTime = performance.now();
+            
+            document.getElementById('startOverlay').style.display = 'none';
+            document.getElementById('startOverlay').classList.remove('active');
+        }
+        
+        // 重新开始
+        function restartAll() {
+            document.getElementById('finalOverlay').style.display = 'none';
+            document.getElementById('finalOverlay').classList.remove('active');
+            document.getElementById('startOverlay').style.display = 'flex';
+            document.getElementById('startOverlay').classList.add('active');
+            gameState = 'menu';
+        }
+        
+        // 键盘控制
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                dragonBoat.targetX = Math.max(80, dragonBoat.targetX - 70);
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                dragonBoat.targetX = Math.min(W - 80, dragonBoat.targetX + 70);
+            }
+        });
+        
+        // 鼠标控制
+        document.addEventListener('mousemove', e => { dragonBoat.targetX = e.clientX; });
+        
+        // 触摸指示器
+        let touchIndicator = { active: false, x: 0, y: 0, alpha: 0 };
+        
+        // 触摸控制 - 改进：支持持续拖拽
+        let lastTouchX = 0;
+        
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            lastTouchX = touch.clientX;
+            dragonBoat.targetX = touch.clientX;
+            touchIndicator.active = true;
+            touchIndicator.x = touch.clientX;
+            touchIndicator.y = touch.clientY;
+            touchIndicator.alpha = 0.6;
+        }, { passive: false });
+        
+        canvas.addEventListener('touchstart', e => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            lastTouchX = touch.clientX;
+            dragonBoat.targetX = touch.clientX;
+            touchIndicator.active = true;
+            touchIndicator.x = touch.clientX;
+            touchIndicator.y = touch.clientY;
+            touchIndicator.alpha = 0.8;
+        }, { passive: false });
+        
+        canvas.addEventListener('touchend', e => {
+            touchIndicator.alpha = 0;
+        });
+        
+        canvas.addEventListener('touchcancel', e => {
+            touchIndicator.alpha = 0;
+        });
+        
+        // 按钮事件绑定
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartAllBtn').addEventListener('click', restartAll);
+        
+        // 兼容旧版浏览器
+        if (!ctx.roundRect) {
+            ctx.roundRect = function(x, y, w, h, r) {
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            };
+        }
+        
+        // 启动游戏
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

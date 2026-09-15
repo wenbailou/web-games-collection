@@ -1,0 +1,40 @@
+{
+  "data": [
+    {
+      "id": "page-game",
+      "title": "点球大战",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751875600000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/game.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "image-001",
+      "title": "球场背景",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1751875700000,
+      "canvasData": {
+        "x": 0,
+        "y": 377
+      },
+      "devMetadata": {
+        "imageSrc": "assets/stadium-background.jpg"
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "desktop",
+    "projectName": "点球大战",
+    "designLibrary": null
+  }
+}

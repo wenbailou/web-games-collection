@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>穿针乞巧 · 管理后台</title>
+<style>
+  @font-face{
+    font-family:'LiciumFont2022'; src:url('fonts/LiciumFont2022-Regular.woff2') format('woff2');
+    font-weight:400; font-style:normal; font-display:swap;
+  }
+  @font-face{
+    font-family:'LiciumFont2022'; src:url('fonts/LiciumFont2022-Bold.woff2') format('woff2');
+    font-weight:700; font-style:normal; font-display:swap;
+  }
+  :root{
+    --li-deep-green:#002D28; --li-deep-green-80:#1A4D49; --li-deep-green-60:#336D6A;
+    --li-sand:#CEA472; --li-sand-40:#E8D7BC; --li-sand-20:#F1E9DB;
+    --li-ui-green:#00726D; --li-ui-green-60:#4DA09A; --li-ui-green-20:#B3DCD9;
+    --li-gray-80:#333; --li-gray-60:#666; --li-gray-40:#999; --li-gray-20:#CCC; --li-gray-10:#E5E5E5; --li-gray-05:#F5F5F5;
+    --font:'LiciumFont2022',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--li-deep-green);color:var(--li-gray-80);min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:20px}
+  header h1{font-size:22px;font-weight:700;letter-spacing:1px}
+  header .brand{color:var(--li-sand)}
+  header .right{display:flex;align-items:center;gap:14px}
+  header .hint{font-size:12px;color:rgba(255,255,255,.6)}
+  button{cursor:pointer;font-family:var(--font)}
+  .btn{background:var(--li-sand);color:var(--li-deep-green);border:none;border-radius:var(--radius);padding:10px 22px;font-size:14px;font-weight:500;box-shadow:0 4px 14px rgba(206,164,114,.4)}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.outline{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);box-shadow:none}
+  .btn.sm{padding:6px 14px;font-size:13px}
+  .btn.danger{background:transparent;color:#C0392B;border:1.5px solid rgba(192,57,43,.5);box-shadow:none}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* 登录 */
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#fff;border-radius:18px;padding:36px 40px;width:min(92vw,360px);box-shadow:0 16px 48px rgba(0,0,0,.4)}
+  .card h2{color:var(--li-deep-green);font-size:22px;margin-bottom:6px}
+  .card .sub{color:var(--li-gray-60);font-size:13px;margin-bottom:20px}
+  input{width:100%;padding:11px 14px;font-size:14px;font-family:var(--font);border:2px solid var(--li-gray-20);border-radius:var(--radius);outline:none;margin-bottom:14px}
+  input:focus{border-color:var(--li-ui-green)}
+  .err{color:#C0392B;font-size:13px;margin-bottom:10px;min-height:18px}
+
+  /* 统计 */
+  .section{background:#fff;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 10px 32px rgba(0,0,0,.25)}
+  .section h2{font-size:17px;color:var(--li-deep-green);margin-bottom:16px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .metric{background:var(--li-gray-05);border:1px solid var(--li-gray-10);border-radius:var(--radius);padding:14px;text-align:center}
+  .metric .label{font-size:12px;color:var(--li-gray-60);margin-bottom:6px}
+  .metric .value{font-size:26px;font-weight:700;color:var(--li-deep-green)}
+  .metric .value.warm{color:var(--li-sand)}
+  .metric.cum{background:var(--li-sand-20);border-color:var(--li-sand-40)}
+  .hint-tag{font-size:12px;color:var(--li-gray-40);margin:8px 0 0}
+
+  /* 趋势图 */
+  #trendChart{width:100%;height:220px;overflow:hidden}
+
+  /* 广告管理 */
+  .ad-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  .ad-form label{font-size:12px;color:var(--li-gray-60);display:block;margin-bottom:4px}
+  .ad-form input[type=file]{border:none;padding:6px 0}
+  .ad-form .full{grid-column:1 / -1}
+  .ad-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--li-gray-10);border-radius:var(--radius);margin-bottom:10px;background:var(--li-gray-05)}
+  .ad-thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:#000;flex:0 0 auto;border:1px solid var(--li-gray-20)}
+  .ad-info{flex:1;min-width:0}
+  .ad-info .t{font-size:14px;font-weight:700;color:var(--li-deep-green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ad-info .m{font-size:12px;color:var(--li-gray-60);margin-top:2px}
+  .ad-actions{display:flex;gap:8px;flex:0 0 auto}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;display:inline-block;margin-top:4px}
+  .pill.on{background:var(--li-ui-green-20);color:var(--li-deep-green)}
+  .pill.off{background:var(--li-gray-10);color:var(--li-gray-60)}
+  .empty{color:var(--li-gray-40);font-size:13px;text-align:center;padding:20px}
+  select{width:100%;padding:10px 14px;font-size:14px;font-family:var(--font);border:2px solid var(--li-gray-20);border-radius:var(--radius);outline:none}
+  select:focus{border-color:var(--li-ui-green)}
+  @media(max-width:640px){.ad-form{grid-template-columns:1fr}.metric .value{font-size:22px}}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginView">
+  <div class="card">
+    <h2>穿针<span style="color:var(--li-sand)">乞巧</span></h2>
+    <div class="sub">广告管理 &amp; 数据统计后台</div>
+    <input type="password" id="pw" placeholder="请输入管理密码" />
+    <div class="err" id="loginErr"></div>
+    <button class="btn" id="loginBtn" style="width:100%">登录</button>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="dashView" style="display:none">
+  <div class="wrap">
+    <header>
+      <h1>穿针<span class="brand">乞巧</span> · 管理后台</h1>
+      <div class="right">
+        <span class="hint" id="svcStatus"></span>
+        <button class="btn outline sm" id="logoutBtn">退出</button>
+      </div>
+    </header>
+
+    <div class="section">
+      <h2>今日统计</h2>
+      <div class="grid" id="todayMetrics"></div>
+    </div>
+
+    <div class="section">
+      <h2>累计统计</h2>
+      <div class="grid" id="totalMetrics"></div>
+    </div>
+
+    <div class="section">
+      <h2>近 7 天趋势（PV / 广告观看）</h2>
+      <div id="trendChart"></div>
+      <div class="hint-tag" id="trendHint"></div>
+    </div>
+
+    <div class="section">
+      <h2>广告管理</h2>
+      <div class="ad-form">
+        <div class="full">
+          <label>广告标题</label>
+          <input type="text" id="adTitle" placeholder="例如：七夕抽奖活动" />
+        </div>
+        <div>
+          <label>排序权重（越大越优先展示）</label>
+          <input type="number" id="adSort" value="0" />
+        </div>
+        <div class="full">
+          <label>上传视频广告（自动压缩为 MP4，≤720p 宽，需 H.264 以兼容 iOS）</label>
+          <input type="file" id="adFile" accept="video/*" />
+        </div>
+        <div class="full">
+          <button class="btn" id="adAddBtn" style="width:100%">上传并添加广告</button>
+        </div>
+      </div>
+      <div class="ad-list" id="adList"><div class="empty">加载中…</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="vendor/ffmpeg/ffmpeg.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============ 配置：请填写 ============ */
+/* 安全方案：客户端只用公开的 anon key，管理操作全部走 RPC 函数 + 密钥参数校验，
+   service_role 不下发到前端。ADMIN_SECRET 需与 supabase-setup.sql 中设置的一致，并同步修改 */
+var CFG = {
+  URL      : 'https://pgdytckhcgrvgdztxyut.supabase.co',  // 工作区共用项目
+  ANON_KEY : 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',  // anon(Publishable) key，可在前端
+  ADMIN_SECRET : 'ctqq_admin_secret_2026',   // 管理密钥：与 supabase-setup.sql 一致
+  BUCKET   : 'ctqq-ad',
+  PASSWORD : 'admin123'   // 管理密码（请修改）
+};
+var SESSION_KEY = 'ctqq_admin_ok';
+
+var $ = function(id){ return document.getElementById(id); };
+var anonHeaders = function(){
+  return { 'Content-Type':'application/json', 'apikey':CFG.ANON_KEY,
+    'Authorization':'Bearer '+CFG.ANON_KEY, 'Prefer':'return=representation' };
+};
+var rpc = function(name, args){
+  return fetch(svcBase()+'/rest/v1/rpc/'+name, { method:'POST', headers:anonHeaders(), body:JSON.stringify(args||{}) });
+};
+var svcReady = function(){ return !!CFG.URL && !!CFG.ANON_KEY; };
+var adminReady = function(){ return svcReady() && !!CFG.ADMIN_SECRET && CFG.ADMIN_SECRET.length >= 8 && CFG.ADMIN_SECRET.indexOf('change-me')<0; };
+var svcStatusMsg = function(){
+  if(!CFG.URL || !CFG.URL.includes('.supabase.co')) return '未配置 Supabase URL';
+  if(!CFG.ANON_KEY) return '未配置 ANON_KEY';
+  if(!adminReady()) return '未配置 ADMIN_SECRET（需与 supabase-setup.sql 中设置的一致）';
+  return '';
+};
+var svcBase = function(){ return CFG.URL.replace(/\/$/,''); };
+
+function escapeHtml(s){ var d=document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; }
+
+function todayStr(){
+  var d=new Date(); var m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+m+'-'+dd;
+}
+
+/* ============ 登录 ============ */
+function isAuth(){ try{ return sessionStorage.getItem(SESSION_KEY)==='1'; }catch(e){ return false; } }
+function showDash(){ $('loginView').style.display='none'; $('dashView').style.display='block'; loadAll(); }
+function showLogin(){ $('dashView').style.display='none'; $('loginView').style.display='flex'; }
+$('loginBtn').addEventListener('click', doLogin);
+$('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+function doLogin(){
+  if($('pw').value === CFG.PASSWORD){
+    try{ sessionStorage.setItem(SESSION_KEY,'1'); }catch(e){}
+    $('loginErr').textContent='';
+    $('pw').value='';
+    showDash();
+  } else {
+    $('loginErr').textContent='密码错误';
+  }
+}
+$('logoutBtn').addEventListener('click', function(){
+  try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  showLogin();
+});
+
+/* ============ 统计 ============ */
+function renderMetric(el, items){
+  var h='';
+  items.forEach(function(it){
+    h += '<div class="metric'+(it.cum?' cum':'')+'">'
+      + '<div class="label">'+it.label+'</div>'
+      + '<div class="value'+(it.warm?' warm':'')+'">'+it.value+'</div></div>';
+  });
+  el.innerHTML = h;
+}
+function renderTrend(week){
+  var max = 1;
+  week.forEach(function(d){ max = Math.max(max, d.pv, d.ad); });
+  var W=880, H=200, padL=30, padB=28, padT=16;
+  var cw = (W-padL)/week.length, barWwin=cw*0.62, half=cw/2;
+  var innerH = H-padT-padB;
+  var scale = function(v){ return innerH - (v/max)*innerH; };
+  var s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">';
+  s += '<line x1="'+padL+'" y1="'+(H-padB)+'" x2="'+W+'" y2="'+(H-padB)+'" stroke="#E5E5E5" stroke-width="1"/>';
+  week.forEach(function(d,i){
+    var x = padL + i*cw;
+    // PV bar
+    var barH = max-(d.pv)<=0? (innerH): (innerH - ((max-(d.pv))/max)*innerH);
+    var yPv = H-padB - barH;
+    s += '<rect x="'+(x+half-barWwin/2)+'" y="'+yPv+'" width="'+(barWwin/2-1)+'" height="'+barH+'" rx="3" fill="#00726D"/>';
+    var barH2 = max-(d.ad)<=0? (innerH): (innerH - ((max-(d.ad))/max)*innerH);
+    var yAd = H-padB - barH2;
+    s += '<rect x="'+(x+half+1)+'" y="'+yAd+'" width="'+(barWwin/2-1)+'" height="'+barH2+'" rx="3" fill="#CEA472"/>';
+    // labels
+    var lab = d.day.slice(5);
+    s += '<text x="'+x+'" y="'+(H-padB+16)+'" text-anchor="middle" font-size="10" fill="#666">'+escapeHtml(lab)+'</text>';
+  });
+  s += '</svg>';
+  $('trendChart').innerHTML = s;
+  // 图例
+  $('trendHint').textContent = '深绿 = 每日 PV · 暖金 = 每日广告观看次数';
+}
+/* 统计聚合由数据库端 admin_stats 函数完成（SECURITY DEFINER + 密钥校验） */
+async function loadStats(){
+  $('todayMetrics').innerHTML='<div class="metric"><div class="label">加载中</div><div class="value">…</div></div>';
+  $('totalMetrics').innerHTML='';
+  $('trendChart').innerHTML='';
+  try{
+    var resp = await rpc('admin_stats', { p_secret: CFG.ADMIN_SECRET });
+    if(!resp.ok){ throw new Error('STATS '+resp.status); }
+    var a = await resp.json();
+    renderMetric($('todayMetrics'), [
+      {label:'今日 PV', value:a.today.pv},
+      {label:'今日 UV', value:a.today.uv, warm:true},
+      {label:'广告观看次数', value:a.today.ad},
+      {label:'广告观看人数', value:a.today.au}
+    ]);
+    renderMetric($('totalMetrics'), [
+      {label:'累计 PV', value:a.total.pv, cum:true},
+      {label:'累计 UV', value:a.total.uv, cum:true, warm:true},
+      {label:'累计广告观看次数', value:a.total.ad, cum:true},
+      {label:'累计广告观看人数', value:a.total.au, cum:true}
+    ]);
+    renderTrend(a.week||[]);
+  }catch(e){
+    $('todayMetrics').innerHTML='<div class="metric"><div class="label">加载失败</div><div class="value">'+escapeHtml(e.message)+'</div></div>';
+  }
+}
+
+/* ============ 广告管理 ============ */
+async function fetchAds(){
+  var resp = await rpc('admin_list_ads', { p_secret: CFG.ADMIN_SECRET });
+  if(!resp.ok) throw new Error('ADS '+resp.status);
+  return await resp.json();
+}
+function renderAds(list){
+  if(!list || !list.length){ $('adList').innerHTML='<div class="empty">暂无广告，先上传一个吧</div>'; return; }
+  var h='';
+  list.forEach(function(a){
+    var th = a.type==='video'
+      ? '<div class="ad-thumb" style="display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px">▶ 视频</div>'
+      : '<img class="ad-thumb" src="'+escapeHtml(a.url)+'" onerror="this.style.display=\'none\'">';
+    h += '<div class="ad-row">'+th
+      + '<div class="ad-info"><div class="t">'+escapeHtml(a.title)+'</div>'
+      + '<div class="m">'+escapeHtml(a.type==='video'?'视频':'图片')+' · 权重 '+escapeHtml(a.sort)+'</div>'
+      + '<span class="pill '+(a.enabled?'on':'off')+'">'+(a.enabled?'已启用':'已停用')+'</span></div>'
+      + '<div class="ad-actions">'
+      + '<button class="btn outline sm" data-toggle="'+a.id+'">'+(a.enabled?'停用':'启用')+'</button>'
+      + '<button class="btn outline sm" data-prev="'+escapeHtml(a.url||'')+'">试播</button>'
+      + '<button class="btn danger sm" data-del="'+a.id+'" data-url="'+escapeHtml(a.url||'')+'">删除</button>'
+      + '</div></div>';
+  });
+  $('adList').innerHTML = h;
+}
+/* ===== 视频压缩（移植吃秋桃：FFmpegWASM 0.12 + 本地 vendor，输出 H.264 MP4，兼容 iOS） ===== */
+var _ffmpeg = null;
+var _lastCompressError = '';
+async function compressVideo(file, onProgress){
+  _lastCompressError = '';
+  try{
+    if(!window.FFmpegWASM){ _lastCompressError='FFmpegWASM 未加载（vendor/ffmpeg 缺失？）'; throw new Error(_lastCompressError); }
+    if(!_ffmpeg){
+      var FF = window.FFmpegWASM;
+      var base = location.href.slice(0, location.href.lastIndexOf('/') + 1);
+      _ffmpeg = FF.createFFmpeg({ corePath: base + 'vendor/ffmpeg/ffmpeg-core.js', log: false });
+      if(_ffmpeg.setProgress && onProgress) _ffmpeg.setProgress(function(p){ if(p && p.ratio) onProgress(Math.min(92, Math.round(p.ratio*100))); });
+      await _ffmpeg.load();
+    }
+    var inName = 'in_'+Date.now()+'.mp4', outName = 'out_'+Date.now()+'.mp4';
+    _ffmpeg.FS('writeFile', inName, await window.FFmpegWASM.fetchFile(file));
+    await _ffmpeg.run(
+      '-i', inName,
+      '-vf', 'scale=iw*min(1\\,1280/iw):ih*min(1\\,1280/ih)',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
+      '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-y', outName
+    );
+    var out = _ffmpeg.FS('readFile', outName);
+    try{ _ffmpeg.FS('unlink', inName); _ffmpeg.FS('unlink', outName); }catch(e){}
+    if(onProgress) onProgress(100);
+    var arr = out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+    return new File([arr], (file.name.replace(/\.[^.]+$/,'')||'ad')+'.mp4', { type:'video/mp4' });
+  }catch(e){
+    _lastCompressError = (e && e.message) || '未知原因';
+    console.error('[compressVideo]', _lastCompressError);
+    return null;
+  }
+}
+/* 兜底压缩：Windows 原生 MediaRecorder 重编码（无需跨域隔离/无需FFmpeg），按目标 ~35MB 动态码率 */
+function compressVideoViaRecorder(file){
+  return new Promise(function(resolve){
+    try{
+      var video = document.createElement('video');
+      video.muted = true; video.playsInline = true; video.preload = 'auto';
+      var url = URL.createObjectURL(file);
+      video.onloadedmetadata = function(){
+        var mimes = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+        var mime = mimes.find(function(m){ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } }) || 'video/webm';
+        var stream = (video.captureStream ? video.captureStream() : video.mozCaptureStream());
+        var durSec = (video.duration && isFinite(video.duration) && video.duration > 0) ? video.duration : 60;
+        var bits = Math.min(Math.max((35*8*1024*1024)/durSec, 400000), 4000000);   // 目标约35MB
+        var rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:Math.round(bits) });
+        var chunks = [];
+        rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function(){
+          URL.revokeObjectURL(url);
+          try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+          resolve(new File([new Blob(chunks,{type:mime})], (file.name.replace(/\.[^.]+$/,'')||'ad')+'.webm', { type:mime }));
+        };
+        rec.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+        rec.start(300);
+        var p = video.play().catch(function(){});
+        setTimeout(function(){ try{ rec.stop(); }catch(e){ URL.revokeObjectURL(url); resolve(null); } }, Math.min(Math.max(durSec*1000, 1000), 120000));
+      };
+      video.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+      video.src = url;
+      video.load();
+    }catch(e){ resolve(null); }
+  });
+}
+function uploadFile(blob, name){
+  var headers = { 'apikey':CFG.ANON_KEY, 'Authorization':'Bearer '+CFG.ANON_KEY, 'admin-secret':CFG.ADMIN_SECRET, 'x-upsert':'true' };
+  headers['Content-Type'] = blob.type || 'application/octet-stream';
+  var path = encodeURIComponent(name);
+  return fetch(svcBase()+'/storage/v1/object/'+CFG.BUCKET+'/'+path, { method:'POST', headers:headers, body:blob })
+    .then(async function(resp){
+      if(!resp.ok){
+        var msg='';
+        try{ var j=await resp.json(); msg=(j && (j.message||j.error)) || JSON.stringify(j); }catch(e){}
+        throw new Error('UPLOAD '+resp.status+' '+(resp.statusText||'')+(msg?(' '+msg):''));
+      }
+      return svcBase()+'/storage/v1/object/public/'+CFG.BUCKET+'/'+path;
+    });
+}
+async function loadAds(){ try{ renderAds(await fetchAds()); }catch(e){ $('adList').innerHTML='<div class="empty">广告加载失败：'+escapeHtml(e.message)+'</div>'; } }
+$('adAddBtn').addEventListener('click', async function(){
+  if(!adminReady()){ alert('无法上传：\n' + svcStatusMsg()); return; }
+  var title = $('adTitle').value.trim();
+  var type = 'video';   // 仅视频广告
+  var sort = Math.max(0, parseInt($('adSort').value||'0',10)||0);
+  var file = $('adFile').files[0];
+  if(!title){ alert('请填写广告标题'); return; }
+  if(!file){ alert('请选择要上传的视频'); return; }
+  if(file.size > 100*1024*1024){ alert('文件过大（>100MB）已被拦截，请压缩后再上传'); return; }
+  $('adAddBtn').disabled=true; $('adAddBtn').textContent='上传中…';
+  try{
+    var toUpload = file;
+    var ext = (file.name.match(/\.[a-zA-Z0-9]+$/)||[''])[0].toLowerCase()||(type==='video'?'.mp4':'.jpg');
+    if(type==='video' && file.size > 8*1024*1024){
+      $('adAddBtn').textContent='压缩中… 0%';
+      var c = await compressVideo(file, function(p){ $('adAddBtn').textContent='压缩中… '+p+'%'; });
+      if(!c){
+        $('adAddBtn').textContent='FFmpeg不可用，改用系统压缩…';
+        c = await compressVideoViaRecorder(file);
+      }
+      if(c){ toUpload = c; ext = (c.type && c.type.indexOf('mp4')>=0) ? '.mp4' : '.webm'; $('adAddBtn').textContent='上传中…'; }
+      else $('adAddBtn').textContent='上传中…';
+    }
+    if(type==='video' && toUpload === file && toUpload.size > 45*1024*1024){
+      $('adAddBtn').disabled=false; $('adAddBtn').textContent='上传并添加广告';
+      alert('无法自动压缩到 50MB 以内（Free 计划单文件上限 50MB）。\n请用支持视频压缩的 Chrome/Edge 新标签页重试，或手动把视频压缩到 50MB 以下再上传。'+( _lastCompressError?('\n\n压缩失败原因：'+_lastCompressError):'' ));
+      return;
+    }
+    var url = await uploadFile(toUpload, 'ad_'+Date.now()+ext);
+    var resp = await rpc('admin_upsert_ad', { p_secret:CFG.ADMIN_SECRET, p_title:title.slice(0,40), p_type:type, p_url:url, p_sort:sort, p_id:null });
+    if(!resp.ok) throw new Error('INSERT '+resp.status);
+    alert('添加成功');
+    $('adTitle').value=''; $('adFile').value=''; $('adSort').value='0';
+    loadAds();
+  }catch(e){ alert('上传失败：'+e.message); }
+  $('adAddBtn').disabled=false; $('adAddBtn').textContent='上传并添加广告';
+});
+async function deleteStorageFile(url){
+  if(!url || !CFG.ANON_KEY) return;
+  var marker = '/storage/v1/object/public/'+CFG.BUCKET+'/';
+  var i = url.indexOf(marker);
+  if(i < 0) return;                       // 非本桶文件，跳过
+  var name = decodeURIComponent(url.slice(i + marker.length));
+  if(!name) return;
+  try{
+    await fetch(svcBase()+'/storage/v1/object/'+CFG.BUCKET+'/'+encodeURIComponent(name), {
+      method:'DELETE',
+      headers:{ 'apikey':CFG.ANON_KEY, 'Authorization':'Bearer '+CFG.ANON_KEY, 'admin-secret':CFG.ADMIN_SECRET }
+    });
+  }catch(e){ console.warn('[delstorage]', e.message); }
+}
+$('adList').addEventListener('click', function(ev){
+  var t = ev.target;
+  if(t.hasAttribute('data-prev')){
+    var u = t.getAttribute('data-prev');
+    if(u) window.open(u, '_blank');
+    return;
+  }
+  if(t.hasAttribute('data-toggle')){
+    var id = t.getAttribute('data-toggle');
+    toggleAd(id).then(loadAds);
+  } else if(t.hasAttribute('data-del')){
+    var id = t.getAttribute('data-del');
+    var adUrl = t.getAttribute('data-url') || '';
+    if(confirm('确定删除该广告？（将同时删除已上传的文件）')){
+      (async function(){
+        try{
+          await rpc('admin_delete_ad', { p_secret:CFG.ADMIN_SECRET, p_id:Number(id) });
+          await deleteStorageFile(adUrl);
+        }catch(e){ alert('删除失败：'+e.message); }
+        loadAds();
+      })();
+    }
+  }
+});
+async function toggleAd(id){
+  var resp = await rpc('admin_toggle_ad', { p_secret:CFG.ADMIN_SECRET, p_id:Number(id) });
+  if(!resp.ok) throw new Error('TOGGLE '+resp.status);
+}
+
+/* ============ 启动 ============ */
+function loadAll(){
+  var msg = svcStatusMsg();
+  if(msg){ $('svcStatus').textContent='⚠ ' + msg; return; }
+  $('svcStatus').textContent='• 已连接';
+  loadStats().catch(function(){});
+  loadAds();
+}
+if(isAuth()){ $('loginView').style.display='none'; $('dashView').style.display='block'; loadAll(); }
+else { showLogin(); }
+
+})();
+</script>
+</body>
+</html>

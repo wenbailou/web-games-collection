@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>拼图大挑战</title>
+  <script>
+    var site = 'site_a';
+    if (window.location.hostname.includes('-b.')) {
+      site = 'site_b';
+    }
+    window.location.href = './拼图游戏.html?site=' + site;
+  </script>
+</head>
+<body>
+  <p>正在跳转...</p>
+</body>
+</html>

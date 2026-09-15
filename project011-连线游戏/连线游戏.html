@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>足球连线挑战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'PingFang SC','Microsoft YaHei',sans-serif;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:16px;
+  background:#1a5c2a;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.03) 80px, rgba(255,255,255,0.03) 82px),
+    repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.02) 80px, rgba(255,255,255,0.02) 82px),
+    radial-gradient(ellipse at 30% 50%, #2d7a3a 0%, transparent 60%),
+    radial-gradient(ellipse at 70% 50%, #1e6e2e 0%, transparent 60%);
+  overflow-y:auto;
+}
+
+/* Game Header */
+.game-header{
+  text-align:center;margin-bottom:14px;
+  background:rgba(0,0,0,0.35);border-radius:16px;
+  padding:10px 24px;backdrop-filter:blur(8px);
+}
+.game-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px}
+.game-logo .ball{font-size:30px;animation:bounceTrophy 1.5s ease-in-out infinite}
+.game-logo .trophy{font-size:24px;animation:bounceTrophy 1.5s ease-in-out .5s infinite}
+@keyframes bounceTrophy{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.game-title{font-size:20px;font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 2px 8px rgba(0,0,0,0.4)}
+.game-subtitle{font-size:11px;color:#a8e6a3;letter-spacing:1px}
+.player-name-tag{display:inline-block;background:rgba(255,215,0,0.18);color:#ffd700;padding:2px 14px;border-radius:12px;font-size:13px;font-weight:600;margin-top:4px;border:1px solid rgba(255,215,0,0.25)}
+.warning-tag{display:inline-block;background:linear-gradient(135deg,#ffb300,#ff8f00);color:#fff;padding:4px 16px;border-radius:16px;font-size:12px;font-weight:700;margin-top:4px;box-shadow:0 3px 12px rgba(255,179,0,0.3)}
+
+/* Timer Row */
+.timer-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
+.level-timer{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#ffd700;background:rgba(0,0,0,0.25);padding:3px 10px;border-radius:10px}
+.level-timer.done{color:#a8e6a3}
+.level-timer .lv{color:rgba(255,255,255,0.5);font-weight:400}
+
+/* Game Container */
+.game-container{
+  background:linear-gradient(180deg,#2d8a3e 0%,#237032 100%);
+  border-radius:20px;padding:18px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.08);
+  position:relative;border:3px solid rgba(255,255,255,0.15);
+}
+.game-container::before{content:'';position:absolute;top:50%;left:5%;right:5%;height:2px;background:rgba(255,255,255,0.25);pointer-events:none;z-index:2}
+.game-container::after{content:'';position:absolute;top:50%;left:50%;width:60px;height:60px;border:2px solid rgba(255,255,255,0.25);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.field-lines{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:1;border:2px solid rgba(255,255,255,0.2);border-radius:18px}
+
+.grid{display:flex;flex-direction:column;gap:4px;position:relative;z-index:3}
+.row{display:flex;gap:4px}
+.cell{
+  width:56px;height:56px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;cursor:pointer;transition:all .2s ease;
+  position:relative;background:rgba(255,255,255,0.08);
+  border:2px solid rgba(255,255,255,0.05);
+  user-select:none;-webkit-user-select:none;
+}
+.cell:hover{transform:scale(1.06);background:rgba(255,255,255,0.2);box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+.cell.target{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.15)}
+.cell.obstacle{background:rgba(220,38,38,0.12);border-color:rgba(220,38,38,0.2)}
+.cell.visited{background:linear-gradient(135deg,rgba(255,215,0,0.3),rgba(255,152,0,0.3));border-color:rgba(255,215,0,0.4);animation:visitedAnim .3s ease}
+.cell.current{border-color:#ffd700;box-shadow:0 0 20px rgba(255,215,0,0.5),inset 0 0 10px rgba(255,215,0,0.1)}
+@keyframes visitedAnim{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+.line-canvas{position:absolute;top:18px;left:18px;pointer-events:none;z-index:5}
+
+.level-info{margin-top:10px;display:flex;align-items:center;gap:12px;font-size:13px;color:#a8e6a3}
+.level-selector{display:flex;gap:6px}
+.level-btn{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);background:rgba(0,0,0,0.2);color:#fff;cursor:pointer;font-weight:700;font-size:13px;transition:all .2s}
+.level-btn:hover{transform:scale(1.1);border-color:#ffd700}
+.level-btn.active{background:linear-gradient(135deg,#f5a623,#f7931e);border-color:#f5a623;box-shadow:0 0 12px rgba(245,167,35,0.4)}
+.level-btn.locked{background:rgba(0,0,0,0.3);color:rgba(255,255,255,0.3);border-color:rgba(255,255,255,0.1);cursor:not-allowed}
+.level-btn.locked:hover{transform:none}
+
+.controls{margin-top:10px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.btn{
+  padding:8px 22px;border:none;border-radius:20px;
+  font-size:13px;font-weight:700;cursor:pointer;
+  transition:all .3s;font-family:inherit;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);
+}
+.btn-primary{background:linear-gradient(135deg,#ffb300,#ff8f00);color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,179,0,0.4)}
+.btn-secondary{background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25)}
+.btn-secondary:hover{background:rgba(255,255,255,0.25)}
+.btn-rank{background:linear-gradient(135deg,#6d28d9,#8b5cf6);color:#fff}
+.btn-rank:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(139,92,246,0.4)}
+
+.hint{
+  margin-top:8px;padding:6px 14px;
+  background:rgba(0,0,0,0.25);border-radius:10px;
+  font-size:12px;color:#a8e6a3;text-align:center;backdrop-filter:blur(4px);
+}
+
+/* Modals */
+.modal-overlay{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.7);display:none;
+  align-items:center;justify-content:center;
+  z-index:100;backdrop-filter:blur(4px);
+}
+.modal-overlay.show{display:flex;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-content{
+  background:linear-gradient(180deg,#1e5a2e 0%,#163f22 100%);
+  border-radius:24px;padding:28px 24px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  max-width:360px;width:90%;
+  animation:slideUp .4s ease;
+  border:2px solid rgba(255,255,255,0.15);
+}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-content .icon{font-size:50px;margin-bottom:6px}
+.modal-content h2{color:#ffd700;font-size:22px;margin-bottom:4px;font-weight:900}
+.modal-content p{color:#a8e6a3;font-size:13px;margin-bottom:14px}
+
+.level-times-summary{display:flex;flex-direction:column;gap:6px;margin:10px 0;padding:10px;background:rgba(0,0,0,0.2);border-radius:12px}
+.level-time-row{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;color:#fff;font-size:13px}
+.level-time-row .lv-name{color:#a8e6a3}
+.level-time-row .lv-time{color:#ffd700;font-weight:700}
+.level-time-row.total{border-top:1px solid rgba(255,255,255,0.1);margin-top:4px;padding-top:8px;font-size:15px}
+.level-time-row.total .lv-time{font-size:18px}
+
+/* Nickname page */
+.nickname-page{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:#1a5c2a;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.03) 80px, rgba(255,255,255,0.03) 82px),
+    repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.02) 80px, rgba(255,255,255,0.02) 82px);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;
+}
+.nickname-card{
+  background:linear-gradient(180deg,rgba(30,90,46,0.95),rgba(22,63,34,0.95));
+  padding:36px 28px;border-radius:24px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  max-width:360px;width:90%;
+  border:2px solid rgba(255,255,255,0.12);
+}
+.nickname-card .icon{font-size:64px;margin-bottom:12px}
+.nickname-card h2{color:#fff;font-size:18px;margin-bottom:16px;line-height:1.5}
+.nickname-input{
+  width:100%;padding:12px 18px;font-size:17px;
+  border:2px solid rgba(255,255,255,0.2);border-radius:28px;
+  outline:none;background:rgba(0,0,0,0.2);color:#fff;
+  text-align:center;margin-bottom:6px;font-family:inherit;
+  transition:border-color .3s;
+}
+.nickname-input::placeholder{color:rgba(255,255,255,0.3)}
+.nickname-input:focus{border-color:#ffd700}
+.nickname-hint{font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:16px;min-height:18px}
+.nickname-locked{font-size:12px;color:#ffd700;margin-bottom:12px;background:rgba(255,215,0,0.1);padding:4px 12px;border-radius:8px;display:none}
+
+/* Leaderboard */
+.leaderboard-panel{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.75);
+  display:none;align-items:center;justify-content:center;
+  z-index:200;backdrop-filter:blur(4px);
+}
+.leaderboard-panel.show{display:flex;animation:fadeIn .3s ease}
+.leaderboard-wrap{
+  background:linear-gradient(180deg,rgba(30,90,46,0.98),rgba(22,63,34,0.98));
+  border-radius:20px;padding:20px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  max-width:380px;width:92%;max-height:80vh;display:flex;flex-direction:column;
+  border:2px solid rgba(255,255,255,0.12);
+}
+.leaderboard-wrap h2{color:#ffd700;font-size:20px;margin-bottom:4px;font-weight:900}
+.leaderboard-wrap .lb-sub{color:#a8e6a3;font-size:12px;margin-bottom:10px}
+.leaderboard-list{
+  flex:1;overflow-y:auto;text-align:left;
+  padding:0 4px;scrollbar-width:thin;
+  scrollbar-color:rgba(255,215,0,0.3) rgba(0,0,0,0.2);
+  max-height:55vh;
+}
+.lb-item{display:flex;align-items:center;padding:8px 12px;background:rgba(255,255,255,0.08);border-radius:8px;margin-bottom:5px;gap:10px;font-size:13px}
+.lb-item .lb-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0}
+.lb-rank.g1{background:linear-gradient(135deg,#ffd700,#ffb300)}
+.lb-rank.g2{background:linear-gradient(135deg,#c0c0c0,#a0a0a0)}
+.lb-rank.g3{background:linear-gradient(135deg,#cd7f32,#b87333)}
+.lb-rank.gn{background:rgba(255,255,255,0.15)}
+.lb-item .lb-name{flex:1;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-item .lb-time{color:#ffd700;font-weight:700;flex-shrink:0}
+.lb-loading{color:#a8e6a3;text-align:center;padding:20px;font-size:14px}
+.lb-empty{color:rgba(255,255,255,0.4);text-align:center;padding:30px;font-size:14px}
+
+/* Share */
+.share-card{
+  background:linear-gradient(180deg,#1e5a2e,#163f22);
+  border-radius:24px;padding:28px 20px;text-align:center;
+  border:2px solid rgba(255,255,255,0.12);
+}
+.share-card .player-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.3);
+  border-radius:20px;padding:6px 16px;margin:10px 0;
+  color:#ffd700;font-weight:600;
+}
+.share-card .time-value{font-size:34px;font-weight:900;color:#ffd700;margin-bottom:14px;text-shadow:0 2px 8px rgba(0,0,0,0.3)}
+
+@media(max-width:480px){
+  .cell{width:48px;height:48px;font-size:26px;border-radius:10px}
+  .grid{gap:3px}.row{gap:3px}
+  .game-container{padding:14px}
+  .line-canvas{top:14px;left:14px}
+  .game-title{font-size:17px}
+  .game-logo .ball{font-size:26px}
+  .game-logo .trophy{font-size:22px}
+  .modal-content{padding:22px 16px}
+  .leaderboard-wrap{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="nickname-page" id="nicknamePage">
+  <div class="nickname-card">
+    <div class="icon">⚽</div>
+    <h2>绿茵场上见真章<br>先给自己起个响亮的名字</h2>
+    <div class="nickname-locked" id="nicknameLocked">🔒 昵称已绑定，不可修改</div>
+    <input type="text" class="nickname-input" id="nicknameInput" placeholder="你的球员名..." maxlength="10">
+    <div class="nickname-hint" id="nicknameHint">昵称确认后不可修改，请慎重</div>
+    <button class="btn btn-primary" id="startBtn" style="width:100%">⚽ 开球</button>
+  </div>
+</div>
+
+<div class="game-header" id="gameHeader" style="display:none">
+  <div class="game-logo">
+    <span class="ball">⚽</span><span class="trophy">🏆</span>
+  </div>
+  <div class="game-title">足球连线挑战</div>
+  <div class="game-subtitle">不碰到🧤 一笔连完所有 ⚽</div>
+  <div class="player-name-tag" id="headerPlayerName">🎽 野球少年</div>
+  <div class="warning-tag">⚠️ 请勿斜连 / 重复</div>
+  <div class="timer-row">
+    <div class="level-timer" id="timerL1">🏟 热身赛 <span class="lv-time">--:--</span></div>
+    <div class="level-timer" id="timerL2">🏟 联赛 <span class="lv-time">--:--</span></div>
+    <div class="level-timer" id="timerL3">🏟 全球决赛 <span class="lv-time">--:--</span></div>
+  </div>
+</div>
+
+<div class="game-container" id="gameContainer" style="display:none">
+  <div class="field-lines"></div>
+  <canvas class="line-canvas" id="lineCanvas"></canvas>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="level-info" id="levelInfo" style="display:none">
+  <span>🏟 关卡:</span>
+  <div class="level-selector" id="levelSelector"></div>
+</div>
+
+<div class="controls" id="controls" style="display:none">
+  <button class="btn btn-secondary" id="resetBtn">🔄 重新组织进攻</button>
+  <button class="btn btn-rank" id="rankBtn">🏆 最快破门榜</button>
+</div>
+
+<div class="hint" id="hint" style="display:none">
+  💡 战术提示：点击足球开始传球，只能上下左右移动，不能碰到守门员🧤
+</div>
+
+<!-- Leaderboard Panel -->
+<div class="leaderboard-panel" id="leaderboardPanel">
+  <div class="leaderboard-wrap">
+    <h2>🏆 最快破门榜</h2>
+    <p class="lb-sub">三关总用时最短的99位球员</p>
+    <div class="leaderboard-list" id="leaderboardList">
+      <div class="lb-loading">加载中...</div>
+    </div>
+    <button class="btn btn-secondary" id="closeRankBtn" style="margin-top:10px;width:100%">关闭</button>
+  </div>
+</div>
+
+<!-- Level Success Modal -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-content">
+    <div class="icon">⚽</div>
+    <h2>GOOOAL！</h2>
+    <p id="successMsg">漂亮的连线！</p>
+    <div class="level-times-summary" id="successTimes"></div>
+    <button class="btn btn-primary" id="continueBtn">🏟 下一场</button>
+  </div>
+</div>
+
+<!-- Final Modal -->
+<div class="modal-overlay" id="finalModal">
+  <div class="modal-content">
+    <div class="icon">🏆</div>
+    <h2>冠军！</h2>
+    <p>你完成了所有比赛！</p>
+    <div style="font-size:36px;margin:8px 0">⭐⭐⭐</div>
+    <div class="level-times-summary" id="finalTimes"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-secondary" id="shareBtn">📊 分享战绩</button>
+      <button class="btn btn-rank" id="finalRankBtn">🏆 最快破门榜</button>
+      <button class="btn btn-primary" id="replayBtn">🔄 再来一场</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="share-card" id="shareCard">
+    <div class="icon">⚽</div>
+    <h2 style="color:#ffd700;font-size:20px">比赛记录</h2>
+    <div class="player-badge"><span>🎽</span><span id="nicknameDisplay"></span></div>
+    <p style="color:#a8e6a3;font-size:11px;margin:4px 0">三关总用时</p>
+    <div class="time-value" id="shareTotalTime">00:00</div>
+    <div id="shareLevelTimes" style="color:#a8e6a3;font-size:12px;margin-bottom:14px"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-secondary" id="exportImgBtn">📷 导出图片</button>
+      <button class="btn btn-primary" id="closeShareBtn">确定</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+"use strict";
+
+// ============================================================
+// Supabase Config (same project as the watermelon game)
+// ============================================================
+const SUPABASE_CONFIG = {
+  URL: 'https://pgdytckhcgrvgdztxyut.supabase.co',
+  KEY: 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+  TABLE: 'soccer_leaderboard'
+};
+const cloudEnabled = SUPABASE_CONFIG.URL && SUPABASE_CONFIG.KEY;
+const SUPABASE_HEADERS = {
+  'Content-Type': 'application/json',
+  'apikey': SUPABASE_CONFIG.KEY,
+  'Authorization': 'Bearer ' + SUPABASE_CONFIG.KEY,
+  'Prefer': 'return=representation'
+};
+
+// ============================================================
+// Game State
+// ============================================================
+let playerNickname = '';
+let currentLevel = 0;
+let grid = [], visited = [], path = [], isDrawing = false;
+let canvas = null, ctx = null;
+let levelStartTime = 0;
+let levelTimes = [0, 0, 0]; // ms per level
+let unlockedLevel = 0;
+
+// ============================================================
+// Levels
+// ============================================================
+const levels = [
+  {
+    name:'热身赛',
+    grid:[
+      ['🧤','⚽','⚽','⚽'],
+      ['⚽','⚽','⚽','⚽'],
+      ['⚽','⚽','⚽','⚽'],
+      ['⚽','⚽','🧤','⚽']
+    ],
+    obstacle:'🧤', target:'⚽', color:'#ffd700'
+  },
+  {
+    name:'联赛',
+    grid:[
+      ['⚽','⚽','🧤','⚽','⚽'],
+      ['⚽','⚽','⚽','⚽','🧤'],
+      ['⚽','🧤','⚽','⚽','⚽'],
+      ['⚽','⚽','⚽','🧤','⚽'],
+      ['⚽','⚽','⚽','⚽','⚽']
+    ],
+    obstacle:'🧤', target:'⚽', color:'#ffd700'
+  },
+  {
+    name:'全球决赛',
+    grid:[
+      ['⚽','⚽','⚽','🧤','⚽','⚽'],
+      ['⚽','🧤','⚽','⚽','⚽','⚽'],
+      ['⚽','⚽','⚽','⚽','⚽','🧤'],
+      ['🧤','⚽','⚽','⚽','⚽','⚽'],
+      ['⚽','⚽','⚽','⚽','⚽','⚽'],
+      ['⚽','🧤','⚽','⚽','⚽','🧤']
+    ],
+    obstacle:'🧤', target:'⚽', color:'#ffd700'
+  }
+];
+
+// ============================================================
+// Supabase API
+// ============================================================
+async function cloudFetchLeaderboard() {
+  if (!cloudEnabled) return null;
+  try {
+    const resp = await fetch(
+      `${SUPABASE_CONFIG.URL}/rest/v1/${SUPABASE_CONFIG.TABLE}?select=name,level1_ms,level2_ms,level3_ms,total_ms,created_at&order=total_ms.asc&limit=99`,
+      { headers: SUPABASE_HEADERS }
+    );
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!Array.isArray(data)) return null;
+    // Deduplicate: keep best total_ms per name
+    const map = {};
+    for (const item of data) {
+      const n = (item.name || '').toString();
+      const t = parseInt(item.total_ms) || 0;
+      if (!map[n] || t < map[n].total_ms) map[n] = item;
+    }
+    return Object.values(map).sort((a, b) => (a.total_ms || 0) - (b.total_ms || 0));
+  } catch (e) {
+    console.warn('[LB fetch]', e);
+    return null;
+  }
+}
+
+async function cloudSaveScore(name, l1, l2, l3) {
+  if (!cloudEnabled) return false;
+  const total = l1 + l2 + l3;
+  try {
+    const resp = await fetch(
+      `${SUPABASE_CONFIG.URL}/rest/v1/${SUPABASE_CONFIG.TABLE}`,
+      { method: 'POST', headers: SUPABASE_HEADERS,
+        body: JSON.stringify({ name: String(name), level1_ms: l1, level2_ms: l2, level3_ms: l3, total_ms: total }) }
+    );
+    return resp.ok;
+  } catch (e) {
+    console.warn('[LB save]', e);
+    return false;
+  }
+}
+
+async function cloudFetchAllNames() {
+  if (!cloudEnabled) return [];
+  try {
+    const resp = await fetch(
+      `${SUPABASE_CONFIG.URL}/rest/v1/${SUPABASE_CONFIG.TABLE}?select=name&order=name`,
+      { headers: SUPABASE_HEADERS }
+    );
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    return [...new Set(data.map(d => d.name).filter(Boolean))];
+  } catch (e) { return []; }
+}
+
+async function ensureUniqueName(baseName) {
+  const existing = await cloudFetchAllNames();
+  const nameSet = new Set(existing.map(n => n.toString().trim()));
+  let name = baseName || '野球少年';
+  if (!nameSet.has(name)) return name;
+  for (let i = 2; i < 10000; i++) {
+    const alt = (baseName || '野球少年') + i;
+    if (!nameSet.has(alt)) return alt;
+  }
+  return name + Date.now().toString(36);
+}
+
+// ============================================================
+// Leaderboard
+// ============================================================
+function getRankClass(i) {
+  if (i === 0) return 'g1';
+  if (i === 1) return 'g2';
+  if (i === 2) return 'g3';
+  return 'gn';
+}
+
+function renderLeaderboard(data) {
+  const el = document.getElementById('leaderboardList');
+  if (!data || data.length === 0) {
+    el.innerHTML = '<div class="lb-empty">暂无破门记录</div>';
+    return;
+  }
+  let html = '';
+  data.slice(0, 99).forEach((item, i) => {
+    const totalMs = parseInt(item.total_ms) || 0;
+    const total = totalMs ? formatTimeMs(totalMs) : '--:--';
+    html += `<div class="lb-item">
+      <div class="lb-rank ${getRankClass(i)}">${i + 1}</div>
+      <div class="lb-name">${escapeHtml(item.name || '?')}</div>
+      <div class="lb-time">${total}</div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+async function showLeaderboard() {
+  const panel = document.getElementById('leaderboardPanel');
+  const list = document.getElementById('leaderboardList');
+  panel.classList.add('show');
+  list.innerHTML = '<div class="lb-loading">加载破门榜中...</div>';
+  // Save current score first if we have data
+  if (levelTimes.some(t => t > 0)) {
+    await cloudSaveScore(playerNickname, levelTimes[0], levelTimes[1], levelTimes[2]);
+  }
+  const data = await cloudFetchLeaderboard();
+  renderLeaderboard(data);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// Timer
+// ============================================================
+function formatTimeMs(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+}
+function formatTimeShort(ms) {
+  if (!ms) return '--:--';
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+}
+function updateTimerDisplay() {
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById('timerL' + (i+1));
+    if (i === currentLevel && levelTimes[i] === 0) {
+      // Currently playing, show live timer from levelStartTime
+      const elapsed = Date.now() - levelStartTime;
+      el.querySelector('.lv-time').textContent = formatTimeMs(elapsed);
+      el.classList.remove('done');
+    } else if (levelTimes[i] > 0) {
+      el.querySelector('.lv-time').textContent = formatTimeShort(levelTimes[i]);
+      el.classList.add('done');
+    } else {
+      el.querySelector('.lv-time').textContent = '--:--';
+      el.classList.remove('done');
+    }
+  }
+}
+let liveTimerInterval = null;
+function startLiveTimer() {
+  // Only set start time on first entry; retries keep the original start time
+  if (!levelStartTime) levelStartTime = Date.now();
+  liveTimerInterval = setInterval(updateTimerDisplay, 200);
+}
+function stopLiveTimer() {
+  if (liveTimerInterval) { clearInterval(liveTimerInterval); liveTimerInterval = null; }
+}
+
+// ============================================================
+// Game Logic
+// ============================================================
+function initGame() {
+  const level = levels[currentLevel];
+  document.getElementById('grid').innerHTML = '';
+  grid = level.grid;
+  visited = grid.map(r => r.map(() => false));
+  path = []; isDrawing = false;
+  startLiveTimer();
+
+  grid.forEach((row, ri) => {
+    const re = document.createElement('div'); re.className = 'row';
+    row.forEach((cell, ci) => {
+      const ce = document.createElement('div');
+      ce.className = 'cell';
+      ce.dataset.row = ri; ce.dataset.col = ci;
+      if (cell === level.target) { ce.classList.add('target'); ce.textContent = level.target; }
+      else { ce.classList.add('obstacle'); ce.textContent = level.obstacle; }
+      ce.addEventListener('mousedown', startDraw);
+      ce.addEventListener('mouseenter', continueDraw);
+      ce.addEventListener('mouseup', endDraw);
+      ce.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e); });
+      ce.addEventListener('touchmove', e => { e.preventDefault();
+        const t = document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+        if (t && t.classList.contains('cell')) continueDraw({target: t});
+      });
+      ce.addEventListener('touchend', endDraw);
+      re.appendChild(ce);
+    });
+    document.getElementById('grid').appendChild(re);
+  });
+  initCanvas(); updateLevelSelector(); updateTimerDisplay();
+}
+
+function initCanvas() {
+  canvas = document.getElementById('lineCanvas'); ctx = canvas.getContext('2d');
+  const g = document.getElementById('grid');
+  canvas.width = g.offsetWidth; canvas.height = g.offsetHeight;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function startDraw(e) {
+  const t = e.target; if (!t || !t.dataset) return;
+  const r = parseInt(t.dataset.row), c = parseInt(t.dataset.col);
+  if (grid[r][c] !== levels[currentLevel].target) return;
+  isDrawing = true; visited[r][c] = true; path.push({row: r, col: c});
+  t.classList.add('visited', 'current');
+  ctx.beginPath(); ctx.strokeStyle = levels[currentLevel].color;
+  ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const gr = t.getBoundingClientRect();
+  const gridR = document.getElementById('grid').getBoundingClientRect();
+  ctx.moveTo(gr.left - gridR.left + gr.width / 2, gr.top - gridR.top + gr.height / 2);
+}
+
+function continueDraw(e) {
+  if (!isDrawing) return;
+  const t = e.target; if (!t || !t.dataset) return;
+  const r = parseInt(t.dataset.row), c = parseInt(t.dataset.col);
+  if (isNaN(r) || isNaN(c)) return;
+  if (grid[r][c] !== levels[currentLevel].target) return;
+  if (visited[r][c]) return;
+  const last = path[path.length - 1];
+  if (Math.abs(r - last.row) + Math.abs(c - last.col) !== 1) return;
+  visited[r][c] = true; path.push({row: r, col: c});
+  t.classList.add('visited', 'current');
+  document.querySelectorAll('.cell.current').forEach(el => { if (el !== t) el.classList.remove('current'); });
+  const gr = t.getBoundingClientRect();
+  const gridR = document.getElementById('grid').getBoundingClientRect();
+  ctx.lineTo(gr.left - gridR.left + gr.width / 2, gr.top - gridR.top + gr.height / 2);
+  ctx.stroke();
+  checkWin();
+}
+
+function endDraw() {
+  if (!isDrawing) return;
+  isDrawing = false;
+  document.querySelectorAll('.cell.current').forEach(el => el.classList.remove('current'));
+  const level = levels[currentLevel];
+  let total = 0, vTotal = 0;
+  grid.forEach((row, ri) => { row.forEach((cell, ci) => {
+    if (cell === level.target) { total++; if (visited[ri][ci]) vTotal++; }
+  }); });
+  if (vTotal < total && vTotal > 0) {
+    const hint = document.getElementById('hint');
+    hint.textContent = '❌ 连线中断！正在重新组织进攻...';
+    hint.style.background = 'rgba(220,38,38,0.4)';
+    setTimeout(() => {
+      resetGame();
+      hint.textContent = '💡 战术提示：点击足球开始传球，只能上下左右移动，不能碰到守门员🧤';
+      hint.style.background = 'rgba(0,0,0,0.25)';
+    }, 600);
+  }
+}
+
+function checkWin() {
+  const level = levels[currentLevel];
+  let total = 0, vTotal = 0;
+  grid.forEach((row, ri) => { row.forEach((cell, ci) => {
+    if (cell === level.target) { total++; if (visited[ri][ci]) vTotal++; }
+  }); });
+  if (vTotal === total) {
+    const elapsed = Date.now() - levelStartTime;
+    levelTimes[currentLevel] = elapsed;
+    stopLiveTimer(); updateTimerDisplay();
+    if (currentLevel >= unlockedLevel) unlockedLevel = currentLevel + 1;
+
+    if (currentLevel < levels.length - 1) {
+      // Show success with times
+      const sum = buildLevelTimesHtml(false);
+      document.getElementById('successTimes').innerHTML = sum;
+      document.getElementById('successMsg').textContent = `${level.name}通关！用时 ${formatTimeShort(elapsed)}`;
+      setTimeout(() => document.getElementById('successModal').classList.add('show'), 300);
+    } else {
+      // All done - save to cloud
+      const totalMs = levelTimes[0] + levelTimes[1] + levelTimes[2];
+      cloudSaveScore(playerNickname, levelTimes[0], levelTimes[1], levelTimes[2]);
+      document.getElementById('finalTimes').innerHTML = buildLevelTimesHtml(true);
+      document.getElementById('shareTotalTime').textContent = formatTimeShort(totalMs);
+      document.getElementById('shareLevelTimes').textContent = buildLevelTimesText();
+      setTimeout(() => document.getElementById('finalModal').classList.add('show'), 300);
+    }
+  }
+}
+
+function buildLevelTimesHtml(includeTotal) {
+  const names = levels.map(l => l.name);
+  let html = '';
+  for (let i = 0; i < 3; i++) {
+    const t = levelTimes[i];
+    html += `<div class="level-time-row"><span class="lv-name">${names[i]}</span><span class="lv-time">${t ? formatTimeShort(t) : '--:--'}</span></div>`;
+  }
+  if (includeTotal) {
+    const total = levelTimes[0] + levelTimes[1] + levelTimes[2];
+    html += `<div class="level-time-row total"><span class="lv-name">总用时</span><span class="lv-time">${formatTimeShort(total)}</span></div>`;
+  }
+  return html;
+}
+
+function buildLevelTimesText() {
+  const names = ['热身赛', '联赛', '全球决赛'];
+  return names.map((n, i) => `${n}: ${levelTimes[i] ? formatTimeShort(levelTimes[i]) : '--:--'}`).join(' | ');
+}
+
+function resetGame() {
+  visited = grid.map(r => r.map(() => false)); path = []; isDrawing = false;
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('visited', 'current'));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  startLiveTimer();
+}
+
+function selectLevel(i) { if (i <= unlockedLevel) { stopLiveTimer(); levelStartTime = 0; currentLevel = i; initGame(); } }
+
+function updateLevelSelector() {
+  const s = document.getElementById('levelSelector'); s.innerHTML = '';
+  levels.forEach((lv, i) => {
+    const b = document.createElement('button');
+    b.className = `level-btn${i === currentLevel ? ' active' : ''}${i > unlockedLevel ? ' locked' : ''}`;
+    b.textContent = i + 1; b.title = lv.name || '';
+    b.addEventListener('click', () => selectLevel(i));
+    s.appendChild(b);
+  });
+}
+
+// ============================================================
+// Init & Nickname
+// ============================================================
+async function startGame() {
+  const inp = document.getElementById('nicknameInput');
+  let name;
+
+  const saved = localStorage.getItem('soccer_nickname');
+  if (saved) {
+    name = saved;
+  } else {
+    name = inp.value.trim() || '野球少年';
+  }
+
+  // Ensure unique
+  const btn = document.getElementById('startBtn');
+  btn.textContent = '检测中...'; btn.disabled = true;
+  const uniqueName = await ensureUniqueName(name);
+  playerNickname = uniqueName;
+  localStorage.setItem('soccer_nickname', uniqueName);
+
+  const hint = document.getElementById('nicknameHint');
+  if (name !== uniqueName) {
+    hint.textContent = '昵称已被占用，自动调整为: ' + uniqueName;
+    hint.style.color = '#ff6347';
+  }
+
+  btn.textContent = '⚽ 开球'; btn.disabled = false;
+
+  // Update header with player name
+  document.getElementById('headerPlayerName').textContent = '🎽 ' + uniqueName;
+
+  // Hide nickname page, show game
+  document.getElementById('nicknamePage').style.display = 'none';
+  ['gameHeader', 'gameContainer'].forEach(id => document.getElementById(id).style.display = 'block');
+  document.getElementById('levelInfo').style.display = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+  document.getElementById('hint').style.display = 'block';
+  initGame();
+}
+
+// Check if nickname already bound - auto-start if so
+function checkExistingNickname() {
+  const saved = localStorage.getItem('soccer_nickname');
+  if (saved) {
+    playerNickname = saved;
+    document.getElementById('headerPlayerName').textContent = '🎽 ' + saved;
+    // Skip nickname page entirely, go straight to game
+    document.getElementById('nicknamePage').style.display = 'none';
+    ['gameHeader', 'gameContainer'].forEach(id => document.getElementById(id).style.display = 'block');
+    document.getElementById('levelInfo').style.display = 'flex';
+    document.getElementById('controls').style.display = 'flex';
+    document.getElementById('hint').style.display = 'block';
+    initGame();
+  }
+}
+
+// ============================================================
+// Event Listeners
+// ============================================================
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('nicknameInput').addEventListener('keyup', e => { if (e.key === 'Enter') startGame(); });
+document.getElementById('resetBtn').addEventListener('click', resetGame);
+document.getElementById('continueBtn').addEventListener('click', () => {
+  document.getElementById('successModal').classList.remove('show');
+  if (currentLevel < levels.length - 1) { levelStartTime = 0; currentLevel++; initGame(); }
+});
+document.getElementById('replayBtn').addEventListener('click', () => {
+  stopLiveTimer();
+  document.getElementById('finalModal').classList.remove('show');
+  document.getElementById('nicknamePage').style.display = 'flex';
+  ['gameHeader', 'gameContainer', 'levelInfo', 'controls', 'hint'].forEach(id => document.getElementById(id).style.display = 'none');
+  currentLevel = 0; unlockedLevel = 0; levelTimes = [0, 0, 0];
+  updateTimerDisplay();
+});
+document.getElementById('shareBtn').addEventListener('click', () => {
+  document.getElementById('finalModal').classList.remove('show');
+  document.getElementById('nicknameDisplay').textContent = playerNickname || '野球少年';
+  document.getElementById('shareModal').classList.add('show');
+});
+document.getElementById('closeShareBtn').addEventListener('click', () => document.getElementById('shareModal').classList.remove('show'));
+document.getElementById('exportImgBtn').addEventListener('click', async () => {
+  try {
+    const sc = document.getElementById('shareCard');
+    const c = await html2canvas(sc, { backgroundColor: '#1e5a2e', scale: 2 });
+    const a = document.createElement('a'); a.download = '足球连线战绩.png'; a.href = c.toDataURL(); a.click();
+  } catch (e) { alert('导出失败，请重试'); }
+});
+
+// Leaderboard
+document.getElementById('rankBtn').addEventListener('click', showLeaderboard);
+document.getElementById('finalRankBtn').addEventListener('click', () => {
+  document.getElementById('finalModal').classList.remove('show');
+  showLeaderboard();
+});
+document.getElementById('closeRankBtn').addEventListener('click', () => {
+  document.getElementById('leaderboardPanel').classList.remove('show');
+});
+
+window.addEventListener('mouseup', endDraw);
+window.addEventListener('touchend', endDraw);
+
+// Init
+checkExistingNickname();
+</script>
+</body>
+</html>

@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>包可爱大冒险</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #002D28;
+    position: fixed;
+    overscroll-behavior: none;
+  }
+
+  #gameCanvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hud-item {
+    background: rgba(0, 45, 40, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(206, 164, 114, 0.3);
+    border-radius: 20px;
+    padding: 6px 18px;
+    color: #CEA472;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(13px, 3.5vw, 16px);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  /* Mobile Controls */
+  #mobileControls {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 16px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .ctrl-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .ctrl-btn {
+    width: clamp(56px, 14vw, 80px);
+    height: clamp(56px, 14vw, 80px);
+    border-radius: 50%;
+    background: rgba(0, 45, 40, 0.7);
+    backdrop-filter: blur(6px);
+    border: 2px solid rgba(206, 164, 114, 0.4);
+    color: #CEA472;
+    font-size: clamp(22px, 6vw, 32px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    background: rgba(206, 164, 114, 0.3);
+    border-color: #CEA472;
+    transform: scale(0.92);
+  }
+
+  #jumpBtn {
+    width: clamp(64px, 16vw, 90px);
+    height: clamp(64px, 16vw, 90px);
+    font-size: clamp(26px, 7vw, 36px);
+    background: rgba(0, 114, 109, 0.7);
+    border-color: rgba(206, 164, 114, 0.6);
+  }
+
+  #jumpBtn:active, #jumpBtn.pressed {
+    background: rgba(206, 164, 114, 0.35);
+    border-color: #CEA472;
+    transform: scale(0.88);
+  }
+
+  /* Start overlay */
+  #startOverlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 45, 40, 0.92);
+    z-index: 20;
+    gap: 20px;
+  }
+
+  #startOverlay.hidden {
+    display: none;
+  }
+
+  .title {
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(28px, 7vw, 48px);
+    font-weight: 800;
+    color: #CEA472;
+    text-shadow: 0 2px 12px rgba(206, 164, 114, 0.3);
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(14px, 3.5vw, 18px);
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 1px;
+  }
+
+  .charPreview {
+    width: clamp(80px, 20vw, 140px);
+    height: clamp(80px, 20vw, 140px);
+    border-radius: 50%;
+    border: 3px solid #CEA472;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 114, 109, 0.15);
+  }
+
+  .charPreview img {
+    width: 85%;
+    height: 85%;
+    object-fit: contain;
+  }
+
+  .startBtn {
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(16px, 4vw, 22px);
+    font-weight: 700;
+    color: #002D28;
+    background: linear-gradient(135deg, #CEA472, #d4b88c);
+    border: none;
+    border-radius: 30px;
+    padding: 14px 48px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 20px rgba(206, 164, 114, 0.35);
+    transition: all 0.2s ease;
+  }
+
+  .startBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(206, 164, 114, 0.5);
+  }
+
+  .startBtn:active {
+    transform: scale(0.95);
+  }
+
+  .hint {
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(12px, 3vw, 15px);
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.5px;
+  }
+
+  /* Orientation lock */
+  #orientationLock {
+    position: fixed;
+    inset: 0;
+    background: #002D28;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #CEA472;
+    font-size: 20px;
+    text-align: center;
+  }
+
+  @media (max-width: 1024px) {
+    #mobileControls {
+      display: flex;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+  <div class="hud-item">🏃 <span id="distanceDisplay">0</span> m</div>
+  <div class="hud-item">⭐ <span id="scoreDisplay">0</span></div>
+</div>
+
+<div id="mobileControls">
+  <div class="ctrl-group">
+    <button class="ctrl-btn" id="leftBtn">◀</button>
+    <button class="ctrl-btn" id="rightBtn">▶</button>
+  </div>
+  <button class="ctrl-btn" id="jumpBtn">▲</button>
+</div>
+
+<div id="startOverlay">
+  <div class="title">包可爱大冒险</div>
+  <div class="charPreview">
+    <img src="assets/character.png" alt="包可爱" id="previewImg">
+  </div>
+  <div class="subtitle">帮助包可爱探索世界吧！</div>
+  <button class="startBtn" id="startBtn">开 始 冒 险</button>
+  <div class="hint">键盘 ← → 移动 | 空格/↑ 跳跃</div>
+</div>
+
+<div id="orientationLock">📱 请竖屏游玩</div>
+
+<script>
+(function() {
+  // ==================== DOM Elements ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const startOverlay = document.getElementById('startOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const distanceDisplay = document.getElementById('distanceDisplay');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const jumpBtn = document.getElementById('jumpBtn');
+  const orientationLock = document.getElementById('orientationLock');
+  const previewImg = document.getElementById('previewImg');
+
+  // ==================== Constants ====================
+  const GRAVITY = 0.65;
+  const MOVE_SPEED = 3.5;
+  const JUMP_FORCE = -11;
+  const GROUND_Y_RATIO = 0.78;
+  const PLATFORM_WIDTH = 100;
+  const PLATFORM_HEIGHT = 15;
+
+  // ==================== State ====================
+  let dpr, W, H;
+  let gameState = 'menu'; // menu | playing
+  let characterImage = null;
+  let imageLoaded = false;
+
+  // Player
+  let player = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    width: 48,
+    height: 60,
+    facing: 1, // 1=right, -1=left
+    onGround: false,
+    walkAnim: 0,
+    jumpAnim: 0,
+    isJumping: false,
+    squashTimer: 0,
+  };
+
+  // Camera
+  let cameraX = 0;
+  let cameraY = 0;
+
+  // World
+  let groundY = 0;
+  let platforms = [];
+  let coins = [];
+  let clouds = [];
+  let bgMountains = [];
+  let trees = [];
+  let worldWidth = 4000;
+  let score = 0;
+  let distance = 0;
+  let totalDistance = 0;
+
+  // Input
+  let keys = {};
+  let touchLeft = false;
+  let touchRight = false;
+  let touchJump = false;
+
+  // Time
+  let lastTime = 0;
+  let frameCount = 0;
+
+  // ==================== Image Loading ====================
+  function loadCharacterImage() {
+    characterImage = new Image();
+    characterImage.onload = function() {
+      imageLoaded = true;
+      previewImg.src = 'assets/character.png';
+      console.log('角色图片加载成功:', characterImage.width, 'x', characterImage.height);
+    };
+    characterImage.onerror = function() {
+      console.warn('角色图片加载失败，使用绘制角色');
+      imageLoaded = false;
+    };
+    characterImage.src = 'assets/character.png';
+  }
+
+  // ==================== Canvas Setup ====================
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    groundY = Math.floor(H * GROUND_Y_RATIO);
+    player.width = Math.max(36, Math.floor(W * 0.1));
+    player.height = Math.floor(player.width * 1.25);
+
+    // Orientation check
+    if (W > H && gameState === 'playing') {
+      orientationLock.style.display = 'flex';
+    } else {
+      orientationLock.style.display = 'none';
+    }
+
+    generateWorld();
+  }
+
+  // ==================== World Generation ====================
+  function generateWorld() {
+    platforms = [];
+    coins = [];
+    clouds = [];
+    bgMountains = [];
+    trees = [];
+
+    // Ground segments (decorative)
+    for (let i = 0; i < worldWidth; i += 120) {
+      trees.push({
+        x: i + Math.random() * 80,
+        h: 30 + Math.random() * 50,
+      });
+    }
+
+    // Background mountains
+    for (let i = 0; i < worldWidth; i += 300 + Math.random() * 200) {
+      bgMountains.push({
+        x: i,
+        w: 200 + Math.random() * 300,
+        h: 80 + Math.random() * 120,
+      });
+    }
+
+    // Clouds
+    for (let i = 0; i < worldWidth; i += 250 + Math.random() * 300) {
+      clouds.push({
+        x: i,
+        y: 30 + Math.random() * (H * 0.3),
+        w: 60 + Math.random() * 100,
+        h: 25 + Math.random() * 35,
+        speed: 0.2 + Math.random() * 0.4,
+      });
+    }
+
+    // Platforms (stepping stones upward)
+    let platY = groundY - 80;
+    for (let i = 300; i < worldWidth; i += 180 + Math.random() * 150) {
+      const pw = 70 + Math.random() * 80;
+      platforms.push({
+        x: i,
+        y: platY,
+        w: pw,
+        h: PLATFORM_HEIGHT,
+      });
+
+      // Coins above platforms
+      if (Math.random() > 0.3) {
+        const numCoins = 1 + Math.floor(Math.random() * 3);
+        for (let c = 0; c < numCoins; c++) {
+          coins.push({
+            x: i + pw * 0.3 + c * 25,
+            y: platY - 30 - c * 5,
+            collected: false,
+            anim: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      // Vary height
+      platY += (Math.random() - 0.5) * 100;
+      platY = Math.max(groundY - 250, Math.min(groundY - 40, platY));
+    }
+
+    // Add some ground-level coins
+    for (let i = 200; i < worldWidth; i += 300 + Math.random() * 200) {
+      if (Math.random() > 0.5) {
+        coins.push({
+          x: i,
+          y: groundY - 45,
+          collected: false,
+          anim: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    // Flag at end
+    platforms.push({
+      x: worldWidth - 100,
+      y: groundY - 60,
+      w: 80,
+      h: PLATFORM_HEIGHT,
+      isFinish: true,
+    });
+  }
+
+  // ==================== Player Reset ====================
+  function resetPlayer() {
+    player.x = 80;
+    player.y = groundY - player.height;
+    player.vx = 0;
+    player.vy = 0;
+    player.facing = 1;
+    player.onGround = true;
+    player.walkAnim = 0;
+    player.jumpAnim = 0;
+    player.isJumping = false;
+    player.squashTimer = 0;
+    cameraX = 0;
+    cameraY = 0;
+    distance = 0;
+    totalDistance = 0;
+    score = 0;
+  }
+
+  // ==================== Input ====================
+  function handleKeyDown(e) {
+    keys[e.code] = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+    }
+  }
+
+  function handleKeyUp(e) {
+    keys[e.code] = false;
+  }
+
+  function setupTouchControls() {
+    function addTouchListeners(btn, setter) {
+      btn.addEventListener('pointerdown', function(e) {
+        e.preventDefault();
+        setter(true);
+        btn.classList.add('pressed');
+      });
+      btn.addEventListener('pointerup', function(e) {
+        e.preventDefault();
+        setter(false);
+        btn.classList.remove('pressed');
+      });
+      btn.addEventListener('pointerleave', function(e) {
+        setter(false);
+        btn.classList.remove('pressed');
+      });
+      btn.addEventListener('pointercancel', function(e) {
+        setter(false);
+        btn.classList.remove('pressed');
+      });
+    }
+
+    addTouchListeners(leftBtn, function(v) { touchLeft = v; });
+    addTouchListeners(rightBtn, function(v) { touchRight = v; });
+    addTouchListeners(jumpBtn, function(v) { touchJump = v; });
+  }
+
+  // ==================== Update ====================
+  function update(dt) {
+    if (gameState !== 'playing') return;
+
+    // Cap dt to prevent huge jumps
+    dt = Math.min(dt, 0.05);
+
+    // Input
+    let moveDir = 0;
+    if (keys['ArrowLeft'] || keys['KeyA'] || touchLeft) moveDir = -1;
+    if (keys['ArrowRight'] || keys['KeyD'] || touchRight) moveDir = 1;
+
+    let wantJump = keys['Space'] || keys['ArrowUp'] || keys['KeyW'] || touchJump;
+
+    // Horizontal movement
+    player.vx = moveDir * MOVE_SPEED;
+    if (moveDir !== 0) player.facing = moveDir;
+
+    // Walking animation
+    if (moveDir !== 0 && player.onGround) {
+      player.walkAnim += dt * 10;
+    } else if (player.onGround) {
+      player.walkAnim *= 0.9; // Decay to idle
+    }
+
+    // Jumping
+    if (wantJump && player.onGround && !player.isJumping) {
+      player.vy = JUMP_FORCE;
+      player.onGround = false;
+      player.isJumping = true;
+      player.squashTimer = 0.15;
+    }
+    if (!wantJump) {
+      player.isJumping = false;
+    }
+
+    // Apply gravity
+    player.vy += GRAVITY;
+
+    // Update position
+    player.x += player.vx;
+    player.y += player.vy;
+
+    // Squash timer
+    if (player.squashTimer > 0) {
+      player.squashTimer -= dt;
+    }
+
+    // Collision with ground
+    if (player.y + player.height >= groundY) {
+      player.y = groundY - player.height;
+      player.vy = 0;
+      if (!player.onGround) {
+        player.squashTimer = 0.1; // Landing squash
+      }
+      player.onGround = true;
+      player.isJumping = false;
+    } else {
+      player.onGround = false;
+    }
+
+    // Collision with platforms
+    for (const plat of platforms) {
+      if (player.vy >= 0 &&
+          player.x + player.width * 0.3 < plat.x + plat.w &&
+          player.x + player.width * 0.7 > plat.x &&
+          player.y + player.height >= plat.y &&
+          player.y + player.height - player.vy <= plat.y + plat.h) {
+        player.y = plat.y - player.height;
+        player.vy = 0;
+        if (!player.onGround) {
+          player.squashTimer = 0.1;
+        }
+        player.onGround = true;
+        player.isJumping = false;
+      }
+    }
+
+    // Bounds
+    if (player.x < 0) player.x = 0;
+    if (player.x > worldWidth - player.width) player.x = worldWidth - player.width;
+    if (player.y > H + 200) {
+      // Fell off - respawn
+      resetPlayer();
+    }
+
+    // Update distance
+    let newDist = Math.floor(player.x / 10);
+    if (newDist > totalDistance) {
+      totalDistance = newDist;
+      distance = totalDistance;
+    }
+
+    // Collision with coins
+    for (const coin of coins) {
+      if (coin.collected) continue;
+      coin.anim += dt * 3;
+      const cx = coin.x + 8;
+      const cy = coin.y + 8;
+      const px = player.x + player.width / 2;
+      const py = player.y + player.height / 2;
+      const dist = Math.sqrt((cx - px) ** 2 + (cy - py) ** 2);
+      if (dist < 30) {
+        coin.collected = true;
+        score += 10;
+      }
+    }
+
+    // Update clouds
+    for (const cloud of clouds) {
+      cloud.x += cloud.speed * 0.3;
+      if (cloud.x > player.x + W + 200) cloud.x = player.x - W - 200;
+      if (cloud.x < player.x - W - 200) cloud.x = player.x + W + 200;
+    }
+
+    // Update camera
+    let targetCamX = player.x - W * 0.35;
+    cameraX += (targetCamX - cameraX) * 0.08;
+
+    // Update HUD
+    distanceDisplay.textContent = Math.floor(distance);
+    scoreDisplay.textContent = score;
+  }
+
+  // ==================== Render ====================
+  function drawSky() {
+    // Sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, '#e8f5f4');
+    skyGrad.addColorStop(0.5, '#d4ede9');
+    skyGrad.addColorStop(1, '#b8ddd6');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, groundY);
+  }
+
+  function drawClouds() {
+    for (const cloud of clouds) {
+      const cx = cloud.x - cameraX * 0.3;
+      if (cx < -200 || cx > W + 200) continue;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cloud.y, cloud.w / 2, cloud.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx - cloud.w * 0.25, cloud.y + 5, cloud.w / 3, cloud.h / 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + cloud.w * 0.25, cloud.y + 3, cloud.w / 3.5, cloud.h / 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawMountains() {
+    for (const mtn of bgMountains) {
+      const mx = mtn.x - cameraX * 0.5;
+      if (mx < -400 || mx > W + 400) continue;
+      ctx.fillStyle = 'rgba(0, 114, 109, 0.15)';
+      ctx.beginPath();
+      ctx.moveTo(mx, groundY);
+      ctx.quadraticCurveTo(mx + mtn.w / 2, groundY - mtn.h, mx + mtn.w, groundY);
+      ctx.fill();
+
+      // Snow cap
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.beginPath();
+      ctx.moveTo(mx + mtn.w * 0.35, groundY - mtn.h * 0.7);
+      ctx.quadraticCurveTo(mx + mtn.w * 0.5, groundY - mtn.h * 0.95, mx + mtn.w * 0.65, groundY - mtn.h * 0.7);
+      ctx.fill();
+    }
+  }
+
+  function drawGround() {
+    // Ground
+    const groundGrad = ctx.createLinearGradient(0, groundY, 0, groundY + 40);
+    groundGrad.addColorStop(0, '#00726D');
+    groundGrad.addColorStop(0.3, '#005a56');
+    groundGrad.addColorStop(1, '#002D28');
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    // Ground line
+    ctx.strokeStyle = '#CEA472';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(W, groundY);
+    ctx.stroke();
+
+    // Grass tufts
+    for (let i = 0; i < W; i += 25 + Math.random() * 15) {
+      const worldX = i + cameraX;
+      const tuft = Math.sin(worldX * 0.3 + i * 0.5) * 5 + 5;
+      ctx.strokeStyle = 'rgba(0, 114, 109, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(i, groundY);
+      ctx.lineTo(i - 3, groundY - tuft);
+      ctx.moveTo(i, groundY);
+      ctx.lineTo(i + 3, groundY - tuft - 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawPlatforms() {
+    for (const plat of platforms) {
+      const px = plat.x - cameraX;
+      if (px < -200 || px > W + 200) continue;
+
+      // Platform body
+      const platGrad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
+      platGrad.addColorStop(0, '#00726D');
+      platGrad.addColorStop(1, '#005a56');
+      ctx.fillStyle = platGrad;
+      ctx.beginPath();
+      roundRect(ctx, px, plat.y, plat.w, plat.h, 4);
+      ctx.fill();
+
+      // Platform top
+      ctx.fillStyle = '#CEA472';
+      ctx.beginPath();
+      roundRect(ctx, px, plat.y, plat.w, 3, 2);
+      ctx.fill();
+
+      // Finish flag
+      if (plat.isFinish) {
+        ctx.fillStyle = '#002D28';
+        ctx.fillRect(px + plat.w / 2 - 2, plat.y - 50, 3, 50);
+        // Flag
+        ctx.fillStyle = '#CEA472';
+        ctx.beginPath();
+        ctx.moveTo(px + plat.w / 2 + 1, plat.y - 50);
+        ctx.lineTo(px + plat.w / 2 + 28, plat.y - 42);
+        ctx.lineTo(px + plat.w / 2 + 1, plat.y - 34);
+        ctx.fill();
+        // Star
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('🏁', px + plat.w / 2 + 2, plat.y - 36);
+      }
+    }
+  }
+
+  function drawCoins() {
+    for (const coin of coins) {
+      if (coin.collected) continue;
+      const cx = coin.x - cameraX;
+      if (cx < -50 || cx > W + 50) continue;
+
+      const bob = Math.sin(coin.anim) * 3;
+      const cy = coin.y + bob;
+
+      // Glow
+      ctx.fillStyle = 'rgba(206, 164, 114, 0.25)';
+      ctx.beginPath();
+      ctx.arc(cx + 8, cy + 8, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Coin
+      ctx.fillStyle = '#CEA472';
+      ctx.beginPath();
+      ctx.arc(cx + 8, cy + 8, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#002D28';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Inner
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⭐', cx + 8, cy + 11.5);
+    }
+  }
+
+  function drawPlayer() {
+    const px = player.x - cameraX;
+    const py = player.y;
+
+    ctx.save();
+    ctx.translate(px + player.width / 2, py + player.height);
+
+    let isWalking = player.onGround && Math.abs(player.vx) > 0.1;
+    let isAirborne = !player.onGround;
+
+    // ---- Animation parameters ----
+    // Walking: smooth up-down bob + side-to-side sway + slight rotation
+    let bobY = 0;
+    let swayX = 0;
+    let tiltAngle = 0;
+    let scaleX = 1;
+    let scaleY = 1;
+
+    if (isWalking) {
+      // Up-down bounce (two bounces per full cycle for natural stride feel)
+      bobY = Math.abs(Math.sin(player.walkAnim * 2)) * 6;
+      // Side-to-side sway
+      swayX = Math.cos(player.walkAnim) * 3 * player.facing;
+      // Gentle body tilt
+      tiltAngle = Math.sin(player.walkAnim) * 0.08 * player.facing;
+    } else if (isAirborne) {
+      // Mid-air: slight tuck
+      tiltAngle = player.vy * 0.003;
+      scaleY = 0.92;
+      scaleX = 1.08;
+    } else {
+      // Idle: subtle breathing effect
+      bobY = Math.sin(Date.now() * 0.003) * 1;
+      scaleX = 1 + Math.sin(Date.now() * 0.004) * 0.015;
+      scaleY = 1 - Math.sin(Date.now() * 0.004) * 0.015;
+    }
+
+    // Squash & stretch on land/takeoff (overrides scale)
+    if (player.squashTimer > 0) {
+      const t = player.squashTimer / 0.15;
+      const squash = Math.sin(t * Math.PI) * 0.18;
+      scaleX = 1 + squash;
+      scaleY = 1 - squash;
+    }
+
+    ctx.translate(swayX, -bobY);
+    ctx.rotate(tiltAngle);
+    ctx.scale(scaleX * player.facing, scaleY);
+
+    // ---- Shadow under character ----
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(0, player.height * 0.45, player.width * 0.35, player.height * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ---- Draw character image ----
+    if (imageLoaded && characterImage) {
+      const imgW = player.width * 1.1;
+      const imgH = player.height * 1.1;
+      ctx.drawImage(characterImage, -imgW / 2, -player.height, imgW, imgH);
+    } else {
+      drawFallbackCharacter(-player.width / 2, -player.height, player.width, player.height);
+    }
+
+    ctx.restore();
+  }
+
+  function drawFallbackCharacter(x, y, w, h) {
+    // Body
+    ctx.fillStyle = '#CEA472';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h * 0.6, w * 0.3, h * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#CEA472';
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h * 0.2, w * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = '#002D28';
+    ctx.beginPath();
+    ctx.arc(x + w * 0.4, y + h * 0.17, w * 0.04, 0, Math.PI * 2);
+    ctx.arc(x + w * 0.6, y + h * 0.17, w * 0.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Smile
+    ctx.strokeStyle = '#002D28';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h * 0.23, w * 0.08, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+  }
+
+  function drawTrees() {
+    for (const tree of trees) {
+      const tx = tree.x - cameraX;
+      if (tx < -50 || tx > W + 50) continue;
+      const ty = groundY - tree.h;
+
+      // Trunk
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(tx - 3, ty + tree.h * 0.6, 6, tree.h * 0.4);
+
+      // Canopy
+      ctx.fillStyle = 'rgba(0, 114, 109, 0.4)';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - 15, ty + tree.h * 0.6);
+      ctx.lineTo(tx + 15, ty + tree.h * 0.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0, 114, 109, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty + tree.h * 0.15);
+      ctx.lineTo(tx - 12, ty + tree.h * 0.7);
+      ctx.lineTo(tx + 12, ty + tree.h * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawHUD() {
+    // Nothing extra needed - handled by DOM overlay
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    drawSky();
+    drawClouds();
+    drawMountains();
+    drawPlatforms();
+    drawCoins();
+    drawTrees();
+    drawGround();
+    drawPlayer();
+    drawHUD();
+  }
+
+  // ==================== Utility ====================
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // ==================== Game Loop ====================
+  function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    let dt = (timestamp - lastTime) / 1000;
+    if (dt <= 0) dt = 0.016;
+    lastTime = timestamp;
+    frameCount++;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  // ==================== Game Start/Reset ====================
+  function startGame() {
+    resetPlayer();
+    generateWorld();
+    gameState = 'playing';
+    startOverlay.classList.add('hidden');
+    orientationLock.style.display = 'none';
+    lastTime = 0;
+  }
+
+  // ==================== Orientation Handling ====================
+  function checkOrientation() {
+    if (gameState === 'playing') {
+      resize();
+      if (W > H) {
+        orientationLock.style.display = 'flex';
+      } else {
+        orientationLock.style.display = 'none';
+      }
+    }
+  }
+
+  // ==================== Init ====================
+  function init() {
+    loadCharacterImage();
+    resize();
+    setupTouchControls();
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', function() {
+      setTimeout(checkOrientation, 200);
+    });
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    startBtn.addEventListener('click', startGame);
+
+    // Start game loop
+    requestAnimationFrame(gameLoop);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

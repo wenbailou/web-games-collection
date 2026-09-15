@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阿里云域名备案 + 多站点部署 · 全流程指南</title>
+<style>
+  :root{
+    --paper:#f7f2ea; --paper-card:#fdfaf4; --ink:#262019; --ink-soft:#6f6355;
+    --seal:#b5432a; --hairline:#d8ccba; --ok:#3d7a4f; --warn:#a8631c;
+    --code-bg:#2b2620; --code-ink:#e8ded0;
+    --serif:'Noto Serif SC','Songti SC','STSong','SimSun',serif;
+    --sans:-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.85;font-size:15.5px}
+  .wrap{max-width:880px;margin:0 auto;padding:56px 26px 90px}
+
+  /* ---------- 头部 ---------- */
+  .kicker{font-size:12px;letter-spacing:.4em;color:var(--ink-soft)}
+  h1{font-family:var(--serif);font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:.03em;margin:14px 0 10px;line-height:1.3}
+  .sub{color:var(--ink-soft);font-size:14.5px;max-width:44em}
+  .sub b{color:var(--seal)}
+
+  /* ---------- 流程总览 ---------- */
+  .timeline{display:flex;gap:0;margin:34px 0 8px;flex-wrap:wrap}
+  .t-step{flex:1 1 150px;min-width:150px;position:relative;padding:16px 14px 14px;border:1px solid var(--hairline);border-left:none;background:var(--paper-card)}
+  .t-step:first-child{border-left:1px solid var(--hairline)}
+  .t-step .no{font-family:var(--serif);font-size:22px;font-weight:900;color:var(--seal)}
+  .t-step .tt{font-weight:700;font-size:14.5px;margin:4px 0 2px}
+  .t-step .tm{font-size:12px;color:var(--ink-soft)}
+  .t-step.now{background:rgba(181,67,42,.06)}
+  .t-step.now::after{content:"从这里开始";position:absolute;top:-9px;right:8px;background:var(--seal);color:#fff;font-size:10.5px;padding:1px 8px;border-radius:8px;letter-spacing:.1em}
+
+  /* ---------- 目录 ---------- */
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 10px}
+  nav.toc a{font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--hairline);background:var(--paper-card);padding:5px 14px;border-radius:999px;transition:.2s}
+  nav.toc a:hover{border-color:var(--seal);color:var(--seal)}
+
+  /* ---------- 章节 ---------- */
+  section{margin-top:58px;scroll-margin-top:20px}
+  h2{font-family:var(--serif);font-size:26px;font-weight:900;letter-spacing:.04em;display:flex;align-items:center;gap:14px}
+  h2 .sec-no{font-size:13px;font-weight:600;color:var(--seal);border:1.5px solid var(--seal);border-radius:6px;padding:2px 9px;letter-spacing:.15em;transform:rotate(-2deg)}
+  h3{font-size:17px;font-weight:700;margin:30px 0 10px}
+  p{margin:10px 0}
+  ul,ol{padding-left:1.5em;margin:8px 0}
+  li{margin:5px 0}
+  b.k{color:var(--seal)}
+  .dim{color:var(--ink-soft);font-size:13.5px}
+
+  /* ---------- 清单/表格 ---------- */
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;background:var(--paper-card)}
+  th,td{border:1px solid var(--hairline);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:rgba(181,67,42,.07);font-weight:700;white-space:nowrap}
+  td:first-child{white-space:nowrap}
+
+  /* ---------- 步骤卡 ---------- */
+  .step{background:var(--paper-card);border:1px solid var(--hairline);border-radius:10px;padding:20px 22px;margin:16px 0;position:relative}
+  .step .s-no{position:absolute;top:-13px;left:16px;background:var(--ink);color:#f7f2ea;font-size:12px;padding:2px 12px;border-radius:8px;letter-spacing:.1em}
+  .step h4{font-family:var(--serif);font-size:17.5px;font-weight:900;margin-bottom:6px}
+  .step .tip{background:rgba(168,99,28,.09);border-left:3px solid var(--warn);padding:8px 12px;font-size:13.5px;margin-top:10px;border-radius:0 6px 6px 0}
+  .step .tip b{color:var(--warn)}
+
+  /* ---------- 代码块 ---------- */
+  pre{background:var(--code-bg);color:var(--code-ink);padding:16px 18px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.7;font-family:Consolas,'Courier New',monospace;margin:12px 0}
+  code{font-family:Consolas,'Courier New',monospace;background:rgba(43,38,32,.08);padding:1px 6px;border-radius:5px;font-size:.92em}
+  pre code{background:none;padding:0}
+  .cmt{color:#8a7f70}
+
+  /* ---------- 架构图 ---------- */
+  .arch{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:20px 22px;font-family:Consolas,'Courier New',monospace;font-size:13px;line-height:1.85;overflow-x:auto;margin:14px 0;white-space:pre}
+  .arch .hl{color:#e8a06a;font-weight:700}
+
+  /* ---------- 警示框 ---------- */
+  .box{border:1px solid var(--hairline);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;background:var(--paper-card)}
+  .box.warn{border-color:rgba(168,99,28,.5);background:rgba(168,99,28,.07)}
+  .box.ok{border-color:rgba(61,122,79,.45);background:rgba(61,122,79,.07)}
+  .box b:first-child{display:inline-block}
+
+  /* ---------- FAQ ---------- */
+  details{background:var(--paper-card);border:1px solid var(--hairline);border-radius:10px;padding:0;margin:10px 0}
+  summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none;position:relative;padding-right:40px}
+  summary::after{content:"+";position:absolute;right:18px;top:12px;font-size:20px;color:var(--seal);font-weight:400}
+  details[open] summary::after{content:"–"}
+  details .d-body{padding:0 18px 16px;color:var(--ink);font-size:14.5px}
+
+  a{color:var(--seal)}
+  .link{word-break:break-all}
+  footer{margin-top:70px;padding-top:22px;border-top:1px solid var(--hairline);color:var(--ink-soft);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">ALIYUN FILING &amp; DEPLOY GUIDE</p>
+  <h1>阿里云域名备案 + 多站点部署<br>全流程指南</h1>
+  <p class="sub">适用场景:<b>个人备案</b> · 已有阿里云域名与内地 ECS · 目标站点「生日祝福海报生成器」· 后续持续新增静态子站点。备案流程依据阿里云官方文档(2026 年 7 月更新版)整理。</p>
+
+  <!-- ============ 流程总览 ============ -->
+  <div class="timeline">
+    <div class="t-step now"><div class="no">壹</div><div class="tt">备案前自查</div><div class="tm">今天 · 10 分钟</div></div>
+    <div class="t-step"><div class="no">贰</div><div class="tt">提交备案</div><div class="tm">今天 · 30 分钟</div></div>
+    <div class="t-step"><div class="no">叁</div><div class="tt">等待审核</div><div class="tm">约 3~22 个工作日</div></div>
+    <div class="t-step"><div class="no">肆</div><div class="tt">服务器部署</div><div class="tm">可与审核同步进行</div></div>
+    <div class="t-step"><div class="no">伍</div><div class="tt">解析上线</div><div class="tm">备案通过当天</div></div>
+  </div>
+
+  <nav class="toc">
+    <a href="#s1">① 备案前自查</a>
+    <a href="#s2">② 提交备案</a>
+    <a href="#s3">③ 审核期间</a>
+    <a href="#s4">④ 部署子站点</a>
+    <a href="#s5">⑤ 备案通过后上线</a>
+    <a href="#s6">⑥ 新增子站点</a>
+    <a href="#s7">⑦ 踩坑 FAQ</a>
+  </nav>
+
+  <!-- ============ 1 自查 ============ -->
+  <section id="s1">
+    <h2><span class="sec-no">壹</span>备案前自查清单</h2>
+    <p>提交前先逐项确认,任何一项不满足都会导致备案被驳回或无法提交:</p>
+    <table>
+      <tr><th>检查项</th><th>要求</th><th>不满足怎么办</th></tr>
+      <tr><td>阿里云账号</td><td>已完成实名认证(个人,建议支付宝实名)</td><td>控制台「实名认证」补办,几分钟完成</td></tr>
+      <tr><td>域名实名</td><td>已实名认证,且信息与备案主体(本人)一致</td><td>域名控制台补充实名,一般 1~3 天生效</td></tr>
+      <tr><td>域名有效期</td><td>距到期日 &gt; 45 天</td><td>续费后再提交</td></tr>
+      <tr><td>域名注册商</td><td>阿里云注册的域名可直接提交;非阿里云注册需等 2~3 天信息入库后再提交</td><td>耐心等待或转入阿里云</td></tr>
+      <tr><td>ECS 地域</td><td>必须是中国内地地域(杭州、北京、上海、深圳等)</td><td>海外/香港节点无法在阿里云内地备案</td></tr>
+      <tr><td>ECS 计费方式</td><td><b class="k">包年包月</b>(含自动续费)且剩余时长 ≥ 3 个月</td><td>按量付费实例无法申请备案服务码,需转包年包月</td></tr>
+      <tr><td>公网 IP</td><td>实例已分配公网 IP</td><td>无公网 IP 的实例不能用于备案</td></tr>
+    </table>
+    <h3>个人备案材料清单</h3>
+    <ul>
+      <li>本人身份证(注意:必须是<b class="k">最后一次办理的最新版</b>,旧版证件会被管局直接驳回)</li>
+      <li>本人手机号(备案期间保持畅通,需接收验证码和初审电话)</li>
+      <li>应急联系人手机号(不能与本人号码相同)</li>
+      <li>常用电子邮箱(接收备案通知)</li>
+      <li>详细通信地址(精确到门牌号)</li>
+      <li>想好的网站名称(见第贰节第 4 步的取名避坑)</li>
+    </ul>
+    <div class="box warn"><b>前置审批提醒:</b>网站如涉及新闻、出版、教育、医疗、药品等行业需先办理前置审批。「生日祝福海报生成器」属个人兴趣作品,不涉及,选普通类即可。</div>
+  </section>
+
+  <!-- ============ 2 提交备案 ============ -->
+  <section id="s2">
+    <h2><span class="sec-no">贰</span>提交备案(约 30 分钟)</h2>
+    <p>全程在电脑上操作,只有人脸核验需要用手机。入口:<a class="link" href="https://beian.aliyun.com/pcContainer/myorder" target="_blank">阿里云 ICP 代备案管理系统 beian.aliyun.com</a> → 登录 → <b class="k">开始备案</b>。</p>
+
+    <div class="step"><span class="s-no">第 1 步</span><h4>基础信息校验</h4>
+      <p>服务类型选择 <b>网站</b>;填写地区(您常住省份)、备案性质<b>个人</b>、证件类型<b>居民身份证</b>、姓名、证件号码、证件住所 → 点击「信息校验」。</p>
+    </div>
+
+    <div class="step"><span class="s-no">第 2 步</span><h4>填写主办者信息</h4>
+      <p>通信地址需详细到门牌号;填写本人手机号并接收验证码、应急手机号、电子邮箱。</p>
+      <div class="tip"><b>注意:</b>手机号必须能直接联系到本人,否则直接导致备案失败。</div>
+    </div>
+
+    <div class="step"><span class="s-no">第 3 步</span><h4>填写网站信息</h4>
+      <ul>
+        <li><b>网站名称</b> — <b class="k">取名避坑</b>:个人备案名称不能含「中国/国家/平台/工具/在线/生成器/商城」等词,常见驳回原因就是名字太像产品。建议用 <code>「你的名字」的个人网站</code>、<code>「你的名字」的小站</code> 这类格式,通过率最高。</li>
+        <li><b>域名</b> — 填您的主域名(如 example.com)</li>
+        <li><b>网站内容</b> — 个人备案一般选「博客/个人空间」类</li>
+        <li><b>网站语言</b> — 中文</li>
+        <li><b>备注</b> — 如实描述:个人兴趣爱好作品,用于分享自己制作的祝福贺卡、小游戏等静态页面,不涉及经营性内容</li>
+      </ul>
+    </div>
+
+    <div class="step"><span class="s-no">第 4 步</span><h4>选择云服务(申请备案服务码)</h4>
+      <p>在「云产品实例」中找到您的 ECS 实例(找不到可用实例 ID 搜索),系统会自动为该实例申请<b class="k">备案服务码</b>。每个 ECS 实例可免费申请 5 个服务码,每个服务码只能用一次。</p>
+    </div>
+
+    <div class="step"><span class="s-no">第 5 步</span><h4>上传身份证 + 人脸核验</h4>
+      <p>点击「负责人资料」右侧「上传」→ 系统把实人核验链接发到您手机,点开链接:</p>
+      <ol>
+        <li>拍摄身份证<b>人像面</b>和<b>国徽面</b>(避免反光,证件必须是最新办理版本)</li>
+        <li>人脸识别:白色背景、不戴帽子/眼镜、露出额头,脸对准取景框</li>
+        <li>确认照片 → 页面显示「核验通过」→ 回到电脑端</li>
+      </ol>
+    </div>
+
+    <div class="step"><span class="s-no">第 6 步</span><h4>提交初审</h4>
+      <p>核对主体信息和网站信息 → 勾选同意《互联网信息服务备案承诺书》《信息安全管理协议》→ <b class="k">提交初审</b>。备案订单有效期为 45 天,超期自动删除。</p>
+    </div>
+  </section>
+
+  <!-- ============ 3 审核期间 ============ -->
+  <section id="s3">
+    <h2><span class="sec-no">叁</span>审核期间(3~22 个工作日)</h2>
+    <table>
+      <tr><th>阶段</th><th>时长</th><th>您需要做的</th></tr>
+      <tr><td>阿里云初审</td><td>1~2 个工作日</td><td><b class="k">保持电话畅通</b>:审核专员会用 95187 或 0571-2895**** 打来电话核实备案真实性;有问题可登录系统「撤回修改」补充</td></tr>
+      <tr><td>工信部短信核验</td><td>初审通过后约 5 分钟收到短信,<b class="k">24 小时内</b>完成</td><td>打开 <a class="link" href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">beian.miit.gov.cn</a> → 首页「短信核验」页签,按短信内容填写完成验证</td></tr>
+      <tr><td>管局审核</td><td>最长约 20 个工作日(各省不同)</td><td>等待;可在备案系统查看当地管局预计时长,或关注微信公众号「阿里云万网」查进度</td></tr>
+      <tr><td>备案成功</td><td>短信+邮件通知</td><td>收到含 <b class="k">ICP 备案号</b> 的短信 → 进入第伍节上线</td></tr>
+    </table>
+    <div class="box warn"><b>审核期间两条红线:</b>① 不要把域名解析到内地服务器(解析了网站会提示未备案无法访问,且初审可能被驳回);② 短信核验务必在收到后 24 小时内完成,超时订单会被退回。</div>
+    <div class="box ok"><b>与部署并行:</b>审核等待期完全可以同时完成第肆节的服务器部署,互不影响,备案通过后当天即可上线。</div>
+  </section>
+
+  <!-- ============ 4 部署 ============ -->
+  <section id="s4">
+    <h2><span class="sec-no">肆</span>服务器部署(多站点静态架构)</h2>
+    <p>已为您准备好部署包 <code>static-sites-deploy.tar.gz</code>,采用<b class="k">门户 + 子路径多站点</b>架构 —— 一个域名、一个备案号,可无限挂子站点:</p>
+
+    <div class="arch">http://你的域名/               <span class="hl">→ 门户导航页</span> (新项目上线后在这里加入口)
+http://你的域名/birthday/      <span class="hl">→ 生日祝福海报生成器</span> (本次部署)
+http://你的域名/未来项目A/      → 以后用 add-site.sh 一条命令上线
+http://你的域名/未来项目B/      → …
+
+服务器目录结构:
+/var/www/sites/                 ← nginx 站点根目录
+├── index.html                  ← 门户导航页
+├── birthday/                   ← 子站点(每个项目一个文件夹)
+│   ├── index.html  style.css  app.js  supabase.js
+│   └── fonts/ *.woff2
+└── (以后新增的项目…)</div>
+
+    <h3>部署步骤(阿里云控制台 Workbench)</h3>
+    <div class="step"><span class="s-no">步骤 1</span><h4>远程连接服务器</h4>
+      <p>登录 <a href="https://ecs.console.aliyun.com" target="_blank">ECS 控制台</a> → 实例列表 → 目标实例右侧「远程连接」→ <b>通过 Workbench 远程连接</b> → 使用 root 账号登录(忘记密码可在实例「更多」→「密码/密钥」→ 重置实例密码后重启实例)。</p>
+    </div>
+    <div class="step"><span class="s-no">步骤 2</span><h4>上传部署包</h4>
+      <p>在 Workbench 窗口右上角 <b>「文件」→「上传文件」</b>,选择 <code>static-sites-deploy.tar.gz</code>,上传到 <code>/root</code>。</p>
+    </div>
+    <div class="step"><span class="s-no">步骤 3</span><h4>执行一键部署</h4>
+<pre><code>cd /root
+tar -xzf static-sites-deploy.tar.gz
+cd static-sites-deploy
+bash deploy.sh</code></pre>
+      <p>脚本会自动:安装 nginx → 建目录 → 部署门户页和 birthday 子站 → 写配置 → 启动并自检。看到两个 <b class="k">200</b> 即成功。</p>
+    </div>
+    <div class="step"><span class="s-no">步骤 4</span><h4>安全组放行端口</h4>
+      <p>ECS 控制台 → 实例详情 → <b>安全组</b> → 配置规则 → <b>入方向</b> → 手动添加:</p>
+      <ul>
+        <li>端口 <code>80/80</code>(HTTP 访问,必须)</li>
+        <li>端口 <code>443/443</code>(HTTPS,建议现在就放行为后续做准备)</li>
+        <li>授权对象 <code>0.0.0.0/0</code></li>
+      </ul>
+    </div>
+    <div class="step"><span class="s-no">步骤 5</span><h4>验证</h4>
+      <p>本机浏览器打开 <code>http://服务器公网IP/</code> 看到纸色导航页、<code>http://服务器公网IP/birthday/</code> 看到海报生成器,即部署成功。</p>
+      <div class="tip"><b>说明:</b>备案通过前不要用域名访问;IP 访问一般不受影响。若 IP 访问也提示「未备案被拦截」,不影响备案审核,备案通过后自动恢复。</div>
+    </div>
+  </section>
+
+  <!-- ============ 5 上线 ============ -->
+  <section id="s5">
+    <h2><span class="sec-no">伍</span>备案通过后上线(当天完成)</h2>
+    <div class="step"><span class="s-no">上线 1</span><h4>域名解析</h4>
+      <p>打开<a href="https://dns.console.aliyun.com" target="_blank">云解析 DNS 控制台</a> → 您的域名 → 添加记录,两条:</p>
+      <table>
+        <tr><th>记录类型</th><th>主机记录</th><th>记录值</th></tr>
+        <tr><td>A</td><td>@</td><td>ECS 公网 IP</td></tr>
+        <tr><td>A</td><td>www</td><td>ECS 公网 IP</td></tr>
+      </table>
+      <p class="dim">TTL 默认 10 分钟即可,几分钟后域名即可访问。</p>
+    </div>
+    <div class="step"><span class="s-no">上线 2</span><h4>悬挂 ICP 备案号(必做)</h4>
+      <p>不做会被核查、面临罚款。已为您在门户页 footer 预留了位置:编辑服务器上的 <code>/var/www/sites/index.html</code>,找到 <code>&lt;!-- 备案通过后… --&gt;</code> 注释,按注释说明取消注释并替换为真实备案号:</p>
+<pre><code>&lt;p&gt;&lt;a href="https://beian.miit.gov.cn/" target="_blank"&gt;粤ICP备2026XXXXXX号&lt;/a&gt;&lt;/p&gt;</code></pre>
+      <div class="tip"><b>懒人方案:</b>把备案号发给我,我帮您改好门户页并给您新的部署包。</div>
+    </div>
+    <div class="step"><span class="s-no">上线 3</span><h4>公安联网备案(开通后 30 日内)</h4>
+      <p>注册 <a class="link" href="https://beian.mps.gov.cn" target="_blank">全国互联网安全管理服务平台 beian.mps.gov.cn</a> → 新增网站主体 → 填写网站信息与 ICP 备案号 → 提交审核 → 审核通过后把公安备案号也挂到网站底部。</p>
+    </div>
+    <div class="step"><span class="s-no">上线 4</span><h4>HTTPS(推荐)</h4>
+      <p>阿里云「数字证书管理服务」→ 每年有 20 张免费 DV 个人测试证书额度 → 按域名签发 → 下载 nginx 格式证书上传服务器 → 配置 443。需要时把证书发我,我给您配好(含 HTTP 自动跳转 HTTPS)。</p>
+    </div>
+  </section>
+
+  <!-- ============ 6 新增子站点 ============ -->
+  <section id="s6">
+    <h2><span class="sec-no">陆</span>以后如何新增子站点</h2>
+    <p>这是本次架构的核心优势 —— <b class="k">新增项目无需任何备案、无需改 nginx 配置</b>,两步上线:</p>
+    <div class="step"><span class="s-no">方式 1</span><h4>add-site.sh 助手脚(推荐)</h4>
+      <p>在本地把新项目打成 zip 或 tar.gz(入口页必须叫 index.html)→ Workbench 上传到服务器 → 一条命令:</p>
+<pre><code><span class="cmt"># 用法: bash add-site.sh 项目名(英文) 项目包.zip</span>
+bash add-site.sh feihualing feihualing.zip</code></pre>
+      <p>脚本自动解压部署、自检,并打印需要在门户页粘贴的入口代码。</p>
+    </div>
+    <div class="step"><span class="s-no">方式 2</span><h4>手动方式</h4>
+      <p>把项目文件夹放到 <code>/var/www/sites/项目名/</code>(保证里面有 index.html)即自动生效;再到门户页 <code>index.html</code> 的 <code>&lt;nav class="list"&gt;</code> 里复制一个 <code>&lt;a class="site"&gt;</code> 块改掉链接和文字即可出现在导航中。</p>
+    </div>
+    <div class="box ok"><b>备案关系说明:</b>备案以「主域名 + 主体」为单位,<code>域名/子路径</code> 和 <code>子域名.主域名</code> 都<b>不需要单独备案</b>,共用主域名的备案号。只需保证所有内容都是非经营性的个人内容即可。若以后想用独立新域名,才需要走「新增网站备案」。</div>
+    <h3>进阶:子域名方式(可选)</h3>
+    <p>如果以后想要 <code>blog.你的域名.com</code> 这类独立入口:① DNS 加一条 A 记录指向同一 IP;② nginx 增加一个 server 块。到时把想法告诉我,我直接给您配置脚本。</p>
+  </section>
+
+  <!-- ============ 7 FAQ ============ -->
+  <section id="s7">
+    <h2><span class="sec-no">柒</span>高频踩坑 FAQ</h2>
+    <details open><summary>网站名称被驳回</summary><div class="d-body">个人备案名称不能含「中国/国家/平台/工具/在线/生成器/商城/博客园」等字样,也不建议用英文。最稳格式:「姓名+的个人网站」「姓名+的小站」。备注里如实描述为个人兴趣作品集。</div></details>
+    <details><summary>初审电话没接到(95187 / 0571-2895****)</summary><div class="d-body">阿里云会多次拨打;若始终未接通,初审可能被退回。审核期间请保持来电畅通,陌生杭州来电也要接。</div></details>
+    <details><summary>工信部短信核验超时</summary><div class="d-body">短信送达后须在 24 小时内到 beian.miit.gov.cn 完成核验,超时订单被退回,需要重新提交初审。</div></details>
+    <details><summary>身份证被驳回</summary><div class="d-body">九成原因是用了非最新办理的证件。管局要求上传「最后一次办理」的身份证,照片四角完整、无反光、无遮挡。</div></details>
+    <details><summary>ECS 找不到 / 无法申请服务码</summary><div class="d-body">确认三点:地域是中国内地、计费方式为包年包月(含自动续费 ≥3 个月)、已分配公网 IP。按量付费实例不能用于备案。</div></details>
+    <details><summary>域名在腾讯云等其他注册商</summary><div class="d-body">可以备案,无需转入。但提交备案申请前,域名信息需 2~3 天同步入库后才能通过校验,属正常现象。</div></details>
+    <details><summary>忘记服务器 root 密码</summary><div class="d-body">ECS 控制台 → 实例 → 更多 → 密码/密钥 → 重置实例密码 → <b>重启实例生效</b> → 再用 Workbench 登录。</div></details>
+    <details><summary>部署后 IP 能访问但域名打不开</summary><div class="d-body">按顺序排查:① 备案是否已下发(备案前域名访问会被拦截,正常);② DNS 解析记录是否生效(<code>ping 域名</code> 看 IP);③ 安全组 80 端口是否放行。</div></details>
+  </section>
+
+  <footer>
+    <span>依据阿里云官方备案文档(2026-07 更新)整理 · 官方入口:beian.aliyun.com</span>
+    <span>遇到卡点随时把截图发我</span>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理想筑家 · 管理后台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'LiciumFont','PingFang SC','Microsoft YaHei',sans-serif;background:#F4F2ED;color:#1a1a1a;min-height:100vh}
+.topbar{background:#002D28;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.topbar h1{font-size:18px;font-weight:700;letter-spacing:2px}
+.topbar .ops{display:flex;gap:10px;align-items:center}
+.tabs{display:flex;gap:0;background:#fff;border-bottom:1px solid #e5e0d8;padding:0 24px}
+.tab{padding:13px 22px;cursor:pointer;font-size:15px;color:#666;border-bottom:2px solid transparent}
+.tab.on{color:#002D28;font-weight:700;border-bottom-color:#CEA472}
+.wrap{max-width:1080px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,45,40,.06);margin-bottom:20px}
+.card h2{font-size:16px;margin-bottom:14px;color:#002D28}
+.grid-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.stat{background:#FAF8F4;border:1px solid #eee8dd;border-radius:10px;padding:12px;text-align:center}
+.stat .v{font-size:26px;font-weight:700;color:#002D28}
+.stat .v.gold{color:#B98F5C}
+.stat .k{font-size:12px;color:#888;margin-top:4px}
+.grp{grid-column:1/-1;font-size:11px;color:#CEA472;letter-spacing:2px;margin:16px 0 6px;text-align:left}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#002D28;color:#fff;padding:9px 10px;text-align:left;font-weight:500}
+td{padding:9px 10px;border-bottom:1px solid #f0ece4}
+tr:hover td{background:#FAF8F4}
+.thumb{width:52px;height:40px;object-fit:cover;border-radius:6px;background:#eee;display:block}
+.badge{display:inline-block;font-size:12px;border-radius:6px;padding:2px 8px}
+.badge.on{background:#E7F2EC;color:#0B7A55}
+.badge.off{background:#F3E9E4;color:#B05A32}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 18px;border:none;border-radius:9px;font-family:inherit;font-size:14px;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-gold{background:linear-gradient(135deg,#E0BC8C,#CEA472);color:#002D28;font-weight:700}
+.btn-dark{background:#002D28;color:#fff}
+.btn-ghost{background:#fff;border:1px solid #ddd;color:#555}
+.btn-danger{background:#fff;border:1px solid #E4B7A5;color:#B05A32}
+.btn-sm{min-height:30px;padding:0 12px;font-size:13px;border-radius:7px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:14px}
+.field label{display:block;font-size:13px;color:#666;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;min-height:40px;border:1px solid #ddd;border-radius:9px;padding:8px 12px;font-family:inherit;font-size:14px;outline:none;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#CEA472}
+.field.full{grid-column:1/-1}
+.form-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:#999}
+.trend{display:flex;align-items:flex-end;gap:10px;height:140px;padding-top:10px}
+.tbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.tbar .bars{display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center}
+.tbar .b1{width:46%;background:#00726D;border-radius:3px 3px 0 0}
+.tbar .b2{width:46%;background:#CEA472;border-radius:3px 3px 0 0}
+.tbar .d{font-size:11px;color:#999}
+.legend{display:flex;gap:16px;font-size:12px;color:#666;margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#login{position:fixed;inset:0;background:#002D28;display:flex;align-items:center;justify-content:center;z-index:99}
+#login .box{width:min(360px,90vw);background:#fff;border-radius:16px;padding:32px;text-align:center}
+#login h2{color:#002D28;letter-spacing:3px;margin-bottom:6px}
+#login p{font-size:13px;color:#999;margin-bottom:20px}
+#login input{width:100%;min-height:46px;border:1px solid #ddd;border-radius:10px;padding:0 14px;font-size:15px;margin-bottom:12px;outline:none}
+#login input:focus{border-color:#CEA472}
+#login .btn{width:100%}
+#login .err{color:#B05A32;font-size:13px;min-height:18px;margin-top:8px}
+.hide{display:none !important}
+.toast{position:fixed;left:50%;top:24px;transform:translateX(-50%) translateY(-10px);background:#002D28;color:#fff;padding:10px 20px;border-radius:10px;font-size:14px;opacity:0;transition:all .25s;z-index:100;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{color:#999;font-size:14px;text-align:center;padding:26px 0}
+@media (max-width:640px){.wrap{margin:14px auto}.tabs{padding:0 12px;overflow-x:auto}}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="box">
+    <h2>理想筑家</h2>
+    <p>私域种草小游戏 · 管理后台</p>
+    <input type="password" id="pwdInput" placeholder="请输入管理密码" autocomplete="off">
+    <button class="btn btn-gold" id="btnLogin">进入后台</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <div class="topbar">
+    <h1>理想筑家 · 管理后台</h1>
+    <div class="ops">
+      <button class="btn btn-ghost btn-sm" id="btnExportLb">导出排行 CSV</button>
+      <button class="btn btn-ghost btn-sm" id="btnLogout">退出</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab on" data-tab="cards">实力卡管理</div>
+    <div class="tab" data-tab="stats">数据看板</div>
+  </div>
+  <div class="wrap">
+    <div id="tabCards">
+      <div class="card">
+        <h2 id="formTitle">新建实力卡</h2>
+        <div class="form-grid">
+          <div class="field"><label>标题（≤40字）</label><input id="fTitle" maxlength="40" placeholder="如：魔毯空悬"></div>
+          <div class="field"><label>一句话卖点（≤60字）</label><input id="fSub" maxlength="60" placeholder="如：颠簸路面，如履平地"></div>
+          <div class="field"><label>素材类型</label><select id="fType"><option value="image">图片</option><option value="video">视频</option></select></div>
+          <div class="field"><label>关联增益</label><select id="fBuff"><option value="">无（仅展示）</option><option value="carpet">稳如磐石 · 下3层减速</option><option value="shield">安全守护 · 1次失误豁免</option><option value="charge">开阔视野 · 起始+5层</option></select></div>
+          <div class="field"><label>权重（越大越优先展示）</label><input id="fWeight" type="number" value="0"></div>
+          <div class="field"><label>上传素材（图 ≤5MB / 视频 ≤50MB）</label><input id="fFile" type="file" accept="image/*,video/*"></div>
+          <div class="field full"><label>素材地址（上传后自动填充，也可直接粘贴外链）</label><input id="fUrl" placeholder="https://..."></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-gold" id="btnSaveCard">保存实力卡</button>
+          <button class="btn btn-ghost hide" id="btnCancelEdit">取消编辑</button>
+          <span class="hint" id="uploadHint"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>实力卡列表</h2>
+        <table id="cardsTable">
+          <thead><tr><th>素材</th><th>标题</th><th>卖点</th><th>增益</th><th>权重</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="cardsBody"></tbody>
+        </table>
+        <div class="empty hide" id="cardsEmpty">还没有实力卡，先新建一张</div>
+      </div>
+    </div>
+    <div id="tabStats" class="hide">
+      <div class="card">
+        <h2>核心指标 <span class="hint">（口径：PV=页面打开次数；UV=去重访客；看卡=完整观看产品点）</span></h2>
+        <div class="grid-stats" id="statsGrid"></div>
+      </div>
+      <div class="card">
+        <h2>每张实力卡的观看情况</h2>
+        <table><thead><tr><th>标题</th><th>观看次数</th><th>观看人数</th></tr></thead><tbody id="cardStatsBody"></tbody></table>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" id="btnExportCards">导出看卡 CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>近 7 天趋势</h2>
+        <div class="trend" id="trendBox"></div>
+        <div class="legend"><span><i style="background:#00726D"></i>PV</span><span><i style="background:#CEA472"></i>看卡次数</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+var CFG = {
+  URL: 'https://pgdytckhcgrvgdztxyut.supabase.co',
+  ANON_KEY: 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+  ADMIN_SECRET: 'lxzj_admin_secret_2026',
+  PASSWORD: 'lxzj2026',
+  BUCKET: 'lxzj-card'
+};
+var BUFF_NAME = { carpet: '稳如磐石', shield: '安全守护', charge: '开阔视野' };
+function $(id) { return document.getElementById(id); }
+function esc(s) { var d = document.createElement('div'); d.textContent = (s == null ? '' : String(s)); return d.innerHTML; }
+function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2400); }
+function authed() { try { return sessionStorage.getItem('lxzj_admin_ok') === '1'; } catch (e) { return false; } }
+function apiReady() { return !!CFG.URL && !!CFG.ANON_KEY && CFG.URL.indexOf('xxx') < 0; }
+function headers(post) {
+  var h = { apikey: CFG.ANON_KEY, Authorization: 'Bearer ' + CFG.ANON_KEY };
+  if (post) h['Content-Type'] = 'application/json';
+  return h;
+}
+function rpc(name, args) {
+  return fetch(CFG.URL.replace(/\/$/, '') + '/rest/v1/rpc/' + name, {
+    method: 'POST', headers: headers(true), body: JSON.stringify(args || {})
+  }).then(function (r) {
+    return r.text().then(function (txt) {
+      if (!r.ok) { var msg = txt; try { msg = JSON.parse(txt).message || txt; } catch (e) {} throw new Error(msg || ('HTTP ' + r.status)); }
+      return txt ? JSON.parse(txt) : null;
+    });
+  });
+}
+
+var editingId = null, cardsCache = [];
+
+function initLogin() {
+  if (authed()) { enterApp(); return; }
+  $('btnLogin').onclick = function () {
+    if (($('pwdInput').value || '') !== CFG.PASSWORD) { $('loginErr').textContent = '密码不正确'; return; }
+    try { sessionStorage.setItem('lxzj_admin_ok', '1'); } catch (e) {}
+    enterApp();
+  };
+  $('pwdInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnLogin').click(); });
+}
+function enterApp() {
+  $('login').classList.add('hide');
+  $('app').classList.remove('hide');
+  if (!apiReady()) { toast('请先在文件顶部 CFG 填入 Supabase URL 和 ANON_KEY'); return; }
+  loadCards();
+  loadStats();
+}
+
+document.querySelectorAll('.tab').forEach(function (t) {
+  t.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('on'); });
+    t.classList.add('on');
+    $('tabCards').classList.toggle('hide', t.dataset.tab !== 'cards');
+    $('tabStats').classList.toggle('hide', t.dataset.tab !== 'stats');
+    if (t.dataset.tab === 'stats') loadStats();
+  });
+});
+$('btnLogout').onclick = function () { try { sessionStorage.removeItem('lxzj_admin_ok'); } catch (e) {} location.reload(); };
+
+$('fFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  if (!apiReady()) { toast('未配置 Supabase，无法上传'); this.value = ''; return; }
+  $('uploadHint').textContent = '上传中…';
+  var ext = (f.name.split('.').pop() || 'bin').toLowerCase();
+  var path = 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) + '.' + ext;
+  fetch(CFG.URL.replace(/\/$/, '') + '/storage/v1/object/' + CFG.BUCKET + '/' + path, {
+    method: 'POST',
+    headers: { apikey: CFG.ANON_KEY, Authorization: 'Bearer ' + CFG.ANON_KEY, 'Content-Type': f.type || 'application/octet-stream' },
+    body: f
+  }).then(function (r) {
+    if (!r.ok) return r.text().then(function (t) { throw new Error(t || ('HTTP ' + r.status)); });
+    return r.json();
+  }).then(function () {
+    var pub = CFG.URL.replace(/\/$/, '') + '/storage/v1/object/public/' + CFG.BUCKET + '/' + path;
+    $('fUrl').value = pub;
+    $('uploadHint').textContent = '上传成功';
+    toast('素材上传成功');
+  }).catch(function (e) {
+    $('uploadHint').textContent = '';
+    toast('上传失败：' + e.message);
+  });
+});
+
+$('btnSaveCard').onclick = function () {
+  var title = ($('fTitle').value || '').trim();
+  var url = ($('fUrl').value || '').trim();
+  if (!title) { toast('请填写标题'); return; }
+  if (!url) { toast('请上传或填写素材地址'); return; }
+  rpc('lxzj_admin_upsert_card', {
+    p_secret: CFG.ADMIN_SECRET,
+    p_title: title,
+    p_subtitle: ($('fSub').value || '').trim(),
+    p_type: $('fType').value,
+    p_url: url,
+    p_buff: $('fBuff').value,
+    p_weight: parseInt($('fWeight').value || '0', 10) || 0,
+    p_enabled: true,
+    p_id: editingId
+  }).then(function () {
+    toast(editingId ? '实力卡已更新' : '实力卡已创建');
+    resetForm();
+    loadCards();
+  }).catch(function (e) { toast('保存失败：' + e.message); });
+};
+$('btnCancelEdit').onclick = resetForm;
+function resetForm() {
+  editingId = null;
+  $('formTitle').textContent = '新建实力卡';
+  $('fTitle').value = ''; $('fSub').value = ''; $('fUrl').value = '';
+  $('fType').value = 'image'; $('fBuff').value = ''; $('fWeight').value = '0';
+  $('fFile').value = ''; $('uploadHint').textContent = '';
+  $('btnCancelEdit').classList.add('hide');
+}
+function fillForm(c) {
+  editingId = c.id;
+  $('formTitle').textContent = '编辑实力卡 #' + c.id;
+  $('fTitle').value = c.title || ''; $('fSub').value = c.subtitle || '';
+  $('fType').value = c.type || 'image'; $('fBuff').value = c.buff_type || '';
+  $('fWeight').value = c.weight || 0; $('fUrl').value = c.url || '';
+  $('fFile').value = ''; $('uploadHint').textContent = '';
+  $('btnCancelEdit').classList.remove('hide');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function loadCards() {
+  rpc('lxzj_admin_list_cards', { p_secret: CFG.ADMIN_SECRET }).then(function (rows) {
+    cardsCache = rows || [];
+    renderCards();
+  }).catch(function (e) { toast('读取实力卡失败：' + e.message); });
+}
+function renderCards() {
+  var tb = $('cardsBody');
+  tb.innerHTML = '';
+  $('cardsEmpty').classList.toggle('hide', cardsCache.length > 0);
+  $('cardsTable').classList.toggle('hide', cardsCache.length === 0);
+  cardsCache.forEach(function (c) {
+    var tr = document.createElement('tr');
+    var media = c.type === 'video'
+      ? '<span class="hint">🎬 视频</span>'
+      : (c.url ? '<img class="thumb" src="' + esc(c.url) + '" alt="">' : '-');
+    var buff = c.buff_type ? (BUFF_NAME[c.buff_type] || c.buff_type) : '—';
+    tr.innerHTML =
+      '<td>' + media + '</td>' +
+      '<td>' + esc(c.title) + '</td>' +
+      '<td style="max-width:220px">' + esc(c.subtitle) + '</td>' +
+      '<td>' + esc(buff) + '</td>' +
+      '<td>' + esc(c.weight) + '</td>' +
+      '<td><span class="badge ' + (c.enabled ? 'on' : 'off') + '">' + (c.enabled ? '启用' : '停用') + '</span></td>' +
+      '<td style="white-space:nowrap">' +
+      '<button class="btn btn-ghost btn-sm" data-act="edit">编辑</button> ' +
+      '<button class="btn btn-ghost btn-sm" data-act="toggle">' + (c.enabled ? '停用' : '启用') + '</button> ' +
+      '<button class="btn btn-danger btn-sm" data-act="del">删除</button>' +
+      '</td>';
+    tr.querySelector('[data-act=edit]').onclick = function () { fillForm(c); };
+    tr.querySelector('[data-act=toggle]').onclick = function () {
+      rpc('lxzj_admin_toggle_card', { p_secret: CFG.ADMIN_SECRET, p_id: c.id })
+        .then(function () { loadCards(); }).catch(function (e) { toast('操作失败：' + e.message); });
+    };
+    tr.querySelector('[data-act=del]').onclick = function () {
+      if (!confirm('确定删除「' + c.title + '」？')) return;
+      rpc('lxzj_admin_delete_card', { p_secret: CFG.ADMIN_SECRET, p_id: c.id }).then(function (url) {
+        if (url && url.indexOf('/' + CFG.BUCKET + '/') > 0) {
+          var path = url.split('/' + CFG.BUCKET + '/')[1];
+          fetch(CFG.URL.replace(/\/$/, '') + '/storage/v1/object/' + CFG.BUCKET + '/' + path, {
+            method: 'DELETE', headers: headers(false)
+          }).catch(function () {});
+        }
+        toast('已删除');
+        loadCards();
+      }).catch(function (e) { toast('删除失败：' + e.message); });
+    };
+    tb.appendChild(tr);
+  });
+}
+
+var statsCache = null;
+function loadStats() {
+  if (!apiReady()) return;
+  rpc('lxzj_admin_stats', { p_secret: CFG.ADMIN_SECRET }).then(function (d) {
+    statsCache = d;
+    renderStats(d);
+  }).catch(function (e) { toast('读取统计失败：' + e.message); });
+}
+function statCell(label, value, gold) {
+  return '<div class="stat"><div class="v' + (gold ? ' gold' : '') + '">' + value + '</div><div class="k">' + label + '</div></div>';
+}
+function renderStats(d) {
+  if (!d) return;
+  var t = d.today || {}, a = d.total || {};
+  $('statsGrid').innerHTML =
+    '<div class="grp">今日</div>' +
+    statCell('浏览 PV', t.pv || 0) + statCell('访客 UV', t.uv || 0) +
+    statCell('游玩人数', t.play || 0) + statCell('局数', t.rounds || 0) +
+    statCell('分享次数', t.share || 0, 1) + statCell('看卡次数', t.card || 0, 1) +
+    statCell('看卡人数', t.card_uv || 0, 1) + statCell('复活次数', t.revive || 0) +
+    '<div class="grp">历史</div>' +
+    statCell('浏览 PV', a.pv || 0) + statCell('访客 UV', a.uv || 0) +
+    statCell('游玩人数', a.play || 0) + statCell('局数', a.rounds || 0) +
+    statCell('分享次数', a.share || 0, 1) + statCell('看卡次数', a.card || 0, 1) +
+    statCell('看卡人数', a.card_uv || 0, 1) + statCell('复活次数', a.revive || 0);
+  var cardMap = {};
+  (cardsCache.length ? cardsCache : []).forEach(function (c) { cardMap[String(c.id)] = c; });
+  var tb = $('cardStatsBody');
+  tb.innerHTML = '';
+  var rows = (d.cards || []).slice().sort(function (x, y) { return (y.views || 0) - (x.views || 0); });
+  if (!rows.length) tb.innerHTML = '<tr><td colspan="3" class="empty">暂无观看数据</td></tr>';
+  rows.forEach(function (r) {
+    var c = cardMap[r.card_id];
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + esc(c ? c.title : ('卡 #' + r.card_id)) + '</td><td>' + (r.views || 0) + '</td><td>' + (r.uv || 0) + '</td>';
+    tb.appendChild(tr);
+  });
+  var trend = d.trend || [];
+  var maxV = 1;
+  trend.forEach(function (x) { maxV = Math.max(maxV, x.pv || 0, x.card || 0); });
+  var box = $('trendBox');
+  box.innerHTML = '';
+  trend.forEach(function (x) {
+    var div = document.createElement('div');
+    div.className = 'tbar';
+    div.innerHTML = '<div class="bars"><div class="b1" style="height:' + Math.round((x.pv || 0) / maxV * 100) + '%"></div>' +
+      '<div class="b2" style="height:' + Math.round((x.card || 0) / maxV * 100) + '%"></div></div>' +
+      '<div class="d">' + (x.day || '').slice(5) + '</div>';
+    div.title = (x.day || '') + ' PV:' + (x.pv || 0) + ' 看卡:' + (x.card || 0);
+    box.appendChild(div);
+  });
+}
+function exportCsv(name, header, rows) {
+  var lines = [header.join(',')].concat(rows.map(function (r) {
+    return r.map(function (v) {
+      var s = (v == null ? '' : String(v));
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',');
+  }));
+  var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+$('btnExportCards').onclick = function () {
+  if (!statsCache) { toast('暂无统计数据'); return; }
+  var cardMap = {};
+  cardsCache.forEach(function (c) { cardMap[String(c.id)] = c; });
+  var rows = (statsCache.cards || []).map(function (r) {
+    var c = cardMap[r.card_id];
+    return [c ? c.title : ('#' + r.card_id), r.views || 0, r.uv || 0];
+  });
+  exportCsv('lxzj_card_stats.csv', ['标题', '观看次数', '观看人数'], rows);
+};
+$('btnExportLb').onclick = function () {
+  rpc('lxzj_admin_list_leaderboard', { p_secret: CFG.ADMIN_SECRET, p_limit: 1000 }).then(function (rows) {
+    exportCsv('lxzj_leaderboard.csv', ['昵称', '最高分', '最高层数', '增益', '时间'],
+      (rows || []).map(function (r) { return [r.nickname, r.score, r.floors, BUFF_NAME[r.buff] || (r.buff || ''), r.created_at]; }));
+  }).catch(function (e) { toast('导出失败：' + e.message); });
+};
+
+initLogin();
+</script>
+</body>
+</html>

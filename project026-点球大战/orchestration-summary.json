@@ -1,0 +1,133 @@
+{
+  "project": {
+    "name": "点球大战",
+    "path": "d:\\ai\\penalty-shootout",
+    "operation": "create",
+    "deviceType": "desktop",
+    "language": "zh-CN",
+    "dashboardMode": false,
+    "replicationMode": null,
+    "sourceUrl": null,
+    "visualSpecExcerpt": null,
+    "styleDefinitionBrief": "真实球场风格点球大战游戏，深色球场背景、草皮绿主色、金色高光点缀，沉浸式足球比赛氛围",
+    "designRead": "penalty shootout game / casual gamers & football fans / intense stadium energy / medium-low density / avoid overly gamified UI clutter",
+    "designDials": {
+      "layoutVariance": 2,
+      "motionIntensity": 2,
+      "visualDensity": 2
+    },
+    "styleContinuityAnchors": {
+      "colorSystem": {
+        "primaryColorRole": "grass green as brand primary for CTA and highlights",
+        "brandHuePolicy": "free-explore single primary hue; no secondary/accent brand hue",
+        "stateColors": "semantic success/warning/error/info tokens"
+      },
+      "shapeSystem": "restrained radius 4-8px; sharp sports aesthetic",
+      "typographySystem": "system sans-serif; display for titles, body for UI",
+      "spacingSystem": "standard 4px base grid; generous game-area spacing",
+      "componentLanguage": "sporty scoreboard, stadium-style panels, bold buttons",
+      "surfaceAndDepth": "dark surfaces with subtle elevation; gold glow for highlights",
+      "imageryAndIconography": "stadium field background, goal post, football imagery",
+      "interactionTone": "responsive game controls, satisfying feedback on goal/save"
+    },
+    "sharedProjectShellContract": {
+      "navigationShell": "single-page game; no multi-page navigation",
+      "primaryColorSystem": "grass green primary; gold accent for scores",
+      "typographySystem": "system sans-serif stack; display bold for scores/headings",
+      "radiusScale": "4px sm, 8px md, 12px lg",
+      "surfaceDepthModel": "dark bg > elevated panels > overlay; border/surface-led",
+      "ctaStyle": "bold rounded buttons; green primary, gold for special actions",
+      "alignmentRules": "centered game area; scoreboard top; controls bottom"
+    },
+    "generationTree": {
+      "root": {
+        "nodeId": "gen-game",
+        "kind": "page-leaf",
+        "pageIds": ["page-game"],
+        "output": "pages/game.html",
+        "sharedRegions": [],
+        "privateRegions": ["full game page"],
+        "mutableSlots": [],
+        "status": "planned",
+        "children": []
+      }
+    }
+  },
+  "designSource": {
+    "operatingMode": "free-explore",
+    "libraryIdentity": null,
+    "libraryPath": null,
+    "cssFilePath": "d:\\ai\\penalty-shootout\\colors_and_type.css",
+    "brandPrefix": null,
+    "themeMode": "dark",
+    "designDecisionSummary": "真实球场风格：深色球场背景、草皮绿主题色、金色高光、体育字体风格",
+    "componentContractKind": null,
+    "forbiddenInventedComponents": [],
+    "allowedComponents": [],
+    "styleConstraints": {
+      "radiusMax": 12,
+      "spacingBase": 1,
+      "fontSizeBody": 14,
+      "fontSizeMin": 11,
+      "controlHeightDefault": 40,
+      "controlHeightLarge": 48
+    },
+    "productContext": {
+      "kitType": null,
+      "productType": "sports game / interactive web game"
+    },
+    "actualTokenNameReference": [
+      { "semanticPurpose": "Primary brand color", "tokenName": "--color-primary-500" },
+      { "semanticPurpose": "Gold accent", "tokenName": "--color-gold-500" },
+      { "semanticPurpose": "Page background", "tokenName": "--color-surface" },
+      { "semanticPurpose": "Elevated surface", "tokenName": "--color-surface-elevated" },
+      { "semanticPurpose": "Overlay", "tokenName": "--color-surface-overlay" }
+    ]
+  },
+  "pages": [
+    {
+      "nodeId": "page-game",
+      "slug": "game",
+      "title": "点球大战",
+      "htmlSrc": "pages/game.html",
+      "pageIndex": 1,
+      "stateGroupId": null,
+      "stateRole": null,
+      "baseStatePageId": null,
+      "sharedShellContract": [],
+      "mutableRegions": [],
+      "derivedFromHtmlSrc": null,
+      "derivationType": "original",
+      "sourcePageId": null,
+      "sourceHtmlSrc": null,
+      "pageType": "showcase",
+      "businessScenario": "交互式点球大战游戏，玩家射门对抗AI守门员",
+      "visualNorthStar": "沉浸式球场体验，深色看台背景中一束聚光灯照亮球门区域，比分板醒目，操作手感流畅",
+      "compositionPattern": "full-screen game layout: scoreboard top bar → stadium field with goal → shooting controls bottom",
+      "continuityAnchors": ["dark stadium atmosphere", "gold accent for scores", "grass green interactive elements"],
+      "libraryRestraintMode": false,
+      "uiKitPath": null,
+      "componentPlan": [],
+      "imagePlan": ["stadium-background.jpg"],
+      "chartsRequired": false,
+      "miniProgramStyle": false,
+      "qualityRisks": [],
+      "generationNodeId": "gen-game",
+      "generationPath": [],
+      "inheritedFragments": [],
+      "privateRegions": ["full game page"],
+      "mutableSlots": []
+    }
+  ],
+  "assets": [
+    {
+      "filename": "stadium-background.jpg",
+      "role": "critical-hero",
+      "owningPage": "game",
+      "semanticDescription": "深色球场背景，球门和草皮，聚光灯效果",
+      "status": "planned"
+    }
+  ],
+  "wiringPlan": [],
+  "hiddenInteractionPlan": []
+}

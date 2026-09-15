@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="8" fill="#002D28"/>
+  <!-- Car body -->
+  <path d="M8 40h48v10a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-2H18v2a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V40z" fill="#4CAF50"/>
+  <!-- Car roof -->
+  <path d="M18 28l4-8h20l4 8H18z" fill="#66BB6A"/>
+  <!-- Windshield -->
+  <path d="M18 28l4-8h8v8H18z" fill="#A5D6A7" opacity="0.6"/>
+  <!-- Windows -->
+  <path d="M30 28h12l4 8H30V28z" fill="#A5D6A7" opacity="0.4"/>
+  <!-- Headlight -->
+  <rect x="50" y="36" width="6" height="4" rx="1" fill="#FFEB3B"/>
+  <!-- Taillight -->
+  <rect x="8" y="36" width="4" height="4" rx="1" fill="#F44336"/>
+  <!-- Wheel left -->
+  <circle cx="20" cy="48" r="4" fill="#333"/>
+  <circle cx="20" cy="48" r="2" fill="#666"/>
+  <!-- Wheel right -->
+  <circle cx="44" cy="48" r="4" fill="#333"/>
+  <circle cx="44" cy="48" r="2" fill="#666"/>
+  <!-- Lightning bolt -->
+  <path d="M32 14l-4 12h6l-2 10 8-14h-6l4-8h-6z" fill="#FFEB3B"/>
+</svg>

@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>广告管理后台 - 拼图大作战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0f0e;font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#fff;min-height:100vh}
+.header{background:linear-gradient(135deg,#003832,#002D28);border-bottom:2px solid #CEA472;padding:20px 24px;display:flex;align-items:center;gap:12px}
+.header h1{font-size:20px;color:#CEA472;letter-spacing:2px}
+.header .badge{font-size:12px;background:#00726D;color:#fff;padding:4px 10px;border-radius:20px}
+.header .stats{margin-left:auto;font-size:13px;color:rgba(255,255,255,0.5)}
+
+.container{max-width:900px;margin:0 auto;padding:24px 20px}
+
+/* 上传区 */
+.upload-zone{background:rgba(0,114,109,0.08);border:2px dashed rgba(206,164,114,0.4);border-radius:16px;padding:40px 20px;text-align:center;transition:all .3s;cursor:pointer;margin-bottom:24px}
+.upload-zone:hover{border-color:#CEA472;background:rgba(206,164,114,0.06)}
+.upload-zone.dragover{border-color:#CEA472;background:rgba(206,164,114,0.12);transform:scale(1.01)}
+.upload-icon{font-size:48px;margin-bottom:12px}
+.upload-text{font-size:16px;color:rgba(255,255,255,0.7);margin-bottom:6px}
+.upload-hint{font-size:12px;color:rgba(255,255,255,0.35)}
+.upload-progress{display:none;margin-top:16px}
+.upload-progress.show{display:block}
+.progress-bar{width:100%;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#CEA472,#FFD700);border-radius:3px;transition:width .3s;width:0}
+
+/* 广告标题输入 */
+.title-input-wrap{margin-bottom:16px}
+.title-input-wrap input{width:100%;padding:12px 16px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:10px;outline:none;font-family:inherit}
+.title-input-wrap input::placeholder{color:rgba(255,255,255,0.3)}
+.title-input-wrap input:focus{border-color:#CEA472}
+
+/* 广告列表 */
+.section-title{font-size:16px;font-weight:700;color:#CEA472;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.section-title .count{font-size:13px;color:rgba(255,255,255,0.4);font-weight:400}
+
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.ad-card{background:rgba(0,114,109,0.1);border:1px solid rgba(206,164,114,0.15);border-radius:12px;overflow:hidden;transition:all .2s}
+.ad-card:hover{border-color:rgba(206,164,114,0.4);transform:translateY(-2px)}
+.ad-preview{width:100%;height:140px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.ad-preview img,.ad-preview video{width:100%;height:100%;object-fit:cover}
+.ad-preview .type-badge{position:absolute;top:8px;right:8px;font-size:11px;padding:3px 8px;border-radius:6px;font-weight:700}
+.ad-preview .type-badge.image{background:rgba(0,114,109,0.9);color:#fff}
+.ad-preview .type-badge.video{background:rgba(255,99,71,0.9);color:#fff}
+.ad-info{padding:12px}
+.ad-info .title{font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-info .date{font-size:11px;color:rgba(255,255,255,0.35)}
+.ad-info .actions{margin-top:8px;display:flex;gap:8px}
+.btn-sm{padding:6px 14px;font-size:12px;border:none;border-radius:8px;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-delete{background:rgba(255,99,71,0.15);color:#FF6B6B;border:1px solid rgba(255,99,71,0.3)}
+.btn-delete:hover{background:rgba(255,99,71,0.25)}
+.btn-preview{background:rgba(0,114,109,0.15);color:#00A89E;border:1px solid rgba(0,114,109,0.3)}
+.btn-preview:hover{background:rgba(0,114,109,0.25)}
+
+/* ===== 数据看板 ===== */
+.dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:rgba(0,114,109,0.08);border:1px solid rgba(206,164,114,0.15);border-radius:12px;padding:16px;text-align:center;transition:all .2s}
+.stat-card:hover{border-color:rgba(206,164,114,0.4);transform:translateY(-2px)}
+.stat-card .stat-icon{font-size:24px;margin-bottom:6px}
+.stat-card .stat-num{font-size:28px;font-weight:900;color:#CEA472;font-family:'Courier New',monospace;line-height:1.2}
+.stat-card .stat-label{font-size:12px;color:rgba(255,255,255,0.4);margin-top:4px}
+.stat-card.accent .stat-num{color:#7FE5C0}
+.stat-card.warn .stat-num{color:#FFD700}
+
+/* 每日趋势表格 */
+.daily-table{background:rgba(0,114,109,0.06);border:1px solid rgba(206,164,114,0.12);border-radius:12px;padding:16px;margin-bottom:24px}
+.daily-table h3{font-size:14px;color:#CEA472;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.daily-table table{width:100%;border-collapse:collapse}
+.daily-table th{text-align:left;font-size:12px;color:rgba(255,255,255,0.4);padding:6px 8px;border-bottom:1px solid rgba(206,164,114,0.1)}
+.daily-table td{font-size:13px;padding:8px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.daily-table td.num{font-family:'Courier New',monospace;font-weight:700;color:#CEA472;text-align:right}
+.daily-table .refresh-btn{float:right;font-size:12px;background:none;border:1px solid rgba(206,164,114,0.3);color:#CEA472;padding:4px 10px;border-radius:8px;cursor:pointer;font-family:inherit}
+.daily-table .refresh-btn:hover{background:rgba(206,164,114,0.1)}
+
+@media screen and (max-width:600px){
+  .dashboard{grid-template-columns:repeat(2,1fr)}
+  .stat-card .stat-num{font-size:22px}
+}
+
+/* 空状态 */
+.empty-state{text-align:center;padding:60px 20px;color:rgba(255,255,255,0.3)}
+.empty-state .icon{font-size:56px;margin-bottom:16px;opacity:0.3}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:rgba(0,45,40,0.95);border:1px solid #CEA472;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:999;transition:transform .3s;backdrop-filter:blur(8px)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:#4CAF50}
+.toast.error{border-color:#FF6B6B}
+
+/* 预览弹窗 */
+.preview-modal{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:100;display:none;align-items:center;justify-content:center;padding:40px}
+.preview-modal.show{display:flex}
+.preview-modal .close-btn{position:absolute;top:20px;right:20px;background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:28px;cursor:pointer;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.preview-modal .close-btn:hover{background:rgba(255,255,255,0.2)}
+.preview-modal .preview-content{max-width:90%;max-height:80vh}
+.preview-modal img,.preview-modal video{max-width:100%;max-height:80vh;border-radius:12px}
+.preview-modal .preview-title{color:#CEA472;font-size:16px;margin-top:16px;text-align:center}
+
+/* 开关样式 */
+.switch{position:relative;display:inline-block;width:52px;height:28px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#3a4a47;border-radius:28px;transition:.3s}
+.switch .slider:before{position:absolute;content:"";height:22px;width:22px;left:3px;bottom:3px;background:#b8c6c2;border-radius:50%;transition:.3s}
+.switch input:checked + .slider{background:#2EA873}
+.switch input:checked + .slider:before{transform:translateX(24px);background:#fff}
+
+@media screen and (max-width:600px){
+  .ad-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .ad-preview{height:110px}
+  .container{padding:16px 12px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧩 广告管理后台</h1>
+  <span class="badge">拼图大作战</span>
+  <span class="stats" id="statsText">加载中...</span>
+</div>
+
+<div class="container">
+  <!-- 数据看板 -->
+  <div class="dashboard" id="dashboard">
+    <div class="stat-card">
+      <div class="stat-icon">👁️</div>
+      <div class="stat-num" id="totalPV">-</div>
+      <div class="stat-label">总 PV</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-icon">👤</div>
+      <div class="stat-num" id="totalUV">-</div>
+      <div class="stat-label">总 UV</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-icon">📺</div>
+      <div class="stat-num" id="totalAdViews">-</div>
+      <div class="stat-label">广告观看次数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-num" id="uniqueAdViewers">-</div>
+      <div class="stat-label">广告观看人数</div>
+    </div>
+  </div>
+
+  <!-- 每日趋势 -->
+  <div class="daily-table">
+    <h3>📊 每日 PV / UV / 广告观看 <button class="refresh-btn" id="refreshStats">刷新</button></h3>
+    <table>
+      <thead>
+        <tr><th>日期</th><th style="text-align:right">PV</th><th style="text-align:right">UV</th><th style="text-align:right">广告观看</th></tr>
+      </thead>
+      <tbody id="dailyStatsBody">
+        <tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,0.3);padding:20px">加载中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 上传区 -->
+  <div class="title-input-wrap">
+    <input type="text" id="adTitle" placeholder="广告标题（可选，如：品牌推广）" maxlength="30">
+  </div>
+
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon">📁</div>
+    <div class="upload-text">点击或拖拽文件到此处上传</div>
+    <div class="upload-hint">支持 JPG / PNG / GIF / WebP / MP4 等，视频自动压缩到 720p 减小带宽</div>
+    <input type="file" id="fileInput" accept="image/*,video/*" style="display:none">
+    <div class="upload-progress" id="uploadProgress">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <!-- 广告列表 -->
+  <div class="section-title">
+    📋 已上传广告 <span class="count" id="adCount"></span>
+  </div>
+
+  <div class="ad-grid" id="adGrid"></div>
+
+  <div class="empty-state" id="emptyState" style="display:none">
+    <div class="icon">📭</div>
+    <div>还没有广告，上传第一个吧！</div>
+  </div>
+
+  <!-- ===== 门店管理（分门店群二维码） ===== -->
+  <div class="section-title" style="margin-top:28px">
+    🏪 门店群二维码管理 <span class="count" id="storeCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>设置门店标识与群二维码，游戏用 <code>?store=门店id</code> 访问时自动匹配</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <input type="text" id="storeIdInput" placeholder="门店ID（如 beijing / shanghai）" maxlength="30" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit">
+      <input type="text" id="storeNameInput" placeholder="门店名称（如 北京店）" maxlength="30" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit">
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="font-size:13px;color:rgba(255,255,255,0.5)">群二维码图：</label>
+      <input type="file" id="storeQrInput" accept="image/*" style="display:none">
+      <button class="btn-sm btn-preview" id="storeQrPickBtn">选择二维码图片</button>
+      <span id="storeQrName" style="font-size:12px;color:rgba(255,255,255,0.4)"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="font-size:13px;color:rgba(255,255,255,0.5)">群内口令（新人进群后输入解锁）：</label>
+      <input type="text" id="storePasscodeInput" placeholder="如 8888" maxlength="20" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit;width:160px">
+    </div>
+    <div class="go-buttons" style="margin-bottom:14px">
+      <button class="btn" id="storeSaveBtn">保存门店</button>
+    </div>
+    <div id="storeListBody" style="font-size:13px;color:rgba(255,255,255,0.6)">加载中...</div>
+  </div>
+
+  <!-- ===== 门店奖品配置 ===== -->
+  <div class="section-title" style="margin-top:28px">
+    🎁 门店奖品配置 <span class="count" id="prizeCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>为门店配置抽奖奖品（选择门店后设置）</h3>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <select id="prizeStoreSelect" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,20,18,0.9);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit">
+        <option value="">请选择门店</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <input type="text" id="prizeNameInput" placeholder="奖品名（如 水果礼盒）" maxlength="20" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit;flex:1;min-width:140px">
+      <input type="number" id="prizeWeightInput" placeholder="权重(越大越容易中)" min="1" value="1" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit;width:150px">
+      <button class="btn-sm btn-preview" id="prizeAddBtn">添加奖品</button>
+    </div>
+    <div id="prizeListBody" style="font-size:13px;color:rgba(255,255,255,0.6)">请先选择门店</div>
+  </div>
+
+  <!-- ===== 拼图游戏图片管理 ===== -->
+  <div class="section-title" style="margin-top:28px">
+    🧩 拼图游戏图片管理 <span class="count" id="levelImgCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>为门店上传拼图游戏图片，并配置 3 关难度（3×3 / 4×4 / 5×5）分别使用的图片</h3>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="font-size:13px;color:rgba(255,255,255,0.5)">选择门店：</label>
+      <select id="levelImgStoreSelect" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,20,18,0.9);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit">
+        <option value="">请选择门店</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px">
+      <div class="level-img-box">
+        <div class="level-img-label">第1关 · 3×3</div>
+        <div class="level-img-thumb" id="level1Thumb" style="height:100px;background:rgba(0,0,0,0.25);border:1px dashed rgba(206,164,114,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.4)">未设置</div>
+        <input type="file" id="level1ImgInput" accept="image/*" style="display:none">
+        <button class="btn-sm btn-preview" id="level1PickBtn" style="margin-top:8px;width:100%">上传第1关图片</button>
+      </div>
+      <div class="level-img-box">
+        <div class="level-img-label">第2关 · 4×4</div>
+        <div class="level-img-thumb" id="level2Thumb" style="height:100px;background:rgba(0,0,0,0.25);border:1px dashed rgba(206,164,114,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.4)">未设置</div>
+        <input type="file" id="level2ImgInput" accept="image/*" style="display:none">
+        <button class="btn-sm btn-preview" id="level2PickBtn" style="margin-top:8px;width:100%">上传第2关图片</button>
+      </div>
+      <div class="level-img-box">
+        <div class="level-img-label">第3关 · 5×5</div>
+        <div class="level-img-thumb" id="level3Thumb" style="height:100px;background:rgba(0,0,0,0.25);border:1px dashed rgba(206,164,114,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.4)">未设置</div>
+        <input type="file" id="level3ImgInput" accept="image/*" style="display:none">
+        <button class="btn-sm btn-preview" id="level3PickBtn" style="margin-top:8px;width:100%">上传第3关图片</button>
+      </div>
+    </div>
+    <div class="go-buttons" style="margin-bottom:14px">
+      <button class="btn" id="levelImgSaveBtn">保存拼图图片配置</button>
+    </div>
+    <div id="levelImgStatus" style="font-size:12px;color:rgba(206,164,114,0.7)">请先选择门店</div>
+  </div>
+
+  <!-- ===== 游戏功能设置（广告复活开关） ===== -->
+  <div class="section-title" style="margin-top:28px">
+    ⚙️ 游戏功能设置 <span class="count" id="gameCfgCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>全局功能开关（对所有门店生效）</h3>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;background:rgba(0,114,109,0.08);border:1px solid rgba(206,164,114,0.25);border-radius:12px;margin-bottom:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px">
+        <div style="font-size:14px;color:#fff;font-weight:600">🎬 广告复活（看广告积分翻倍）</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px">启用后：通关时弹出「看广告积分翻倍」界面；禁用后：不再弹出广告复活界面</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="reviveEnabledChk">
+        <span class="slider"></span>
+      </label>
+      <div id="reviveCfgStatus" style="font-size:12px;color:rgba(206,164,114,0.7);min-width:120px">加载中...</div>
+    </div>
+    <div class="go-buttons">
+      <button class="btn" id="reviveCfgSaveBtn">保存游戏功能设置</button>
+    </div>
+  </div>
+
+  <!-- ===== 中奖名单 ===== -->
+  <div class="section-title" style="margin-top:28px">
+    🏆 中奖名单 <span class="count" id="drawCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>各门店抽奖记录 <button class="refresh-btn" id="refreshDraws">刷新</button></h3>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <select id="drawStoreFilter" style="padding:10px 12px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,20,18,0.9);color:#fff;font-size:14px;border-radius:8px;outline:none;font-family:inherit">
+        <option value="">全部门店</option>
+      </select>
+    </div>
+    <div id="drawListBody" style="font-size:13px;color:rgba(255,255,255,0.6)">加载中...</div>
+  </div>
+
+  <!-- ===== 邀请记录 ===== -->
+  <div class="section-title" style="margin-top:28px">
+    🤝 邀请记录 <span class="count" id="inviteCount"></span>
+  </div>
+  <div class="daily-table">
+    <h3>邀请裂变记录（每人抽奖次数 +1） <button class="refresh-btn" id="refreshInvites">刷新</button></h3>
+    <div id="inviteListBody" style="font-size:13px;color:rgba(255,255,255,0.6)">加载中...</div>
+  </div>
+</div>
+
+<!-- 预览弹窗 -->
+<div class="preview-modal" id="previewModal">
+  <button class="close-btn" id="closePreview">✕</button>
+  <div class="preview-content" id="previewContent"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/ffmpeg/ffmpeg.js"></script>
+<script>
+const API = '';
+
+/* ===== Supabase 直连配置 ===== */
+const SUPABASE = {
+  URL:      'https://pgdytckhcgrvgdztxyut.supabase.co',
+  KEY:      'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+  T_ADS:    'puzzle_ads',
+  T_PV:     'puzzle_page_views',
+  T_AD_VIEWS: 'puzzle_ad_views',
+  T_STORES: 'puzzle_stores',
+  T_PRIZES: 'puzzle_prizes',
+  T_DRAW_RECORDS: 'puzzle_draw_records',
+  T_INVITES: 'puzzle_invites',
+  T_LEVEL_CONFIG: 'puzzle_game_config',
+  BUCKET:   'ads'
+};
+const SB_HEADERS = {
+  'apikey': SUPABASE.KEY,
+  'Authorization': 'Bearer ' + SUPABASE.KEY
+};
+
+/* 复用同一个 Supabase 客户端，避免多次 createClient 产生多个 GoTrueClient 实例冲突 */
+var _sbClient = null;
+function getSBClient() {
+  if (!window.supabase) return null;
+  if (!_sbClient) {
+    _sbClient = window.supabase.createClient(SUPABASE.URL, SUPABASE.KEY, {
+      auth: { persistSession: false }
+    });
+  }
+  return _sbClient;
+}
+
+/* 生成安全的存储文件名：仅保留字母数字、_、-、.，其余（含中文/空格/符号）转为 _，避免 Supabase Storage key 校验失败 */
+function safeKey(prefix, id, suffix) {
+  var s = String(id || '')
+    .replace(/[^a-zA-Z0-9_\-.]/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return prefix + s + '_' + suffix;
+}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type || '');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+function escapeHtml(str) {
+  var d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ===== 加载广告列表（直连 Supabase，带缓存） ===== */
+var _adminAdsCache = null;
+var _adminAdsTime = 0;
+
+async function loadAds(force) {
+  try {
+    /* 30 秒内用缓存，避免重复请求（如上传后刷新、切页） */
+    if (!force && _adminAdsCache && Date.now() - _adminAdsTime < 30000) {
+      renderAds(_adminAdsCache);
+      document.getElementById('statsText').textContent = '共 ' + _adminAdsCache.length + ' 条 · Supabase 已连接';
+      return;
+    }
+
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_ADS + '?order=created_at.desc&limit=99999',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var ads = await resp.json();
+    if (!Array.isArray(ads)) ads = [];
+    _adminAdsCache = ads;
+    _adminAdsTime = Date.now();
+    renderAds(ads);
+    document.getElementById('statsText').textContent = '共 ' + ads.length + ' 条 · Supabase 已连接';
+  } catch (e) {
+    showToast('加载失败：' + e.message, 'error');
+    document.getElementById('statsText').textContent = 'Supabase 连接失败';
+  }
+}
+
+function renderAds(ads) {
+  var grid = document.getElementById('adGrid');
+  var empty = document.getElementById('emptyState');
+  var count = document.getElementById('adCount');
+
+  count.textContent = '(' + ads.length + ')';
+
+  if (ads.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  var html = '';
+  ads.forEach(function(ad) {
+    var preview = '';
+    if (ad.type === 'image') {
+      preview = '<img src="' + ad.url + '" alt="" loading="lazy">';
+    } else {
+      preview = '<video src="' + ad.url + '" muted></video>';
+    }
+
+    var date = new Date(ad.created_at || ad.createdAt).toLocaleString('zh-CN', {
+      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+
+    html += '<div class="ad-card">' +
+      '<div class="ad-preview">' + preview +
+        '<span class="type-badge ' + ad.type + '">' + (ad.type === 'video' ? '🎬 视频' : '🖼️ 图片') + '</span>' +
+      '</div>' +
+      '<div class="ad-info">' +
+        '<div class="title">' + escapeHtml(ad.title) + '</div>' +
+        '<div class="date">' + date + '</div>' +
+        '<div class="actions">' +
+          '<button class="btn-sm btn-preview" onclick="previewAd(\'' + ad.id + '\')">预览</button>' +
+          '<button class="btn-sm btn-delete" onclick="deleteAd(\'' + ad.id + '\',\'' + escapeHtml(ad.title) + '\')">删除</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  });
+  grid.innerHTML = html;
+
+  /* 缓存广告数据供预览使用 */
+  window._adsCache = ads;
+}
+
+/* ===== 预览 ===== */
+function previewAd(id) {
+  var ads = window._adsCache || [];
+  var ad = ads.find(function(a) { return a.id === id; });
+  if (!ad) return;
+
+  var content = document.getElementById('previewContent');
+  if (ad.type === 'image') {
+    content.innerHTML = '<img src="' + ad.url + '">' +
+      '<div class="preview-title">' + escapeHtml(ad.title) + '</div>';
+  } else {
+    content.innerHTML = '<video src="' + ad.url + '" controls autoplay></video>' +
+      '<div class="preview-title">' + escapeHtml(ad.title) + '</div>';
+  }
+  document.getElementById('previewModal').classList.add('show');
+}
+
+document.getElementById('closePreview').addEventListener('click', function() {
+  document.getElementById('previewModal').classList.remove('show');
+  document.getElementById('previewContent').innerHTML = '';
+});
+
+/* ===== 删除（直连 Supabase Storage + 数据库） ===== */
+async function deleteAd(id, title) {
+  if (!confirm('确定删除「' + title + '」？')) return;
+  try {
+    /* 先从数据库查记录，拿到文件名 */
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_ADS + '?id=eq.' + encodeURIComponent(id) + '&limit=1',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('查询失败: HTTP ' + resp.status);
+    var rows = await resp.json();
+    if (!rows || rows.length === 0) throw new Error('记录不存在');
+
+    var ad = rows[0];
+
+    /* 删除 Storage 中的文件 */
+    var storageUrl = SUPABASE.URL + '/storage/v1/object/' + SUPABASE.BUCKET + '/' + ad.filename;
+    var delResp = await fetch(storageUrl, {
+      method: 'DELETE',
+      headers: SB_HEADERS
+    });
+    /* 文件不存在也继续删数据库记录 */
+    if (!delResp.ok) console.warn('Storage 删除返回: ' + delResp.status);
+
+    /* 删除数据库记录 */
+    var dbResp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_ADS + '?id=eq.' + encodeURIComponent(id),
+      { method: 'DELETE', headers: SB_HEADERS }
+    );
+    if (!dbResp.ok) throw new Error('数据库删除失败: HTTP ' + dbResp.status);
+
+    showToast('已删除', 'success');
+    loadAds();
+  } catch (e) {
+    showToast('删除失败：' + e.message, 'error');
+  }
+}
+
+/* ===== 上传 ===== */
+var uploadZone = document.getElementById('uploadZone');
+var fileInput = document.getElementById('fileInput');
+
+uploadZone.addEventListener('click', function() {
+  fileInput.click();
+});
+
+uploadZone.addEventListener('dragover', function(e) {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+
+uploadZone.addEventListener('dragleave', function() {
+  uploadZone.classList.remove('dragover');
+});
+
+uploadZone.addEventListener('drop', function(e) {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) {
+    uploadFile(e.dataTransfer.files[0]);
+  }
+});
+
+fileInput.addEventListener('change', function() {
+  if (fileInput.files.length > 0) {
+    uploadFile(fileInput.files[0]);
+  }
+});
+
+/* ===== 视频压缩（浏览器端 ffmpeg.wasm，减小带宽） ===== */
+var _ffmpeg = null;
+
+/* 压缩视频到 720p / 低码率，返回压缩后的 File；失败则返回原文件 */
+async function compressVideo(file) {
+  var progress = document.getElementById('uploadProgress');
+  var fill = document.getElementById('progressFill');
+  fill.style.width = '5%';
+  showToast('正在压缩视频（约需几十秒）...', '');
+
+  var inName = 'in.' + (file.name.split('.').pop() || 'mp4');
+  var outName = 'out.mp4';
+
+  try {
+    if (!_ffmpeg) {
+      if (!window.FFmpegWASM) { console.error('[ffmpeg] FFmpegWASM 未定义'); return file; }
+      var FF = window.FFmpegWASM;
+      _ffmpeg = new FF.FFmpeg();
+      _ffmpeg.on('log', function(l) { if (l && l.message) console.log('[ffmpeg]', l.message); });
+      _ffmpeg.on('progress', function(p) {
+        if (p && p.progress) {
+          var pct = Math.round(5 + p.progress * 80);
+          fill.style.width = Math.min(pct, 90) + '%';
+        }
+      });
+      /* 用绝对路径加载，避免相对路径/CORS 问题 */
+      var base = location.href.slice(0, location.href.lastIndexOf('/') + 1);
+      await _ffmpeg.load({
+        coreURL: base + 'vendor/ffmpeg/ffmpeg-core.js',
+        wasmURL: base + 'vendor/ffmpeg/ffmpeg-core.wasm'
+      });
+      console.log('[ffmpeg] 加载完成');
+    }
+
+    var inData = new Uint8Array(await file.arrayBuffer());
+
+    /* 0.12 版本用 writeFile/readFile/deleteFile，无 FS */
+    await _ffmpeg.writeFile(inName, inData);
+    var result = await _ffmpeg.exec([
+      '-i', inName,
+      '-vf', 'scale=iw*min(1\\,1280/iw):ih*min(1\\,1280/ih)',  /* 最高 1280 宽，保持比例 */
+      '-c:v', 'libx264',
+      '-preset', 'veryfast',
+      '-crf', '28',                          /* 高压缩，画质可接受 */
+      '-c:a', 'aac',
+      '-b:a', '96k',
+      '-movflags', '+faststart',
+      '-y', outName
+    ]);
+    /* 0.12 的 exec 返回 {ret}，不抛异常 */
+    if (result && result.ret !== undefined && result.ret !== 0) {
+      console.error('[ffmpeg] exec 返回码:', result.ret, result.message);
+      throw new Error('ffmpeg 返回码 ' + result.ret);
+    }
+
+    var outData = await _ffmpeg.readFile(outName);
+    await _ffmpeg.deleteFile(inName);
+    await _ffmpeg.deleteFile(outName);
+
+    var compressed = new File([outData], 'compressed.mp4', { type: 'video/mp4' });
+    console.log('[ffmpeg] 压缩完成，' + inData.length + ' -> ' + compressed.size + ' 字节');
+    return compressed;
+  } catch (e) {
+    console.warn('视频压缩失败，使用原文件:', e && e.message ? e.message : String(e));
+    /* 清理临时文件，避免残留 */
+    try { _ffmpeg && await _ffmpeg.deleteFile(inName); } catch (x) {}
+    try { _ffmpeg && await _ffmpeg.deleteFile(outName); } catch (x) {}
+    return file;
+  }
+}
+
+/* ===== 上传（自动压缩 + 断点续传直传 Supabase Storage + 写入数据库） ===== */
+async function uploadFile(file) {
+  var title = document.getElementById('adTitle').value.trim() || '未命名广告';
+
+  /* 检查文件类型 */
+  var ext = file.name.split('.').pop().toLowerCase();
+  var allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov'];
+  if (!allowed.includes(ext)) {
+    showToast('不支持的文件格式', 'error');
+    return;
+  }
+  if (file.size > 20 * 1024 * 1024 * 1024) {
+    showToast('文件超过 20GB 限制', 'error');
+    return;
+  }
+
+  var isVideo = ['mp4', 'webm', 'mov'].includes(ext);
+
+  var progress = document.getElementById('uploadProgress');
+  var fill = document.getElementById('progressFill');
+  progress.classList.add('show');
+  fill.style.width = '0%';
+
+  try {
+    /* 视频：先自动压缩到 720p/mp4，减小带宽；压缩失败则用原文件 */
+    var uploadFileObj = file;
+    var uploadFileName;   /* 存储文件名（压缩后统一 .mp4） */
+    var contentType;
+    if (isVideo) {
+      uploadFileObj = await compressVideo(file);
+      uploadFileName = 'ad_' + Date.now() + '_' + Math.floor(Math.random() * 10000) + '.mp4';
+      contentType = 'video/mp4';
+    } else {
+      uploadFileObj = file;
+      uploadFileName = 'ad_' + Date.now() + '_' + Math.floor(Math.random() * 10000) + '.' + ext;
+      contentType = file.type || 'image/' + ext;
+    }
+
+    /* 用 Supabase JS 客户端做断点续传（tus），突破 50MB 限制 */
+    var sb = getSBClient();
+    if (!sb) throw new Error('Supabase 客户端加载失败');
+    var storage = sb.storage.from(SUPABASE.BUCKET);
+
+    var { data, error } = await storage.upload(uploadFileName, uploadFileObj, {
+      cacheControl: '2592000',     /* 缓存 30 天，减少重复下载 */
+      upsert: true,
+      duplex: 'half',              /* 断点续传模式 */
+      contentType: contentType
+    });
+
+    if (error) throw new Error('Storage 上传失败: ' + error.message);
+
+    /* 第二步：写入数据库记录 */
+    var publicUrl = SUPABASE.URL + '/storage/v1/object/public/' + SUPABASE.BUCKET + '/' + uploadFileName;
+    var adId = 'ad_' + Date.now();
+
+    var dbResp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_ADS, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+      body: JSON.stringify({
+        id: adId,
+        title: title,
+        filename: uploadFileName,
+        url: publicUrl,
+        type: isVideo ? 'video' : 'image',
+        created_at: new Date().toISOString()
+      })
+    });
+
+    if (!dbResp.ok) {
+      /* 数据库写入失败，回滚 Storage 文件 */
+      await storage.remove([uploadFileName]);
+      throw new Error('数据库写入失败: HTTP ' + dbResp.status);
+    }
+
+    progress.classList.remove('show');
+    fill.style.width = '0%';
+    showToast('上传成功！', 'success');
+    document.getElementById('adTitle').value = '';
+    fileInput.value = '';
+    loadAds(true);
+  } catch (e) {
+    progress.classList.remove('show');
+    fill.style.width = '0%';
+    showToast('上传失败：' + e.message, 'error');
+  }
+}
+
+/* ===== 数据看板：加载统计数据（后端视图聚合，前端只读） ===== */
+async function loadStats() {
+  try {
+    var h = SB_HEADERS;
+
+    /* 1) 总数：count=exact 读 Content-Range，不拉数据行 */
+    var [pvCnt, adCnt] = await Promise.all([
+      fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PV + '?select=id', {
+        headers: Object.assign({}, h, { 'Prefer': 'count=exact', 'Range': '0-0' })
+      }),
+      fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_AD_VIEWS + '?select=id', {
+        headers: Object.assign({}, h, { 'Prefer': 'count=exact', 'Range': '0-0' })
+      })
+    ]);
+
+    function extCount(resp) {
+      var cr = resp.headers.get('content-range') || '';
+      var n = parseInt(cr.split('/')[1], 10);
+      return isNaN(n) ? 0 : n;
+    }
+    var totalPV = extCount(pvCnt);
+    var totalAdViews = extCount(adCnt);
+
+    /* 2) 去重人数：读统计视图（后端 COUNT DISTINCT） */
+    var [uvResp, viewerResp, dailyResp] = await Promise.all([
+      fetch(SUPABASE.URL + '/rest/v1/puzzle_uv_total?select=cnt', { headers: h }),
+      fetch(SUPABASE.URL + '/rest/v1/puzzle_ad_viewers_total?select=cnt', { headers: h }),
+      fetch(SUPABASE.URL + '/rest/v1/puzzle_daily_stats?select=day,pv,uv,ad_views&order=day.desc&limit=14', { headers: h })
+    ]);
+
+    var uvData = await uvResp.json();
+    var viewerData = await viewerResp.json();
+    var daily = await dailyResp.json();
+
+    var totalUV = (Array.isArray(uvData) && uvData[0] && uvData[0].cnt) ? uvData[0].cnt : 0;
+    var uniqueAdViewers = (Array.isArray(viewerData) && viewerData[0] && viewerData[0].cnt) ? viewerData[0].cnt : 0;
+    if (!Array.isArray(daily)) daily = [];
+
+    document.getElementById('totalPV').textContent = totalPV;
+    document.getElementById('totalUV').textContent = totalUV;
+    document.getElementById('totalAdViews').textContent = totalAdViews;
+    document.getElementById('uniqueAdViewers').textContent = uniqueAdViewers;
+
+    var tbody = document.getElementById('dailyStatsBody');
+    if (daily.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,0.3);padding:20px">暂无数据</td></tr>';
+      return;
+    }
+    var html = '';
+    daily.forEach(function(r) {
+      var day = (r.day || '').toString().slice(0, 10);
+      html += '<tr><td>' + day + '</td><td class="num">' + (r.pv || 0) + '</td><td class="num">' + (r.uv || 0) + '</td><td class="num">' + (r.ad_views || 0) + '</td></tr>';
+    });
+    tbody.innerHTML = html;
+  } catch (e) {
+    document.getElementById('totalPV').textContent = '!';
+    document.getElementById('totalUV').textContent = '!';
+    document.getElementById('totalAdViews').textContent = '!';
+    document.getElementById('uniqueAdViewers').textContent = '!';
+    document.getElementById('dailyStatsBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#FF6B6B;padding:20px">加载失败: ' + escapeHtml(e.message) + '</td></tr>';
+  }
+}
+
+/* ===== 门店管理（分门店群二维码） ===== */
+var selectedStoreQrFile = null;
+
+/* 加载门店列表 */
+async function loadStores() {
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES + '?select=id,name,qr_image_url,passcode&order=created_at.desc&limit=999',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var stores = await resp.json();
+    if (!Array.isArray(stores)) stores = [];
+    document.getElementById('storeCount').textContent = '(' + stores.length + ')';
+
+    var body = document.getElementById('storeListBody');
+    if (stores.length === 0) {
+      body.innerHTML = '暂无门店，添加第一个吧！';
+    } else {
+      var html = '';
+      stores.forEach(function(s) {
+        html += '<div style="display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid rgba(255,255,255,0.06)">' +
+          '<img src="' + s.qr_image_url + '" alt="二维码" style="width:44px;height:44px;border-radius:6px;object-fit:cover;background:#fff;flex-shrink:0">' +
+          '<div style="flex:1"><div style="font-weight:700;color:#CEA472">' + escapeHtml(s.name) + '</div>' +
+          '<div style="font-size:12px;color:rgba(255,255,255,0.4)">' + escapeHtml(s.id) + ' · 口令：' + escapeHtml(s.passcode || '未设置') + ' · 访问 ?store=' + escapeHtml(s.id) + '</div></div>' +
+          '<button class="btn-sm btn-delete" onclick="deleteStore(\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(s.name) + '\')">删除</button>' +
+          '</div>';
+      });
+      body.innerHTML = html;
+    }
+
+    /* 填充门店下拉框（奖品配置 + 中奖名单筛选 + 拼图图片管理） */
+    var prizeSel = document.getElementById('prizeStoreSelect');
+    var drawSel = document.getElementById('drawStoreFilter');
+    var levelSel = document.getElementById('levelImgStoreSelect');
+    var prizeOpts = '<option value="">请选择门店</option>';
+    var drawOpts = '<option value="">全部门店</option>';
+    var levelOpts = '<option value="">请选择门店</option>';
+    stores.forEach(function(s) {
+      prizeOpts += '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>';
+      drawOpts += '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>';
+      levelOpts += '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>';
+    });
+    prizeSel.innerHTML = prizeOpts;
+    drawSel.innerHTML = drawOpts;
+    levelSel.innerHTML = levelOpts;
+    /* 保留当前已选门店 */
+    if (window._levelImgSelectedStore) levelSel.value = window._levelImgSelectedStore;
+    refreshLevelImgConfig();
+  } catch (e) {
+    document.getElementById('storeListBody').innerHTML = '<span style="color:#FF6B6B">加载失败: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+/* 选择二维码图片 */
+document.getElementById('storeQrPickBtn').addEventListener('click', function() {
+  document.getElementById('storeQrInput').click();
+});
+document.getElementById('storeQrInput').addEventListener('change', function(e) {
+  if (e.target.files.length > 0) {
+    var f = e.target.files[0];
+    if (!/^image\//.test(f.type)) {
+      showToast('请选择图片文件', 'error');
+      return;
+    }
+    selectedStoreQrFile = f;
+    document.getElementById('storeQrName').textContent = f.name;
+  }
+});
+
+/* 保存门店（上传二维码到 Storage + 写入/更新 puzzle_stores） */
+async function saveStore() {
+  var id = document.getElementById('storeIdInput').value.trim();
+  var name = document.getElementById('storeNameInput').value.trim() || id;
+  if (!id) {
+    showToast('请填写门店ID', 'error');
+    return;
+  }
+
+  try {
+    var qrUrl = '';
+    if (selectedStoreQrFile) {
+      /* 上传二维码图片到 ads 桶 */
+      var sb = getSBClient();
+      if (!sb) throw new Error('Supabase 客户端加载失败');
+      var storage = sb.storage.from(SUPABASE.BUCKET);
+      var qrName = safeKey('store_qr_', id, Date.now() + '.png');
+      var { data, error } = await storage.upload(qrName, selectedStoreQrFile, {
+        cacheControl: '2592000',
+        upsert: true,
+        contentType: selectedStoreQrFile.type || 'image/png'
+      });
+      if (error) throw new Error('二维码上传失败: ' + error.message);
+      qrUrl = SUPABASE.URL + '/storage/v1/object/public/' + SUPABASE.BUCKET + '/' + qrName;
+    }
+
+    /* 查询是否已存在该门店 */
+    var existResp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES + '?id=eq.' + encodeURIComponent(id) + '&select=id&limit=1',
+      { headers: SB_HEADERS }
+    );
+    var exist = await existResp.json();
+    var isUpdate = Array.isArray(exist) && exist.length > 0;
+
+    var body = { id: id, name: name };
+    if (qrUrl) body.qr_image_url = qrUrl;
+    var passcode = document.getElementById('storePasscodeInput').value.trim();
+    if (passcode) body.passcode = passcode;
+
+    if (isUpdate) {
+      /* 更新已有门店 */
+      var upResp = await fetch(
+        SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES + '?id=eq.' + encodeURIComponent(id),
+        { method: 'PATCH', headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }), body: JSON.stringify(body) }
+      );
+      if (!upResp.ok) throw new Error('更新失败: HTTP ' + upResp.status);
+    } else {
+      /* 插入新门店 */
+      var insResp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES, {
+        method: 'POST',
+        headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+        body: JSON.stringify(body)
+      });
+      if (!insResp.ok) throw new Error('保存失败: HTTP ' + insResp.status);
+    }
+
+    showToast('门店已保存！', 'success');
+    selectedStoreQrFile = null;
+    document.getElementById('storeQrName').textContent = '';
+    document.getElementById('storeQrInput').value = '';
+    loadStores();
+  } catch (e) {
+    showToast('保存失败：' + e.message, 'error');
+  }
+}
+document.getElementById('storeSaveBtn').addEventListener('click', saveStore);
+
+/* 删除门店 */
+async function deleteStore(id, name) {
+  if (!confirm('确定删除门店「' + name + '」？')) return;
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES + '?id=eq.' + encodeURIComponent(id),
+      { method: 'DELETE', headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('删除失败: HTTP ' + resp.status);
+    showToast('已删除', 'success');
+    loadStores();
+  } catch (e) {
+    showToast('删除失败：' + e.message, 'error');
+  }
+}
+
+/* ===== 门店奖品管理 ===== */
+var currentPrizeStore = '';
+
+/* 选择门店时加载奖品 */
+document.getElementById('prizeStoreSelect').addEventListener('change', function() {
+  currentPrizeStore = this.value;
+  if (currentPrizeStore) {
+    loadPrizes();
+  } else {
+    document.getElementById('prizeListBody').textContent = '请先选择门店';
+  }
+});
+
+/* 加载某门店奖品 */
+async function loadPrizes() {
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PRIZES + '?store_id=eq.' + encodeURIComponent(currentPrizeStore) + '&select=id,name,weight&order=created_at.desc&limit=100',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var prizes = await resp.json();
+    if (!Array.isArray(prizes)) prizes = [];
+    document.getElementById('prizeCount').textContent = '(' + prizes.length + ')';
+
+    var body = document.getElementById('prizeListBody');
+    if (prizes.length === 0) {
+      body.innerHTML = '该门店暂无奖品，添加第一个吧';
+      return;
+    }
+    var html = '';
+    prizes.forEach(function(p) {
+      html += '<div style="display:flex;align-items:center;gap:10px;padding:6px;border-bottom:1px solid rgba(255,255,255,0.06)">' +
+        '<div style="flex:1"><span style="color:#CEA472">' + escapeHtml(p.name) + '</span> <span style="font-size:12px;color:rgba(255,255,255,0.4)">权重 ' + p.weight + '</span></div>' +
+        '<button class="btn-sm btn-delete" onclick="deletePrize(' + p.id + ',\'' + escapeHtml(p.name) + '\')">删除</button>' +
+        '</div>';
+    });
+    body.innerHTML = html;
+  } catch (e) {
+    document.getElementById('prizeListBody').textContent = '加载失败: ' + escapeHtml(e.message);
+  }
+}
+
+/* 添加奖品 */
+document.getElementById('prizeAddBtn').addEventListener('click', async function() {
+  if (!currentPrizeStore) {
+    showToast('请先选择门店', 'error');
+    return;
+  }
+  var name = document.getElementById('prizeNameInput').value.trim();
+  var weight = parseInt(document.getElementById('prizeWeightInput').value) || 1;
+  if (!name) {
+    showToast('请填写奖品名', 'error');
+    return;
+  }
+  try {
+    var resp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PRIZES, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+      body: JSON.stringify({ store_id: currentPrizeStore, name: name, weight: weight })
+    });
+    if (!resp.ok) throw new Error('添加失败: HTTP ' + resp.status);
+    showToast('奖品已添加', 'success');
+    document.getElementById('prizeNameInput').value = '';
+    document.getElementById('prizeWeightInput').value = '1';
+    loadPrizes();
+  } catch (e) {
+    showToast('添加失败：' + e.message, 'error');
+  }
+});
+
+/* 删除奖品 */
+async function deletePrize(id, name) {
+  if (!confirm('确定删除奖品「' + name + '」？')) return;
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PRIZES + '?id=eq.' + id,
+      { method: 'DELETE', headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('删除失败: HTTP ' + resp.status);
+    showToast('已删除', 'success');
+    loadPrizes();
+  } catch (e) {
+    showToast('删除失败：' + e.message, 'error');
+  }
+}
+
+/* ===== 中奖名单 ===== */
+async function loadDraws() {
+  try {
+    var filter = document.getElementById('drawStoreFilter').value;
+    var url = SUPABASE.URL + '/rest/v1/' + SUPABASE.T_DRAW_RECORDS + '?select=store_id,prize,created_at&order=created_at.desc&limit=200';
+    if (filter) url += '&store_id=eq.' + encodeURIComponent(filter);
+    var resp = await fetch(url, { headers: SB_HEADERS });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var draws = await resp.json();
+    if (!Array.isArray(draws)) draws = [];
+    document.getElementById('drawCount').textContent = '(' + draws.length + ')';
+
+    var body = document.getElementById('drawListBody');
+    if (draws.length === 0) {
+      body.innerHTML = '暂无抽奖记录';
+      return;
+    }
+    var html = '<table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font-size:12px;color:rgba(255,255,255,0.4)"><th style="padding:6px">门店</th><th style="padding:6px">奖品</th><th style="padding:6px">时间</th></tr></thead><tbody>';
+    draws.forEach(function(d) {
+      var time = d.created_at ? new Date(d.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      html += '<tr style="font-size:13px;border-bottom:1px solid rgba(255,255,255,0.05)">' +
+        '<td style="padding:6px;color:#CEA472">' + escapeHtml(d.store_id) + '</td>' +
+        '<td style="padding:6px">' + escapeHtml(d.prize) + '</td>' +
+        '<td style="padding:6px;color:rgba(255,255,255,0.4)">' + time + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+  } catch (e) {
+    document.getElementById('drawListBody').innerHTML = '<span style="color:#FF6B6B">加载失败: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+document.getElementById('drawStoreFilter').addEventListener('change', loadDraws);
+document.getElementById('refreshDraws').addEventListener('click', loadDraws);
+
+/* ===== 邀请记录 ===== */
+async function loadInvites() {
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_INVITES + '?select=inviter_id,invited_id,store_id,created_at&order=created_at.desc&limit=200',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var invites = await resp.json();
+    if (!Array.isArray(invites)) invites = [];
+    document.getElementById('inviteCount').textContent = '(' + invites.length + ')';
+
+    var body = document.getElementById('inviteListBody');
+    if (invites.length === 0) {
+      body.innerHTML = '暂无邀请记录';
+      return;
+    }
+    var html = '<table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font-size:12px;color:rgba(255,255,255,0.4)"><th style="padding:6px">邀请人</th><th style="padding:6px">被邀请人</th><th style="padding:6px">门店</th><th style="padding:6px">时间</th></tr></thead><tbody>';
+    invites.forEach(function(v) {
+      var time = v.created_at ? new Date(v.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      html += '<tr style="font-size:13px;border-bottom:1px solid rgba(255,255,255,0.05)">' +
+        '<td style="padding:6px;color:#CEA472">' + escapeHtml(v.inviter_id) + '</td>' +
+        '<td style="padding:6px">' + escapeHtml(v.invited_id) + '</td>' +
+        '<td style="padding:6px">' + escapeHtml(v.store_id) + '</td>' +
+        '<td style="padding:6px;color:rgba(255,255,255,0.4)">' + time + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+  } catch (e) {
+    document.getElementById('inviteListBody').innerHTML = '<span style="color:#FF6B6B">加载失败: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+document.getElementById('refreshInvites').addEventListener('click', loadInvites);
+
+/* ===== 拼图游戏图片管理 ===== */
+var _levelImgStore = '';
+var _levelImgFiles = { 1: null, 2: null, 3: null };
+
+/* 选择门店 */
+document.getElementById('levelImgStoreSelect').addEventListener('change', function() {
+  _levelImgStore = this.value;
+  window._levelImgSelectedStore = _levelImgStore;
+  _levelImgFiles = { 1: null, 2: null, 3: null };
+  refreshLevelImgConfig();
+});
+
+/* 三个关卡的选图按钮 + 预览 */
+function bindLevelPick(level) {
+  var pickBtn = document.getElementById('level' + level + 'PickBtn');
+  var input = document.getElementById('level' + level + 'ImgInput');
+  pickBtn.addEventListener('click', function() { input.click(); });
+  input.addEventListener('change', function(e) {
+    if (e.target.files.length > 0) {
+      var f = e.target.files[0];
+      if (!/^image\//.test(f.type)) { showToast('请选择图片文件', 'error'); return; }
+      _levelImgFiles[level] = f;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        document.getElementById('level' + level + 'Thumb').innerHTML =
+          '<img src="' + ev.target.result + '" style="width:100%;height:100%;object-fit:cover;border-radius:8px">';
+      };
+      reader.readAsDataURL(f);
+      document.getElementById('levelImgStatus').textContent = '第' + level + '关已选：' + f.name;
+      document.getElementById('levelImgStatus').style.color = '#7FE5C0';
+    }
+  });
+}
+bindLevelPick(1); bindLevelPick(2); bindLevelPick(3);
+
+/* 加载某门店已配置的图片 */
+async function refreshLevelImgConfig() {
+  var statusEl = document.getElementById('levelImgStatus');
+  statusEl.textContent = '';
+  document.getElementById('level1Thumb').innerHTML = '未设置';
+  document.getElementById('level2Thumb').innerHTML = '未设置';
+  document.getElementById('level3Thumb').innerHTML = '未设置';
+  if (!_levelImgStore) {
+    statusEl.textContent = '请先选择门店';
+    statusEl.style.color = 'rgba(206,164,114,0.7)';
+    return;
+  }
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_LEVEL_CONFIG + '?store_id=eq.' + encodeURIComponent(_levelImgStore) + '&select=store_id,level1_url,level2_url,level3_url&limit=1',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) return;
+    var rows = await resp.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      var cfg = rows[0];
+      var setThumb = function(level, url) {
+        var el = document.getElementById('level' + level + 'Thumb');
+        if (url) el.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover;border-radius:8px">';
+        else el.innerHTML = '未设置';
+      };
+      setThumb(1, cfg.level1_url);
+      setThumb(2, cfg.level2_url);
+      setThumb(3, cfg.level3_url);
+    }
+  } catch (e) { /* 静默 */ }
+}
+
+/* 保存图片配置 */
+document.getElementById('levelImgSaveBtn').addEventListener('click', async function() {
+  if (!_levelImgStore) { showToast('请先选择门店', 'error'); return; }
+  var sb = getSBClient();
+  if (!sb) throw new Error('Supabase 客户端加载失败');
+  var storage = sb.storage.from(SUPABASE.BUCKET);
+  var statusEl = document.getElementById('levelImgStatus');
+  statusEl.textContent = '正在上传...';
+  statusEl.style.color = '#7FE5C0';
+
+  try {
+    var patch = { store_id: _levelImgStore, updated_at: new Date().toISOString() };
+    var levels = [1, 2, 3];
+    for (var i = 0; i < levels.length; i++) {
+      var lv = levels[i];
+      var f = _levelImgFiles[lv];
+      if (f) {
+        var ext = (f.name.indexOf('.') >= 0 ? f.name.split('.').pop() : 'png').replace(/[^a-zA-Z0-9]/g, '') || 'png';
+        var imgName = safeKey('puzzle_level' + lv + '_', _levelImgStore, Date.now() + '.' + ext);
+        var { data, error } = await storage.upload(imgName, f, {
+          cacheControl: '2592000', upsert: true, contentType: f.type || 'image/png'
+        });
+        if (error) throw new Error('第' + lv + '关上传失败: ' + error.message);
+        patch['level' + lv + '_url'] = SUPABASE.URL + '/storage/v1/object/public/' + SUPABASE.BUCKET + '/' + imgName;
+      }
+    }
+
+    /* upsert 到 puzzle_game_config */
+    var upsertResp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_LEVEL_CONFIG, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+      body: JSON.stringify(patch)
+    });
+    if (!upsertResp.ok) throw new Error('保存失败: HTTP ' + upsertResp.status);
+    showToast('拼图图片配置已保存', 'success');
+    _levelImgFiles = { 1: null, 2: null, 3: null };
+    refreshLevelImgConfig();
+  } catch (e) {
+    statusEl.textContent = '保存失败：' + e.message;
+    statusEl.style.color = '#FF6B6B';
+    showToast('保存失败：' + e.message, 'error');
+  }
+});
+
+/* ===== 游戏功能设置（广告复活开关） ===== */
+var GLOBAL_STORE = '__global__';
+
+async function loadGameConfig() {
+  var statusEl = document.getElementById('reviveCfgStatus');
+  var chk = document.getElementById('reviveEnabledChk');
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_LEVEL_CONFIG + '?store_id=eq.' + encodeURIComponent(GLOBAL_STORE) + '&select=store_id,revive_enabled&limit=1',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) { statusEl.textContent = '读取失败'; return; }
+    var rows = await resp.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      chk.checked = rows[0].revive_enabled !== false;
+    } else {
+      chk.checked = true;
+    }
+    statusEl.textContent = '当前：' + (chk.checked ? '已启用' : '已禁用');
+    statusEl.style.color = chk.checked ? '#7FE5C0' : '#FF9F9F';
+  } catch (e) {
+    statusEl.textContent = '读取失败';
+  }
+}
+
+document.getElementById('reviveCfgSaveBtn').addEventListener('click', async function() {
+  var statusEl = document.getElementById('reviveCfgStatus');
+  var chk = document.getElementById('reviveEnabledChk');
+  var enabled = chk.checked;
+  try {
+    var body = {
+      store_id: GLOBAL_STORE,
+      revive_enabled: enabled,
+      updated_at: new Date().toISOString()
+    };
+    var resp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_LEVEL_CONFIG, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    statusEl.textContent = '已保存：' + (enabled ? '已启用' : '已禁用');
+    statusEl.style.color = enabled ? '#7FE5C0' : '#FF9F9F';
+    showToast('游戏功能设置已保存', 'success');
+  } catch (e) {
+    statusEl.textContent = '保存失败：' + e.message;
+    showToast('保存失败：' + e.message, 'error');
+  }
+});
+
+/* ===== 初始化 ===== */
+loadAds();
+loadStats();
+loadStores();
+loadDraws();
+loadInvites();
+loadGameConfig();
+
+document.getElementById('refreshStats').addEventListener('click', function() {
+  loadStats();
+  loadAds();
+});
+</script>
+</body>
+</html>

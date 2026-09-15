@@ -1,0 +1,10 @@
+type = "FASSITE"
+
+[[predir]]
+name = "Dockerfile"
+
+[[predir]]
+name = "index.html"
+
+[publish]
+path = "/"

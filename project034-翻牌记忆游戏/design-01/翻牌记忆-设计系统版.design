@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "翻牌记忆-设计系统版",
+  "description": "基于理想汽车界面视觉规范重构的翻牌记忆配对游戏",
+  "config": {
+    "deviceType": "mobile",
+    "designLibrary": {
+      "name": "理想汽车界面视觉规范",
+      "id": "UXTKT0HLH028YD",
+      "version": "1",
+      "scope": "custom-global",
+      "path": "d:\\ai\\.design_library\\理想汽车界面视觉规范",
+      "versionSource": "metadata.json"
+    }
+  },
+  "data": [
+    {
+      "id": "page-game",
+      "version": 1,
+      "createdAt": 1753944000000,
+      "type": "page",
+      "title": "翻牌记忆",
+      "devMetadata": {
+        "htmlSrc": "pages/game.html"
+      },
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0,
+        "displayName": "翻牌记忆游戏"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "font-licium-light",
+      "type": "font",
+      "path": "fonts/LiciumFont2022-Light.woff2"
+    },
+    {
+      "id": "font-licium-normal",
+      "type": "font",
+      "path": "fonts/LiciumFont2022-Normal.woff2"
+    },
+    {
+      "id": "font-licium-regular",
+      "type": "font",
+      "path": "fonts/LiciumFont2022-Regular.woff2"
+    },
+    {
+      "id": "font-licium-medium",
+      "type": "font",
+      "path": "fonts/LiciumFont2022-Medium.woff2"
+    },
+    {
+      "id": "font-licium-bold",
+      "type": "font",
+      "path": "fonts/LiciumFont2022-Bold.woff2"
+    }
+  ]
+}

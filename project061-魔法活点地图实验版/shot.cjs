@@ -1,0 +1,31 @@
+const http=require('http');const fs=require('fs');
+function get(path){return new Promise((res,rej)=>{http.get('http://127.0.0.1:9222'+path,r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{res(JSON.parse(d));}catch(e){res(d);}});}).on('error',rej);});}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const tabs=await get('/json'); const tab=tabs.find(t=>t.type==='page');
+  const ws=new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r=>ws.onopen=r);
+  let id=0;const pending={};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending[m.id]){pending[m.id](m);delete pending[m.id];}};
+  const send=(method,params)=>new Promise(res=>{const i=++id;pending[i]=res;ws.send(JSON.stringify({id:i,method,params}));});
+  const evalJs=async ex=>{const r=await send('Runtime.evaluate',{expression:ex,returnByValue:true,awaitPromise:true});return r.result&&r.result.result&&r.result.result.value;};
+  const shot=async name=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('screenshots/'+name,Buffer.from(r.result.data,'base64'));console.log('shot: '+name);};
+  fs.mkdirSync('screenshots',{recursive:true});
+  await send('Page.enable');
+  await evalJs(`window.__errs=[];window.onerror=function(m){window.__errs.push(String(m));};'ok'`);
+  await send('Page.navigate',{url:'https://magiclivemap.netlify.app/index.html?ui='+Date.now()});
+  await sleep(5000);
+  await shot('ui-1-welcome.png');
+  await evalJs(`document.getElementById('btn-go-setup').click();'ok'`);
+  await sleep(1200);
+  await evalJs(`document.getElementById('s-room').value='DEMO01';`);
+  await evalJs(`document.getElementById('s-begin').click();'ok'`);
+  await sleep(3000);
+  await shot('ui-2-setup.png');
+  await evalJs(`document.getElementById('s-home').click();'ok'`);
+  await sleep(600);
+  await evalJs(`document.getElementById('btn-go-play').click();'ok'`);
+  await sleep(1200);
+  await shot('ui-3-challenge-gate.png');
+  console.log('js错误 =',await evalJs(`JSON.stringify(window.__errs||[])`));
+  ws.close();process.exit(0);
+})().catch(e=>{console.error('FATAL',e);process.exit(1);});

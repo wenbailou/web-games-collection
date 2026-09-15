@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>翻牌记忆游戏 - 后台管理</title>
+<style>
+:root {
+  --deep-green: #002D28;
+  --sand: #CEA472;
+  --ui-green: #00726D;
+  --white: #FFFFFF;
+  --black: #000000;
+  --gray-80: #333333;
+  --gray-60: #666666;
+  --gray-20: #CCCCCC;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--white);
+  color: var(--black);
+  min-height: 100vh;
+}
+
+header {
+  background: var(--deep-green);
+  color: var(--white);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+header h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+header .sand-accent {
+  color: var(--sand);
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--gray-20);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 18px;
+  color: var(--deep-green);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--sand);
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  background: var(--deep-green);
+  color: var(--white);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.stat-item .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--sand);
+}
+
+.stat-item .stat-label {
+  font-size: 13px;
+  color: var(--gray-20);
+  margin-top: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: var(--sand);
+  color: var(--deep-green);
+}
+
+.btn-primary:hover {
+  background: var(--ui-green);
+  color: var(--white);
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--gray-20);
+  color: var(--gray-80);
+}
+
+.btn-outline:hover {
+  border-color: var(--sand);
+  color: var(--sand);
+}
+
+.btn-danger {
+  background: #C0392B;
+  color: var(--white);
+}
+
+.btn-danger:hover {
+  opacity: 0.85;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-refresh {
+  background: var(--ui-green);
+  color: var(--white);
+}
+
+/* Upload Area */
+.upload-area {
+  border: 2px dashed var(--gray-20);
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: #FAFAFA;
+}
+
+.upload-area:hover, .upload-area.drag-over {
+  border-color: var(--sand);
+  background: rgba(206, 164, 114, 0.05);
+}
+
+.upload-area .upload-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.upload-area p {
+  color: var(--gray-60);
+  font-size: 14px;
+}
+
+.upload-area .limit-tip {
+  font-size: 12px;
+  color: var(--gray-20);
+  margin-top: 8px;
+}
+
+#fileInput { display: none; }
+
+/* Image Gallery */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.gallery-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid var(--gray-20);
+  transition: border-color 0.2s;
+}
+
+.gallery-item:hover {
+  border-color: var(--sand);
+}
+
+.gallery-item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-item .item-info {
+  padding: 8px;
+  background: var(--white);
+  font-size: 11px;
+  color: var(--gray-60);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.gallery-item .item-index {
+  font-weight: 600;
+  color: var(--deep-green);
+}
+
+.gallery-item .delete-btn {
+  background: none;
+  border: none;
+  color: #C0392B;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.gallery-item .delete-btn:hover {
+  background: rgba(192, 57, 43, 0.1);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--gray-60);
+  font-size: 14px;
+}
+
+.empty-state .icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  color: var(--gray-20);
+}
+
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--deep-green);
+  color: var(--sand);
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+/* Supabase Config */
+.config-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.config-row label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-80);
+}
+
+.config-row input {
+  padding: 10px 12px;
+  border: 1.5px solid var(--gray-20);
+  border-radius: 8px;
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+
+.config-row input:focus {
+  outline: none;
+  border-color: var(--sand);
+}
+
+.config-hint {
+  font-size: 12px;
+  color: var(--gray-60);
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .container { padding: 16px; }
+  .card { padding: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>翻牌记忆游戏 <span class="sand-accent">后台管理</span> <span id="siteBadge" style="font-size:13px;background:var(--sand);color:var(--deep-green);padding:2px 10px;border-radius:12px;margin-left:8px"></span></h1>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+
+  <!-- PV/UV Statistics -->
+  <div class="card">
+    <h2>访问统计</h2>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-value" id="totalPV">--</div>
+        <div class="stat-label">总访问量</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="totalUV">--</div>
+        <div class="stat-label">独立访客</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="todayPV">--</div>
+        <div class="stat-label">今日 PV</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="todayUV">--</div>
+        <div class="stat-label">今日 UV</div>
+      </div>
+    </div>
+    <button class="btn btn-refresh" onclick="refreshStats()">刷新统计</button>
+    <button class="btn btn-outline btn-sm" onclick="debugLoad()" style="margin-left:8px">调试查询</button>
+  </div>
+
+  <!-- Supabase Config -->
+  <div class="card">
+    <h2>Supabase 配置</h2>
+    <div class="config-row" style="margin-bottom:12px">
+      <label>Supabase URL</label>
+      <input type="text" id="supabaseUrl" placeholder="https://xxxxx.supabase.co">
+    </div>
+    <div class="config-row" style="margin-bottom:12px">
+      <label>Publishable Key</label>
+      <input type="text" id="supabaseKey" placeholder="sb_publishable_xxxxx">
+    </div>
+    <p class="config-hint">配置用于查询 PV/UV 统计数据。配置保存在 localStorage，仅当前浏览器有效。</p>
+    <button class="btn btn-primary" onclick="saveConfig()" style="margin-top:12px">保存配置</button>
+  </div>
+
+  <!-- Image Upload -->
+  <div class="card">
+    <h2>图片管理</h2>
+    <div class="upload-area" id="uploadArea" onclick="if(!uploading)document.getElementById('fileInput').click()">
+      <div class="upload-icon" id="uploadIcon">📁</div>
+      <p id="uploadText">点击上传或拖拽图片到此处</p>
+      <p class="limit-tip">支持 JPG/PNG/WebP，单张最大 20MB</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)">
+
+    <!-- Upload Progress -->
+    <div id="uploadProgress" style="display:none;margin-top:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span id="progressText" style="font-size:13px;color:var(--sand);font-weight:600">准备上传...</span>
+        <span id="progressPercent" style="font-size:13px;color:var(--gray-60)">0%</span>
+      </div>
+      <div style="background:var(--gray-20);border-radius:4px;height:6px;overflow:hidden">
+        <div id="progressBar" style="background:var(--sand);height:100%;width:0%;transition:width 0.3s;border-radius:4px"></div>
+      </div>
+      <div id="progressDetail" style="font-size:12px;color:var(--gray-60);margin-top:4px"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+      <span style="font-size:14px;color:var(--gray-60)">共 <strong id="imageCount" style="color:var(--deep-green)">0</strong> 张图片 · 已用 <strong id="storageUsage" style="color:var(--deep-green)">0 MB</strong></span>
+      <button class="btn btn-outline btn-sm" onclick="clearAllImages()">清空全部</button>
+    </div>
+
+    <div class="gallery" id="gallery" style="margin-top:12px"></div>
+    <div class="empty-state" id="galleryEmpty" style="margin-top:12px">
+      <div class="icon">🖼️</div>
+      <div>暂无图片，请上传</div>
+    </div>
+    <div id="galleryError" style="display:none;text-align:center;padding:20px;color:#E74C3C;margin-top:12px">
+      <p>图片加载失败</p>
+      <p id="galleryErrorDetail" style="font-size:12px;color:var(--gray-60);margin:8px 0"></p>
+      <button class="btn btn-outline btn-sm" onclick="retryLoad()">重试加载</button>
+    </div>
+  </div>
+
+  <!-- Product Description per Level -->
+  <div class="card">
+    <h2>产品点文案</h2>
+    <p class="config-hint" style="margin-bottom:16px">每关结束后弹出展示的产品介绍文案，留空则不显示。</p>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:13px;font-weight:600;color:var(--gray-80);margin-bottom:6px">第1关文案</label>
+      <input type="text" id="productDesc1" class="input" placeholder="输入第1关产品点介绍（留空则不显示）" maxlength="100" style="width:100%;padding:10px 12px;border:1.5px solid var(--gray-20);border-radius:8px;font-size:13px">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:13px;font-weight:600;color:var(--gray-80);margin-bottom:6px">第2关文案</label>
+      <input type="text" id="productDesc2" class="input" placeholder="输入第2关产品点介绍（留空则不显示）" maxlength="100" style="width:100%;padding:10px 12px;border:1.5px solid var(--gray-20);border-radius:8px;font-size:13px">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:13px;font-weight:600;color:var(--gray-80);margin-bottom:6px">第3关文案</label>
+      <input type="text" id="productDesc3" class="input" placeholder="输入第3关产品点介绍（留空则不显示）" maxlength="100" style="width:100%;padding:10px 12px;border:1.5px solid var(--gray-20);border-radius:8px;font-size:13px">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:13px;font-weight:600;color:var(--gray-80);margin-bottom:6px">第4关文案</label>
+      <input type="text" id="productDesc4" class="input" placeholder="输入第4关产品点介绍（留空则不显示）" maxlength="100" style="width:100%;padding:10px 12px;border:1.5px solid var(--gray-20);border-radius:8px;font-size:13px">
+    </div>
+    <button class="btn btn-primary" onclick="saveProductDesc()" style="width:100%">保存文案</button>
+  </div>
+
+</div>
+
+<script>
+// ============ Site Detection ============
+function getSite() {
+  const params = new URLSearchParams(window.location.search);
+  const site = params.get('site');
+  if (site === 'site_a' || site === 'site_b') return site;
+  // Auto-detect by hostname: contains '-b.' => site_b
+  if (window.location.hostname.includes('-b.')) return 'site_b';
+  return 'site_a'; // default
+}
+const CURRENT_SITE = getSite();
+document.getElementById('siteBadge').textContent = CURRENT_SITE === 'site_a' ? '站点 A' : '站点 B';
+
+// ============ Config ============
+function getSupabaseUrl() {
+  const saved = localStorage.getItem('flipcard_supabase_url');
+  return (saved && saved.includes('.supabase.co')) ? saved : 'https://pgdytckhcgrvgdztxyut.supabase.co';
+}
+function getSupabaseKey() {
+  const saved = localStorage.getItem('flipcard_supabase_key');
+  return (saved && saved.startsWith('sb_publishable_')) ? saved : 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f';
+}
+function getHeaders() {
+  const key = getSupabaseKey();
+  return {
+    'apikey': key,
+    'Authorization': 'Bearer ' + key
+  };
+}
+
+function getPostHeaders() {
+  return {
+    ...getHeaders(),
+    'Content-Type': 'application/json',
+    'Prefer': 'return=minimal'
+  };
+}
+
+let imageCache = [];
+let uploading = false;
+
+function loadConfig() {
+  document.getElementById('supabaseUrl').value = getSupabaseUrl();
+  document.getElementById('supabaseKey').value = getSupabaseKey();
+}
+
+function saveConfig() {
+  const url = document.getElementById('supabaseUrl').value.trim();
+  const key = document.getElementById('supabaseKey').value.trim();
+  localStorage.setItem('flipcard_supabase_url', url);
+  localStorage.setItem('flipcard_supabase_key', key);
+  showToast('配置已保存');
+}
+
+// ============ Toast ============
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ============ Image Management (Cloud, URL-based) ============
+async function loadImages() {
+  try {
+    const metaUrl = `${getSupabaseUrl()}/rest/v1/flipcard_images?select=id,storage_url,data_url,file_size,created_at&site=eq.${CURRENT_SITE}&order=created_at.asc`;
+    const metaResp = await fetch(metaUrl, { headers: getHeaders() });
+    if (!metaResp.ok) {
+      // Fallback: try with minimal columns
+      console.warn('loadImages: query failed (' + metaResp.status + '), retrying...');
+      const fbUrl = `${getSupabaseUrl()}/rest/v1/flipcard_images?select=id,data_url,file_size,created_at&site=eq.${CURRENT_SITE}&order=created_at.asc`;
+      const fbResp = await fetch(fbUrl, { headers: getHeaders() });
+      if (!fbResp.ok) throw new Error('Metadata HTTP ' + fbResp.status);
+      const fbList = await fbResp.json();
+      imageCache = fbList.map(m => ({
+        id: m.id,
+        url: m.data_url,
+        storage_url: null,
+        data_url: m.data_url,
+        file_size: m.file_size,
+        created_at: m.created_at,
+        level: null
+      }));
+    } else {
+      const metaList = await metaResp.json();
+
+      // Map to unified format: prefer storage_url, fallback to data_url
+      imageCache = metaList.map(m => ({
+        id: m.id,
+        url: m.storage_url || m.data_url,
+        storage_url: m.storage_url,
+        data_url: m.data_url,
+        file_size: m.file_size,
+        created_at: m.created_at,
+        level: null
+      }));
+
+      // Separately fetch level info (may fail if column not yet added)
+      try {
+        const levelResp = await fetch(
+          `${getSupabaseUrl()}/rest/v1/flipcard_images?select=id,level&site=eq.${CURRENT_SITE}`,
+          { headers: getHeaders() }
+        );
+        if (levelResp.ok) {
+          const levelData = await levelResp.json();
+          const levelMap = {};
+          levelData.forEach(m => { levelMap[m.id] = m.level; });
+          imageCache.forEach(img => { img.level = levelMap[img.id] || null; });
+        }
+      } catch (e) {
+        console.warn('loadImages: level fetch failed:', e);
+      }
+    }
+
+    document.getElementById('galleryError').style.display = 'none';
+    document.getElementById('galleryEmpty').style.display = imageCache.length === 0 ? '' : 'none';
+    console.log('loadImages: loaded', imageCache.length, 'images (CDN)');
+    return imageCache;
+  } catch (e) {
+    console.error('loadImages error:', e);
+    document.getElementById('galleryError').style.display = '';
+    document.getElementById('galleryErrorDetail').textContent = e.message;
+    document.getElementById('galleryEmpty').style.display = 'none';
+    imageCache = [];
+    return [];
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function retryLoad() {
+  document.getElementById('galleryError').style.display = 'none';
+  document.getElementById('galleryEmpty').style.display = '';
+  await loadImages();
+  renderGallery();
+}
+
+async function debugLoad() {
+  const url = `${getSupabaseUrl()}/rest/v1/flipcard_images?select=id,storage_url,file_size,created_at&site=eq.${CURRENT_SITE}&order=created_at.asc`;
+  const key = getSupabaseKey();
+  console.log('=== DEBUG QUERY ===');
+  console.log('URL:', url);
+  console.log('Key prefix:', key.slice(0, 20) + '...');
+  try {
+    const resp = await fetch(url, {
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
+    });
+    console.log('Status:', resp.status, resp.statusText);
+    const text = await resp.text();
+    console.log('Raw (first 500):', text.slice(0, 500));
+    try {
+      const data = JSON.parse(text);
+      console.log('Parsed:', data.length, 'rows');
+      console.log('Row IDs:', data.map(r => r.id));
+      showToast('查询到 ' + data.length + ' 条记录，ID: ' + data.map(r => r.id).join(', '));
+    } catch {
+      showToast('响应非 JSON，Status: ' + resp.status);
+    }
+  } catch (e) {
+    console.error('Debug error:', e);
+    showToast('请求失败: ' + e.message);
+  }
+  console.log('=== END DEBUG ===');
+}
+
+function renderGallery() {
+  console.log('renderGallery: imageCache has', imageCache.length, 'items');
+  const gallery = document.getElementById('gallery');
+  document.getElementById('imageCount').textContent = imageCache.length;
+  // Estimate storage
+  let totalBytes = 0;
+  imageCache.forEach(img => {
+    if (img.file_size) {
+      const match = img.file_size.match(/([\d.]+)\s*MB/);
+      if (match) totalBytes += parseFloat(match[1]) * 1024 * 1024;
+    }
+  });
+  document.getElementById('storageUsage').textContent = (totalBytes / 1024 / 1024).toFixed(2) + ' MB';
+
+  gallery.innerHTML = '';
+
+  if (imageCache.length === 0) {
+    gallery.innerHTML = '<div class="empty-state"><div class="icon">🖼️</div><div>暂无图片，请上传</div></div>';
+    return;
+  }
+
+  imageCache.forEach((img, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+
+    const imgEl = document.createElement('img');
+    imgEl.alt = '图片 ' + (i + 1);
+    imgEl.src = img.url || '';
+    imgEl.loading = 'lazy';
+    imgEl.onerror = function() {
+      // Fallback to base64 data_url if CDN/storage_url failed
+      if (img.data_url && img.data_url !== img.url) {
+        imgEl.src = img.data_url;
+        imgEl.onerror = function() {
+          imgEl.style.display = 'none';
+          errEl.style.display = 'flex';
+        };
+      } else {
+        imgEl.style.display = 'none';
+        errEl.style.display = 'flex';
+      }
+    };
+
+    const errEl = document.createElement('div');
+    errEl.style.cssText = 'display:none;aspect-ratio:1;background:var(--gray-20);align-items:center;justify-content:center;font-size:12px;color:var(--gray-60)';
+    errEl.textContent = '加载失败';
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+
+    const idx = document.createElement('span');
+    idx.className = 'item-index';
+    idx.textContent = '#' + (i + 1);
+
+    const size = document.createElement('span');
+    size.textContent = img.file_size || '';
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.title = '删除';
+    delBtn.textContent = '✕';
+    delBtn.onclick = function() { deleteImage(img); };
+
+    info.appendChild(idx);
+    info.appendChild(size);
+    info.appendChild(delBtn);
+
+    // Level selector
+    const levelWrap = document.createElement('div');
+    levelWrap.style.cssText = 'padding:6px 8px;border-top:1px solid #f0f0f0;display:flex;align-items:center;gap:6px';
+
+    const levelLabel = document.createElement('span');
+    levelLabel.style.cssText = 'font-size:11px;color:var(--gray-60);white-space:nowrap';
+    levelLabel.textContent = '关卡:';
+
+    const levelSelect = document.createElement('select');
+    levelSelect.style.cssText = 'flex:1;padding:3px 4px;border:1px solid var(--gray-20);border-radius:4px;font-size:11px;color:var(--gray-80);background:var(--white)';
+    const levelOptions = [
+      { val: '', label: '通用' },
+      { val: '1', label: '第1关' },
+      { val: '2', label: '第2关' },
+      { val: '3', label: '第3关' },
+      { val: '4', label: '第4关' }
+    ];
+    levelOptions.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt.val;
+      o.textContent = opt.label;
+      if (String(img.level || '') === opt.val) o.selected = true;
+      levelSelect.appendChild(o);
+    });
+    levelSelect.onchange = function() { setImageLevel(img, levelSelect.value); };
+
+    levelWrap.appendChild(levelLabel);
+    levelWrap.appendChild(levelSelect);
+
+    item.appendChild(imgEl);
+    item.appendChild(errEl);
+    item.appendChild(info);
+    item.appendChild(levelWrap);
+    gallery.appendChild(item);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + 'B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + 'KB';
+  return (bytes / 1024 / 1024).toFixed(1) + 'MB';
+}
+
+// ============ Image Upload (Storage + Compression) ============
+async function compressImage(file, maxPx = 800, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const blobUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(blobUrl);
+      let w = img.width, h = img.height;
+      if (w > h) {
+        if (w > maxPx) { h = Math.round(h * maxPx / w); w = maxPx; }
+      } else {
+        if (h > maxPx) { w = Math.round(w * maxPx / h); h = maxPx; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('compress failed'));
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(blobUrl);
+      reject(new Error('load failed'));
+    };
+    img.src = blobUrl;
+  });
+}
+
+async function uploadImage(blob, filename) {
+  const url = getSupabaseUrl();
+  const key = getSupabaseKey();
+  try {
+    // 1. Try uploading binary to Storage (fast CDN)
+    const storageResp = await fetch(
+      `${url}/storage/v1/object/flipcard_images/${filename}`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + key,
+          'Content-Type': 'image/jpeg'
+        },
+        body: blob
+      }
+    );
+    if (storageResp.ok || storageResp.status === 409) {
+       // Storage upload succeeded (or file already exists)
+       const publicUrl = `${url}/storage/v1/object/public/flipcard_images/${filename}`;
+       const dbResp = await fetch(
+         `${url}/rest/v1/flipcard_images`,
+         {
+           method: 'POST',
+           headers: getPostHeaders(),
+           body: JSON.stringify({
+             storage_url: publicUrl,
+             data_url: '',  // placeholder for NOT NULL constraint (pre-migration)
+             file_size: formatSize(blob.size),
+             site: CURRENT_SITE
+           })
+         }
+       );
+       if (dbResp.ok) {
+         console.log('Upload OK (CDN):', filename, formatSize(blob.size));
+         return { ok: true, url: publicUrl, size: formatSize(blob.size) };
+       }
+       // DB insert with storage_url failed (likely data_url NOT NULL), fall through to base64
+       console.warn('DB insert with storage_url failed (' + dbResp.status + '), falling back to base64...');
+     } else {
+       console.warn('Storage upload failed (' + storageResp.status + '), falling back to base64...');
+     }
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    const dbResp = await fetch(
+      `${url}/rest/v1/flipcard_images`,
+      {
+        method: 'POST',
+        headers: getPostHeaders(),
+        body: JSON.stringify({
+          data_url: base64,
+          file_size: formatSize(blob.size),
+          site: CURRENT_SITE
+        })
+      }
+    );
+    if (dbResp.ok) {
+      console.log('Upload OK (base64):', filename, formatSize(blob.size));
+      return { ok: true, url: base64, size: formatSize(blob.size) };
+    }
+    console.error('Base64 fallback also failed:', dbResp.status);
+    return { ok: false, error: '上传失败' };
+  } catch (e) {
+    console.error('Upload error:', e);
+    return { ok: false, error: e.message };
+  }
+}
+
+async function handleFiles(files) {
+  const maxSize = 20 * 1024 * 1024;
+  const toUpload = [];
+  let skipped = 0;
+  let skippedList = [];
+
+  for (const file of Array.from(files)) {
+    if (!file.type.startsWith('image/')) {
+      skipped++;
+      skippedList.push(file.name + ' (非图片)');
+      continue;
+    }
+    if (file.size > maxSize) {
+      skipped++;
+      skippedList.push(file.name + ' (' + formatSize(file.size) + '超过20MB)');
+      continue;
+    }
+    toUpload.push(file);
+  }
+
+  document.getElementById('fileInput').value = '';
+
+  if (toUpload.length === 0 && skipped > 0) {
+    showToast('没有可上传的图片：' + skippedList.join('、'));
+    return;
+  }
+  if (toUpload.length === 0) return;
+
+  uploading = true;
+  document.getElementById('uploadProgress').style.display = 'block';
+  document.getElementById('uploadIcon').textContent = '⏳';
+  document.getElementById('uploadText').textContent = '压缩并上传中，请勿关闭页面...';
+
+  let success = 0;
+  for (let i = 0; i < toUpload.length; i++) {
+    const file = toUpload[i];
+    const current = i + 1;
+    const total = toUpload.length;
+    const pct = Math.round((i / total) * 100);
+
+    document.getElementById('progressText').textContent = '正在处理 ' + current + '/' + total;
+    document.getElementById('progressPercent').textContent = pct + '%';
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressDetail').textContent = file.name + ' (压缩中...)';
+
+    try {
+      // Compress image (if fails, use original)
+      let compressed, filename;
+      try {
+        compressed = await compressImage(file, 800, 0.8);
+        const ext = file.name.includes('.png') ? '.png' : '.jpg';
+        filename = Date.now() + '_' + Math.random().toString(36).substr(2, 8) + ext;
+        document.getElementById('progressDetail').textContent = file.name + ' (压缩完成，上传中...)';
+        console.log('compressImage OK:', file.name, '→', formatSize(compressed.size));
+      } catch (compressErr) {
+        console.warn('compressImage failed, using original:', compressErr);
+        compressed = file;
+        filename = Date.now() + '_' + Math.random().toString(36).substr(2, 8) + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+        document.getElementById('progressDetail').textContent = file.name + ' (跳过压缩，上传中...)';
+      }
+
+      // Upload to Storage + save URL to DB
+      const result = await uploadImage(compressed, filename);
+      if (result.ok) {
+        success++;
+        imageCache.push({
+          id: Date.now() + Math.random(),
+          storage_url: result.url,
+          data_url: result.url && result.url.startsWith('data:') ? result.url : null,
+          url: result.url,
+          file_size: result.size
+        });
+      }
+    } catch (e) {
+      console.error('Process file error:', file.name, e);
+    }
+  }
+
+  // 100%
+  document.getElementById('progressText').textContent = '上传完成';
+  document.getElementById('progressPercent').textContent = '100%';
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('progressDetail').textContent = '成功 ' + success + '/' + toUpload.length;
+
+  renderGallery();
+  loadImages().then(() => renderGallery());
+
+  let msg = '成功上传 ' + success + '/' + toUpload.length + ' 张';
+  if (skipped > 0) msg += '，跳过 ' + skipped + ' 张';
+  showToast(msg);
+
+  setTimeout(() => {
+    uploading = false;
+    document.getElementById('uploadProgress').style.display = 'none';
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('uploadIcon').textContent = '📁';
+    document.getElementById('uploadText').textContent = '点击上传或拖拽图片到此处';
+  }, 1500);
+}
+
+async function setImageLevel(img, levelStr) {
+  const url = getSupabaseUrl();
+  const levelVal = levelStr ? parseInt(levelStr, 10) : null;
+  try {
+    const resp = await fetch(
+      `${url}/rest/v1/flipcard_images?id=eq.${img.id}`,
+      {
+        method: 'PATCH',
+        headers: { ...getHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ level: levelVal })
+      }
+    );
+    if (resp.ok) {
+      img.level = levelVal;
+      showToast(levelStr ? '已设为第' + levelStr + '关' : '已设为通用图片');
+    } else {
+      showToast('设置失败 (HTTP ' + resp.status + ')，请先执行 upgrade_level_config.sql');
+    }
+  } catch (e) {
+    showToast('设置失败：' + e.message);
+  }
+}
+
+async function deleteImage(img) {
+  if (!confirm('确定删除这张图片吗？')) return;
+  try {
+    const url = getSupabaseUrl();
+    const key = getSupabaseKey();
+    // Try to delete from Storage if storage_url exists
+    if (img.storage_url) {
+      const filename = img.storage_url.split('/').pop();
+      await fetch(
+        `${url}/storage/v1/object/flipcard_images/${filename}`,
+        { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + key } }
+      );
+    }
+    // Delete from database
+    const resp = await fetch(
+      `${url}/rest/v1/flipcard_images?id=eq.${img.id}`,
+      { method: 'DELETE', headers: getHeaders() }
+    );
+    if (resp.ok) {
+      await loadImages();
+      renderGallery();
+      showToast('图片已删除');
+    } else {
+      showToast('删除失败');
+    }
+  } catch (e) {
+    showToast('删除失败：' + e.message);
+  }
+}
+
+async function clearAllImages() {
+  if (!confirm('确定清空当前站点的所有图片吗？此操作不可恢复。')) return;
+  try {
+    const url = getSupabaseUrl();
+    const key = getSupabaseKey();
+    // Delete all from Storage
+    for (const img of imageCache) {
+      if (img.storage_url) {
+        const filename = img.storage_url.split('/').pop();
+        await fetch(
+          `${url}/storage/v1/object/flipcard_images/${filename}`,
+          { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + key } }
+        ).catch(() => {});
+      }
+    }
+    // Delete all from DB for this site
+    const resp = await fetch(
+      `${url}/rest/v1/flipcard_images?site=eq.${CURRENT_SITE}`,
+      { method: 'DELETE', headers: getHeaders() }
+    );
+    if (resp.ok) {
+      imageCache = [];
+      renderGallery();
+      showToast('已清空全部图片');
+    } else {
+      showToast('清空失败');
+    }
+  } catch (e) {
+    showToast('清空失败：' + e.message);
+  }
+}
+
+// ============ Product Descriptions ============
+async function loadProductDesc() {
+  try {
+    const resp = await fetch(
+      `${getSupabaseUrl()}/rest/v1/flipcard_level_config?id=eq.${CURRENT_SITE}&select=product_desc1,product_desc2,product_desc3,product_desc4`,
+      { headers: getHeaders() }
+    );
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data[0]) {
+      document.getElementById('productDesc1').value = data[0].product_desc1 || '';
+      document.getElementById('productDesc2').value = data[0].product_desc2 || '';
+      document.getElementById('productDesc3').value = data[0].product_desc3 || '';
+      document.getElementById('productDesc4').value = data[0].product_desc4 || '';
+    }
+  } catch (e) {
+    console.warn('loadProductDesc failed:', e);
+  }
+}
+
+async function saveProductDesc() {
+  const descs = {
+    product_desc1: document.getElementById('productDesc1').value.trim(),
+    product_desc2: document.getElementById('productDesc2').value.trim(),
+    product_desc3: document.getElementById('productDesc3').value.trim(),
+    product_desc4: document.getElementById('productDesc4').value.trim()
+  };
+  try {
+    // Try update first
+    let resp = await fetch(
+      `${getSupabaseUrl()}/rest/v1/flipcard_level_config?id=eq.${CURRENT_SITE}`,
+      {
+        method: 'PATCH',
+        headers: { ...getHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(descs)
+      }
+    );
+    if (resp.ok) {
+      showToast('产品点文案已保存');
+      return;
+    }
+    // Row may not exist, try upsert
+    resp = await fetch(
+      `${getSupabaseUrl()}/rest/v1/flipcard_level_config`,
+      {
+        method: 'POST',
+        headers: { ...getPostHeaders(), 'Prefer': 'return=minimal,resolution=merge-duplicates' },
+        body: JSON.stringify({ id: CURRENT_SITE, ...descs })
+      }
+    );
+    if (resp.ok) {
+      showToast('产品点文案已保存');
+    } else {
+      showToast('保存失败，请先执行 upgrade_level_config.sql');
+    }
+  } catch (e) {
+    showToast('保存失败：' + e.message);
+  }
+}
+
+// ============ PV/UV Stats ============
+function getCountFromRange(resp) {
+  const range = resp.headers.get('content-range');
+  if (range) {
+    const match = range.match(/\d+\/(\d+)/);
+    if (match) return parseInt(match[1], 10);
+  }
+  return 0;
+}
+
+async function refreshStats() {
+  const url = getSupabaseUrl();
+  const key = getSupabaseKey();
+
+  if (!url || !key) {
+    showToast('请先配置 Supabase');
+    return;
+  }
+
+  const headers = {
+    'apikey': key,
+    'Authorization': 'Bearer ' + key
+  };
+  const countHeaders = {
+    ...headers,
+    'Prefer': 'count=exact'
+  };
+
+  try {
+    // Total PV (use count=exact, do not pull entire table)
+    const totalResp = await fetch(
+      `${url}/rest/v1/flipcard_page_views?select=id&limit=1&site=eq.${CURRENT_SITE}`,
+      { headers: countHeaders }
+    );
+    if (totalResp.ok) {
+      document.getElementById('totalPV').textContent = getCountFromRange(totalResp);
+    }
+
+    // Total UV
+    const uvResp = await fetch(
+      `${url}/rest/v1/flipcard_page_views?select=visitor_id&site=eq.${CURRENT_SITE}`,
+      { headers }
+    );
+    if (uvResp.ok) {
+      const uvData = await uvResp.json();
+      const uniqueVisitors = new Set(uvData.map(r => r.visitor_id));
+      document.getElementById('totalUV').textContent = uniqueVisitors.size;
+    }
+
+    // Today's date range in Beijing time, represented as UTC ISO strings
+    const now = new Date();
+    const beijingOffset = 8 * 60 * 60 * 1000;
+    const beijingNow = new Date(now.getTime() + beijingOffset);
+    const todayStr = beijingNow.toISOString().split('T')[0];
+    const todayStart = new Date(todayStr + 'T00:00:00+08:00').toISOString();
+    const todayEnd = new Date(todayStr + 'T23:59:59.999+08:00').toISOString();
+
+    // Today PV
+    const todayResp = await fetch(
+      `${url}/rest/v1/flipcard_page_views?select=id&limit=1&site=eq.${CURRENT_SITE}&created_at=gte.${encodeURIComponent(todayStart)}&created_at=lte.${encodeURIComponent(todayEnd)}`,
+      { headers: countHeaders }
+    );
+    if (todayResp.ok) {
+      document.getElementById('todayPV').textContent = getCountFromRange(todayResp);
+    }
+
+    // Today UV
+    const todayUVResp = await fetch(
+      `${url}/rest/v1/flipcard_page_views?select=visitor_id&site=eq.${CURRENT_SITE}&created_at=gte.${encodeURIComponent(todayStart)}&created_at=lte.${encodeURIComponent(todayEnd)}`,
+      { headers }
+    );
+    if (todayUVResp.ok) {
+      const todayUVData = await todayUVResp.json();
+      const todayUnique = new Set(todayUVData.map(r => r.visitor_id));
+      document.getElementById('todayUV').textContent = todayUnique.size;
+    }
+  } catch (e) {
+    console.error('Stats fetch error:', e);
+    showToast('统计查询失败，请检查 Supabase 配置');
+  }
+}
+
+// ============ Drag & Drop ============
+const uploadArea = document.getElementById('uploadArea');
+
+uploadArea.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadArea.classList.add('drag-over');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+  uploadArea.classList.remove('drag-over');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+
+// ============ Init ============
+loadConfig();
+loadProductDesc();
+(async function() {
+  console.log('Init: starting loadImages...');
+  const result = await loadImages();
+  console.log('Init: loadImages returned', result.length, 'items. imageCache length:', imageCache.length);
+  renderGallery();
+  console.log('Init: renderGallery done. Gallery children:', document.getElementById('gallery').children.length);
+})();
+</script>
+
+</body>
+</html>

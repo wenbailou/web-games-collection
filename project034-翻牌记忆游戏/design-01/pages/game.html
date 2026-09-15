@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>翻牌记忆</title>
+    <style id="theme-vars">
+/* @light-only */
+/* Source: structured-spec */
+/* @group-priority: deep-green, sand, ui-green, neutral */
+
+/* ============================================================
+   Li Auto 理想汽车 — Design Tokens
+   品牌: 新能源汽车（豪华智能电动车）
+   前缀: --li-
+   主题: light-only
+   ============================================================ */
+
+/* ============================================================
+   @font-face — LiciumFont2022 品牌字体
+   ============================================================ */
+
+@font-face {
+  font-family: 'LiciumFont2022';
+  src: url('./fonts/LiciumFont2022-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LiciumFont2022';
+  src: url('./fonts/LiciumFont2022-Normal.woff2') format('woff2');
+  font-weight: 350;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LiciumFont2022';
+  src: url('./fonts/LiciumFont2022-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LiciumFont2022';
+  src: url('./fonts/LiciumFont2022-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LiciumFont2022';
+  src: url('./fonts/LiciumFont2022-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
+   :root — Design Tokens
+   ============================================================ */
+
+:root {
+  /* ===== Layer 1: 品牌色阶 ===== */
+
+  /* deep-green */
+  --li-deep-green: #002D28;        /* @primary */
+  --li-deep-green-80: #1A4D49;
+  --li-deep-green-60: #336D6A;
+  --li-deep-green-40: #669592;
+  --li-deep-green-20: #99BDBB;
+
+  /* sand */
+  --li-sand: #CEA472;
+  --li-sand-80: #D5B385;
+  --li-sand-60: #DDC59D;
+  --li-sand-40: #E8D7BC;
+  --li-sand-20: #F1E9DB;
+
+  /* ui-green */
+  --li-ui-green: #00726D;
+  --li-ui-green-80: #268880;
+  --li-ui-green-60: #4DA09A;
+  --li-ui-green-40: #80C0BB;
+  --li-ui-green-20: #B3DCD9;
+
+  /* neutral */
+  --li-black: #000000;
+  --li-gray-80: #333333;
+  --li-gray-60: #666666;
+  --li-gray-40: #999999;
+  --li-gray-20: #CCCCCC;
+  --li-gray-10: #E5E5E5;
+  --li-gray-05: #F5F5F5;
+  --li-white: #FFFFFF;
+
+  /* ===== Layer 2: 语义别名 ===== */
+
+  --primary: var(--li-deep-green);
+  --accent: var(--li-sand);
+  --ui-accent: var(--li-ui-green);
+  --bg: var(--li-white);
+  --bg-dark: var(--li-deep-green);
+  --fg: var(--li-black);
+  --fg-muted: var(--li-gray-60);
+  --fg-subtle: var(--li-gray-40);
+  --rule: var(--li-gray-20);
+  --surface: var(--li-white);
+  --surface-alt: var(--li-gray-05);
+  --surface-dark: var(--li-deep-green);
+
+  /* head-contract 兼容别名 */
+  --li-background: var(--li-deep-green);
+  --li-foreground: var(--li-white);
+  --li-card: var(--li-white);
+  --li-muted: var(--li-gray-60);
+  --li-radius-sm: var(--radius-sm);
+  --li-radius-md: var(--radius-md);
+  --li-radius-lg: var(--radius-lg);
+
+  /* ===== Layer 3: 可移植别名 ===== */
+
+  --color-primary: var(--li-deep-green);
+  --color-accent: var(--li-sand);
+  --color-ui: var(--li-ui-green);
+  --color-surface: var(--li-white);
+  --color-surface-alt: var(--li-gray-05);
+  --color-surface-dark: var(--li-deep-green);
+  --color-border: var(--li-gray-20);
+  --color-border-focus: var(--li-ui-green);
+  --color-text: var(--li-black);
+  --color-text-secondary: var(--li-gray-60);
+  --color-text-muted: var(--li-gray-40);
+  --color-text-on-dark: var(--li-white);
+  --color-text-on-primary: var(--li-white);
+  --color-danger: #C0392B;
+  --color-success: #27AE60;
+
+  /* ===== 字体体系 ===== */
+
+  --font-family-brand: 'LiciumFont2022', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-size-display: clamp(28px, 6vw, 42px);
+  --font-size-h1: clamp(22px, 5vw, 32px);
+  --font-size-h2: clamp(18px, 4vw, 24px);
+  --font-size-h3: 18px;
+  --font-size-body: 16px;
+  --font-size-body-sm: 14px;
+  --font-size-caption: 13px;
+  --font-size-label: 12px;
+  --font-size-small: 11px;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --line-height-title: 1.3;
+  --line-height-body: 1.5;
+
+  /* ===== 间距 ===== */
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* ===== 圆角 ===== */
+
+  --radius-sm: 8px;    /* 小按钮/标签 */
+  --radius-md: 10px;   /* 输入框/HUD */
+  --radius-lg: 12px;   /* 按钮/卡片 */
+  --radius-xl: 16px;   /* 弹窗/大卡片 */
+  --radius-2xl: 18px;  /* 大面板 */
+  --radius-full: 9999px; /* 药丸/徽章 */
+
+  /* ===== 阴影 ===== */
+
+  --shadow-1: 0 4px 14px rgba(206, 164, 114, 0.4); /* Button primary */
+  --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.4);       /* Toast */
+  --shadow-3: 0 10px 32px rgba(0, 0, 0, 0.3);      /* Card */
+  --shadow-4: 0 16px 48px rgba(0, 0, 0, 0.4);      /* Modal */
+
+  /* ===== 边框 ===== */
+
+  --border-thin: 1px solid var(--li-gray-20);
+  --border-medium: 1.5px solid;
+  --border-thick: 2px solid;
+}
+
+/* ============================================================
+   Typography Utility Classes
+   ============================================================ */
+
+.li-display {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-title);
+}
+
+.li-h1 {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-title);
+}
+
+.li-h2 {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-title);
+}
+
+.li-h3 {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-title);
+}
+
+.li-body {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+.li-body-sm {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+.li-caption {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+.li-label {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--li-background);
+    --color-foreground: var(--li-foreground);
+    --color-card: var(--li-card);
+    --color-muted: var(--li-muted);
+    --color-primary: var(--primary);
+    --color-accent: var(--accent);
+    --color-border: var(--color-border);
+    --radius-sm: var(--li-radius-sm);
+    --radius-md: var(--li-radius-md);
+    --radius-lg: var(--li-radius-lg);
+  }
+  @layer base {
+    body { background: var(--li-background); color: var(--li-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--li-background); }
+      .text-background { color: var(--li-background); }
+      .border-background { border-color: var(--li-background); }
+      .ring-background { --tw-ring-color: var(--li-background); }
+      .bg-foreground { background-color: var(--li-foreground); }
+      .text-foreground { color: var(--li-foreground); }
+      .border-foreground { border-color: var(--li-foreground); }
+      .ring-foreground { --tw-ring-color: var(--li-foreground); }
+      .bg-card { background-color: var(--li-card); }
+      .text-card { color: var(--li-card); }
+      .border-card { border-color: var(--li-card); }
+      .ring-card { --tw-ring-color: var(--li-card); }
+      .bg-muted { background-color: var(--li-muted); }
+      .text-muted { color: var(--li-muted); }
+      .border-muted { border-color: var(--li-muted); }
+      .ring-muted { --tw-ring-color: var(--li-muted); }
+      .bg-primary { background-color: var(--primary); }
+      .text-primary { color: var(--primary); }
+      .border-primary { border-color: var(--primary); }
+      .ring-primary { --tw-ring-color: var(--primary); }
+      .bg-accent { background-color: var(--accent); }
+      .text-accent { color: var(--accent); }
+      .border-accent { border-color: var(--accent); }
+      .ring-accent { --tw-ring-color: var(--accent); }
+      .bg-border { background-color: var(--color-border); }
+      .text-border { color: var(--color-border); }
+      .border-border { border-color: var(--color-border); }
+      .ring-border { --tw-ring-color: var(--color-border); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+    <style id="game-styles">
+/* ============ Game Base ============ */
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  font-family: var(--font-family-brand);
+  background: var(--li-deep-green);
+  color: var(--li-white);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#app {
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============ Screens ============ */
+.screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px)) 20px;
+  z-index: 10;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ============ Menu Screen ============ */
+#menuScreen {
+  text-align: center;
+  gap: clamp(12px, 2vh, 20px);
+}
+
+.menu-title {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+  letter-spacing: 2px;
+  width: 100%;
+}
+
+.menu-subtitle {
+  font-size: clamp(13px, 2.5vw, 16px);
+  color: var(--li-gray-20);
+  width: 100%;
+}
+
+.menu-nickname {
+  font-size: clamp(13px, 2.2vw, 16px);
+  color: var(--li-gray-20);
+  width: 100%;
+}
+
+.menu-nickname strong {
+  color: var(--li-sand);
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.menu-btn {
+  padding: 14px 32px;
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.menu-btn.primary {
+  background: var(--li-sand);
+  color: var(--li-deep-green);
+}
+
+.menu-btn.primary:hover { opacity: 0.9; }
+
+.menu-btn.secondary {
+  background: transparent;
+  color: var(--li-white);
+  border: var(--border-medium) var(--li-ui-green);
+}
+
+.menu-btn.secondary:hover {
+  background: var(--li-ui-green);
+}
+
+.menu-btn.disabled {
+  background: var(--li-gray-60);
+  color: var(--li-gray-20);
+  cursor: not-allowed;
+}
+
+/* ============ Game Screen ============ */
+#gameScreen {
+  justify-content: flex-start;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px)) 10px;
+}
+
+.game-hud {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hud-label {
+  font-size: var(--font-size-small);
+  color: var(--li-gray-20);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.hud-value {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+  color: var(--li-sand);
+}
+
+.card-grid {
+  display: grid;
+  gap: clamp(6px, 2vw, 12px);
+  width: 100%;
+  max-width: 560px;
+  flex: 1;
+  align-content: center;
+  justify-content: center;
+}
+
+/* ============ Card ============ */
+.card-container {
+  perspective: 800px;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+}
+
+.card-container.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.card-back {
+  background: var(--li-ui-green);
+  border: var(--border-medium) var(--li-sand);
+}
+
+.card-back::after {
+  content: '?';
+  font-size: clamp(20px, 5vw, 36px);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+}
+
+.card-front {
+  background: var(--li-white);
+  border: var(--border-medium) var(--li-sand);
+  transform: rotateY(180deg);
+}
+
+.card-front img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+.card-container.matched .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-container.matched .card-front {
+  border-color: var(--li-sand);
+  box-shadow: 0 0 8px rgba(206, 164, 114, 0.5);
+}
+
+.card-container.wrong {
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* ============ Preview Overlay ============ */
+#previewOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+#previewOverlay.active {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.preview-level {
+  font-size: 20px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+  margin-bottom: 4px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+.preview-countdown {
+  font-size: 72px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-white);
+  margin-bottom: 8px;
+  text-shadow: 0 4px 16px rgba(0,0,0,0.8);
+}
+
+.preview-hint {
+  font-size: var(--font-size-body-sm);
+  color: rgba(255,255,255,0.7);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+/* ============ Level Complete Overlay ============ */
+#levelCompleteOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+#levelCompleteOverlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lc-title {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+  margin-bottom: 24px;
+}
+
+.lc-stats {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 32px;
+}
+
+.lc-stat {
+  text-align: center;
+}
+
+.lc-stat-value {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--li-white);
+}
+
+.lc-stat-label {
+  font-size: var(--font-size-caption);
+  color: var(--li-gray-20);
+  margin-top: 4px;
+}
+
+/* ============ Game Over Overlay ============ */
+#gameOverOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  padding: 20px;
+}
+
+#gameOverOverlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.go-title {
+  font-size: 32px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+  margin-bottom: 8px;
+}
+
+.go-subtitle {
+  font-size: var(--font-size-body-sm);
+  color: var(--li-gray-20);
+  margin-bottom: 24px;
+}
+
+.go-stats {
+  display: flex;
+  gap: 40px;
+  margin-bottom: 32px;
+}
+
+.go-stat {
+  text-align: center;
+}
+
+.go-stat-value {
+  font-size: 36px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-white);
+}
+
+.go-stat-label {
+  font-size: var(--font-size-body-sm);
+  color: var(--li-gray-20);
+  margin-top: 4px;
+}
+
+.go-save-status {
+  font-size: var(--font-size-caption);
+  color: var(--li-gray-60);
+  margin-bottom: 20px;
+}
+
+.go-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 240px;
+}
+
+/* ============ Nickname Modal ============ */
+#nicknameModal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.97);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  padding: 20px;
+}
+
+#nicknameModal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nickname-title {
+  font-size: 24px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+  margin-bottom: 24px;
+}
+
+.nickname-input {
+  width: 100%;
+  max-width: 280px;
+  padding: 14px 16px;
+  border: var(--border-thick) var(--li-ui-green);
+  border-radius: var(--radius-lg);
+  background: rgba(255,255,255,0.05);
+  color: var(--li-white);
+  font-size: var(--font-size-body);
+  text-align: center;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.nickname-input:focus {
+  border-color: var(--li-sand);
+}
+
+.nickname-input::placeholder {
+  color: var(--li-gray-60);
+}
+
+.nickname-hint {
+  font-size: var(--font-size-label);
+  color: var(--li-gray-60);
+  margin-top: 8px;
+}
+
+.nickname-suggestion {
+  font-size: var(--font-size-caption);
+  color: var(--li-sand);
+  margin-top: 8px;
+  min-height: 20px;
+}
+
+.nickname-error {
+  font-size: var(--font-size-caption);
+  color: var(--color-danger);
+  margin-top: 8px;
+  min-height: 20px;
+}
+
+/* ============ Leaderboard Modal ============ */
+#leaderboardModal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.97);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)) 16px;
+}
+
+#leaderboardModal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+.lb-title {
+  font-size: 22px;
+  font-weight: var(--font-weight-extrabold);
+  color: var(--li-sand);
+}
+
+.lb-close {
+  background: none;
+  border: var(--border-medium) var(--li-gray-60);
+  color: var(--li-white);
+  width: 36px; height: 36px;
+  border-radius: var(--radius-full);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-list {
+  width: 100%;
+  max-width: 420px;
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lb-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  gap: 12px;
+}
+
+.lb-rank {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+}
+
+.lb-rank.top1 { background: #FFD700; color: var(--li-black); }
+.lb-rank.top2 { background: #C0C0C0; color: var(--li-black); }
+.lb-rank.top3 { background: #CD7F32; color: var(--li-white); }
+.lb-rank.normal { background: var(--li-ui-green); color: var(--li-white); }
+
+.lb-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-nickname {
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  color: var(--li-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-detail {
+  font-size: var(--font-size-label);
+  color: var(--li-gray-60);
+  margin-top: 2px;
+}
+
+.lb-time {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--li-sand);
+  flex-shrink: 0;
+}
+
+.lb-empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--li-gray-60);
+  font-size: var(--font-size-body-sm);
+}
+
+.lb-loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--li-gray-60);
+  font-size: var(--font-size-body-sm);
+}
+
+/* ============ Rules Modal ============ */
+#rulesModal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 45, 40, 0.97);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  padding: 20px;
+}
+
+#rulesModal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.rules-box {
+  max-width: 360px;
+  text-align: left;
+}
+
+.rules-box h2 {
+  font-size: 22px;
+  color: var(--li-sand);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.rules-box p {
+  font-size: var(--font-size-body-sm);
+  color: var(--li-gray-20);
+  line-height: var(--line-height-body);
+  margin-bottom: 8px;
+}
+
+.rules-box .rule-num {
+  color: var(--li-sand);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ============ Image Notice ============ */
+.image-notice {
+  text-align: center;
+  padding: 20px;
+  color: var(--li-gray-60);
+  font-size: var(--font-size-body-sm);
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+.image-notice strong {
+  color: var(--li-sand);
+}
+
+/* ============ Toast ============ */
+.toast {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--li-sand);
+  color: var(--li-deep-green);
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.toast.show { opacity: 1; }
+
+/* ============ Responsive ============ */
+@media (max-width: 400px) {
+  .game-hud { padding: 6px 8px; }
+  .hud-value { font-size: 16px; }
+  .go-stats { gap: 24px; }
+  .go-stat-value { font-size: 28px; }
+  .lc-stats { gap: 20px; }
+}
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+<div id="app">
+  <!-- Menu Screen -->
+  <div class="screen active" id="menuScreen">
+    <div class="menu-title">翻牌记忆</div>
+    <div class="menu-subtitle">记住每一张牌的位置</div>
+    <div class="menu-nickname" id="menuNickname">玩家：<strong id="menuNicknameValue">--</strong></div>
+    <div class="menu-buttons">
+      <button class="menu-btn primary" id="btnStart">开始游戏</button>
+      <button class="menu-btn secondary" id="btnLeaderboard">排行榜</button>
+      <button class="menu-btn secondary" id="btnRules">规则说明</button>
+    </div>
+
+    <!-- Loading Progress -->
+    <div id="loadingBar" style="opacity:0;pointer-events:none;width:100%;max-width:280px;margin-top:clamp(12px,2vh,20px);transition:opacity 0.2s">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span id="loadingText" style="font-size:var(--font-size-label);color:var(--li-sand)">正在加载图片...</span>
+        <span id="loadingPct" style="font-size:var(--font-size-label);color:var(--li-gray-60)">0%</span>
+      </div>
+      <div style="background:rgba(255,255,255,0.1);border-radius:4px;height:4px;overflow:hidden">
+        <div id="loadingFill" style="background:var(--li-sand);height:100%;width:0%;transition:width 0.2s;border-radius:4px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div class="screen" id="gameScreen">
+    <div class="game-hud">
+      <div class="hud-item">
+        <span class="hud-label">关卡</span>
+        <span class="hud-value" id="hudLevel">1/4</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">用时</span>
+        <span class="hud-value" id="hudTime">00:00</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">步数</span>
+        <span class="hud-value" id="hudSteps">0</span>
+      </div>
+    </div>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+
+  <!-- Preview Overlay -->
+  <div id="previewOverlay">
+    <div class="preview-level" id="pvLevel">第 1 关</div>
+    <div class="preview-countdown" id="pvCountdown">3</div>
+    <div class="preview-hint">记住卡片位置</div>
+  </div>
+
+  <!-- Level Complete Overlay -->
+  <div id="levelCompleteOverlay">
+    <div class="lc-title" id="lcTitle">第 1 关 完成！</div>
+    <div class="lc-stats">
+      <div class="lc-stat">
+        <div class="lc-stat-value" id="lcTime">00:00</div>
+        <div class="lc-stat-label">累计用时</div>
+      </div>
+      <div class="lc-stat">
+        <div class="lc-stat-value" id="lcSteps">0</div>
+        <div class="lc-stat-label">本关步数</div>
+      </div>
+    </div>
+    <button class="menu-btn primary" id="btnNextLevel" style="max-width:200px">下一关</button>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameOverOverlay">
+    <div class="go-title">全部通关！</div>
+    <div class="go-subtitle">记忆力超群</div>
+    <div class="go-stats">
+      <div class="go-stat">
+        <div class="go-stat-value" id="goTime">00:00</div>
+        <div class="go-stat-label">总用时</div>
+      </div>
+      <div class="go-stat">
+        <div class="go-stat-value" id="goSteps">0</div>
+        <div class="go-stat-label">总步数</div>
+      </div>
+    </div>
+    <div class="go-save-status" id="goSaveStatus"></div>
+    <div class="go-buttons">
+      <button class="menu-btn primary" id="btnSaveScore">查看排行榜</button>
+      <button class="menu-btn secondary" id="btnPlayAgain">再来一局</button>
+      <button class="menu-btn secondary" id="btnBackMenu">返回主菜单</button>
+    </div>
+  </div>
+
+  <!-- Nickname Modal -->
+  <div id="nicknameModal">
+    <div class="nickname-title">设置你的昵称</div>
+    <input class="nickname-input" id="nicknameInput" type="text" maxlength="8" placeholder="输入昵称（1-8个中文字符）" autocomplete="off">
+    <div class="nickname-hint">1-8个中文字符，设置后不可修改</div>
+    <div class="nickname-suggestion" id="nicknameSuggestion"></div>
+    <div class="nickname-error" id="nicknameError"></div>
+    <button class="menu-btn primary" id="btnNicknameConfirm" style="max-width:200px;margin-top:16px">确认</button>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboardModal">
+    <div class="lb-header">
+      <span class="lb-title">排行榜</span>
+      <button class="lb-close" id="btnLbClose">&times;</button>
+    </div>
+    <div class="lb-list" id="lbList">
+      <div class="lb-loading">加载中...</div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal">
+    <div class="rules-box">
+      <h2>规则说明</h2>
+      <p><span class="rule-num">1.</span> 每关开始前，所有卡片会短暂展示，请记住它们的位置。</p>
+      <p><span class="rule-num">2.</span> 点击翻开卡片，每次翻开两张，相同则配对成功，不同则会翻回。</p>
+      <p><span class="rule-num">3.</span> 配对全部卡片即通关，进入下一关。</p>
+      <p><span class="rule-num">4.</span> 共 4 关，卡片数逐关递增：6 → 12 → 18 → 24。</p>
+      <p><span class="rule-num">5.</span> 通关后根据总用时和总步数排名。</p>
+      <p><span class="rule-num">6.</span> 可以反复挑战刷新最佳成绩！</p>
+    </div>
+    <button class="menu-btn secondary" id="btnRulesClose" style="max-width:200px;margin-top:24px">知道了</button>
+  </div>
+
+  <!-- Image Notice (shown when no images) -->
+  <div class="screen" id="imageNoticeScreen" style="z-index:25">
+    <div class="image-notice">
+      <p><strong>暂无游戏图片</strong></p>
+      <p style="margin-top:12px">请联系管理员在后台添加卡片图片后再开始游戏。</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ============ Site Detection ============
+function getSite() {
+  const params = new URLSearchParams(window.location.search);
+  const site = params.get('site');
+  if (site === 'site_a' || site === 'site_b') return site;
+  return 'site_a'; // default
+}
+const CURRENT_SITE = getSite();
+
+// ============ Supabase Config ============
+const SUPABASE_URL = localStorage.getItem('flipcard_supabase_url') || 'https://pgdytckhcgrvgdztxyut.supabase.co';
+const SUPABASE_KEY = localStorage.getItem('flipcard_supabase_key') || 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f';
+
+// ============ Constants ============
+const NICKNAME_KEY = 'flipcard_nickname_v1';
+const VISITOR_KEY = 'flipcard_visitor_id';
+
+const LEVELS = [
+  { cols: 3, rows: 2, pairs: 3,  preview: 3 },  // 6 cards
+  { cols: 4, rows: 3, pairs: 6,  preview: 3 },  // 12 cards
+  { cols: 6, rows: 3, pairs: 9,  preview: 4 },  // 18 cards
+  { cols: 6, rows: 4, pairs: 12, preview: 4 }   // 24 cards
+];
+
+// ============ State ============
+let nickname = '';
+let currentLevel = 0;
+let totalTime = 0;
+let totalSteps = 0;
+let levelSteps = 0;
+let timerInterval = null;
+let timerStart = 0;
+let cards = [];
+let flippedCards = [];
+let matchedCount = 0;
+let isLocked = false;
+let isPreviewing = false;
+
+// ============ DOM ============
+const $menuScreen = document.getElementById('menuScreen');
+const $gameScreen = document.getElementById('gameScreen');
+const $previewOverlay = document.getElementById('previewOverlay');
+const $levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+const $gameOverOverlay = document.getElementById('gameOverOverlay');
+const $nicknameModal = document.getElementById('nicknameModal');
+const $leaderboardModal = document.getElementById('leaderboardModal');
+const $rulesModal = document.getElementById('rulesModal');
+const $cardGrid = document.getElementById('cardGrid');
+const $toast = document.getElementById('toast');
+
+// ============ Utility Functions ============
+function showToast(msg) {
+  $toast.textContent = msg;
+  $toast.classList.add('show');
+  setTimeout(() => $toast.classList.remove('show'), 2000);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function getVisitorId() {
+  let id = localStorage.getItem(VISITOR_KEY);
+  if (!id) {
+    id = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem(VISITOR_KEY, id);
+  }
+  return id;
+}
+
+let imageCacheList = null;
+let imageLoadingPromise = null;
+
+let showLoadingProgress = false;
+
+function loadImages() {
+  if (!hasSupabase()) return loadImagesLocal();
+  if (imageCacheList) return Promise.resolve(imageCacheList);
+  if (imageLoadingPromise) return imageLoadingPromise;
+  showLoadingProgress = false;
+  imageLoadingPromise = fetchImagesCloud().finally(() => {
+    imageLoadingPromise = null;
+  });
+  return imageLoadingPromise;
+}
+
+async function loadImagesWithProgress() {
+  if (!hasSupabase()) return loadImagesLocal();
+  if (imageCacheList) return imageCacheList;
+  if (imageLoadingPromise) return imageLoadingPromise;
+  showLoadingProgress = true;
+  imageLoadingPromise = fetchImagesCloud().finally(() => {
+    imageLoadingPromise = null;
+    showLoadingProgress = false;
+  });
+  return imageLoadingPromise;
+}
+
+function updateProgress(text, pct) {
+  document.getElementById('loadingText').textContent = text;
+  document.getElementById('loadingPct').textContent = pct + '%';
+  document.getElementById('loadingFill').style.width = pct + '%';
+}
+
+function preloadImages(urls, onProgress) {
+  if (urls.length === 0) return Promise.resolve([]);
+  let loaded = 0;
+  const total = urls.length;
+  return Promise.all(
+    urls.map(url => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          loaded++;
+          if (onProgress) onProgress(loaded, total);
+          resolve({ url, img });
+        };
+        img.onerror = () => {
+          loaded++;
+          if (onProgress) onProgress(loaded, total);
+          resolve({ url, img: null });
+        };
+        img.src = url;
+      });
+    })
+  );
+}
+
+async function fetchImagesCloud() {
+  if (imageCacheList) return imageCacheList;
+  try {
+    if (showLoadingProgress) updateProgress('正在获取图片列表...', 5);
+    await sleep(0);
+
+    const metaUrl = `${SUPABASE_URL}/rest/v1/flipcard_images?select=id,storage_url,data_url,file_size&site=eq.${CURRENT_SITE}&order=created_at.asc`;
+    const metaResp = await fetch(metaUrl, { headers: getSupabaseHeaders() });
+    if (!metaResp.ok) {
+      console.warn('Game: metadata with storage_url failed (' + metaResp.status + '), retrying without...');
+      const fbUrl = `${SUPABASE_URL}/rest/v1/flipcard_images?select=id,data_url,file_size&site=eq.${CURRENT_SITE}&order=created_at.asc`;
+      const fbResp = await fetch(fbUrl, { headers: getSupabaseHeaders() });
+      if (!fbResp.ok) {
+        console.error('Game: fallback metadata fetch also failed:', fbResp.status);
+        return loadImagesLocal();
+      }
+      const fbList = await fbResp.json();
+      imageCacheList = fbList.map(m => ({ id: m.id, url: m.data_url, size: m.file_size }));
+      if (showLoadingProgress) updateProgress('图片加载完成 (旧格式)', 100);
+      return imageCacheList;
+    }
+    const metaList = await metaResp.json();
+    const total = metaList.length;
+
+    if (total === 0) {
+      imageCacheList = [];
+      return [];
+    }
+
+    if (showLoadingProgress) updateProgress('图片列表已获取 (' + total + ' 张)', 15);
+
+    const images = metaList.map(m => ({
+      id: m.id,
+      url: m.storage_url || m.data_url,
+      size: m.file_size
+    }));
+
+    imageCacheList = images;
+    if (showLoadingProgress) updateProgress('图片加载完成', 100);
+    return images;
+  } catch (e) {
+    console.error('Game: fetchImagesCloud exception:', e);
+    return loadImagesLocal();
+  }
+}
+
+function loadImagesLocal() {
+  try {
+    const data = localStorage.getItem('flipcard_images_v1');
+    const raw = data ? JSON.parse(data) : [];
+    return raw.map(img => ({
+      ...img,
+      url: img.url || img.dataUrl || ''
+    }));
+  } catch (e) {
+    return [];
+  }
+}
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ============ Supabase Calls ============
+function getSupabaseHeaders() {
+  return {
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_KEY
+  };
+}
+
+function getSupabasePostHeaders() {
+  return {
+    ...getSupabaseHeaders(),
+    'Content-Type': 'application/json',
+    'Prefer': 'return=minimal'
+  };
+}
+
+function hasSupabase() {
+  return SUPABASE_URL && SUPABASE_KEY;
+}
+
+async function checkNicknameUnique(name) {
+  if (!hasSupabase()) return true;
+  try {
+    const resp = await fetch(
+      `${SUPABASE_URL}/rest/v1/flipcard_players?select=nickname&nickname=eq.${encodeURIComponent(name)}`,
+      { headers: getSupabaseHeaders() }
+    );
+    if (!resp.ok) return true;
+    const data = await resp.json();
+    return data.length === 0;
+  } catch (e) {
+    console.warn('Nickname check failed:', e);
+    return true;
+  }
+}
+
+async function registerPlayer(name) {
+  if (!hasSupabase()) return;
+  try {
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/flipcard_players`,
+      {
+        method: 'POST',
+        headers: getSupabaseHeaders(),
+        body: JSON.stringify({ nickname: name })
+      }
+    );
+  } catch (e) {
+    console.warn('Player registration failed:', e);
+  }
+}
+
+async function saveScore(name, time, steps, maxLevel) {
+  if (!hasSupabase()) {
+    saveScoreLocal(name, time, steps, maxLevel);
+    return { ok: true, local: true };
+  }
+  try {
+    const resp = await fetch(
+      `${SUPABASE_URL}/rest/v1/flipcard_leaderboard`,
+      {
+        method: 'POST',
+        headers: getSupabaseHeaders(),
+        body: JSON.stringify({
+          nickname: name,
+          total_time: time,
+          total_steps: steps,
+          max_level: maxLevel
+        })
+      }
+    );
+    return { ok: resp.ok, local: false };
+  } catch (e) {
+    console.warn('Score save failed:', e);
+    saveScoreLocal(name, time, steps, maxLevel);
+    return { ok: false, local: true };
+  }
+}
+
+function saveScoreLocal(name, time, steps, maxLevel) {
+  try {
+    const key = 'flipcard_leaderboard_local';
+    const data = JSON.parse(localStorage.getItem(key) || '[]');
+    data.push({ nickname: name, total_time: time, total_steps: steps, max_level: maxLevel, created_at: new Date().toISOString() });
+    data.sort((a, b) => a.total_time - b.total_time || a.total_steps - b.total_steps);
+    localStorage.setItem(key, JSON.stringify(data.slice(0, 99)));
+  } catch (e) {}
+}
+
+async function fetchLeaderboard() {
+  if (!hasSupabase()) return fetchLeaderboardLocal();
+
+  try {
+    const resp = await fetch(
+      `${SUPABASE_URL}/rest/v1/flipcard_leaderboard?select=nickname,total_time,total_steps,max_level,created_at&order=total_time.asc,total_steps.asc&limit=99999`,
+      { headers: getSupabaseHeaders() }
+    );
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const seen = new Set();
+    return data.filter(r => {
+      if (seen.has(r.nickname)) return false;
+      seen.add(r.nickname);
+      return true;
+    }).slice(0, 99);
+  } catch (e) {
+    console.warn('Leaderboard fetch failed:', e);
+    return fetchLeaderboardLocal();
+  }
+}
+
+function fetchLeaderboardLocal() {
+  try {
+    const key = 'flipcard_leaderboard_local';
+    const data = JSON.parse(localStorage.getItem(key) || '[]');
+    const seen = new Set();
+    return data.filter(r => {
+      if (seen.has(r.nickname)) return false;
+      seen.add(r.nickname);
+      return true;
+    }).slice(0, 99);
+  } catch (e) {
+    return [];
+  }
+}
+
+// ============ PV Tracking ============
+async function trackPageView() {
+  if (!hasSupabase()) return;
+  try {
+    const visitorId = getVisitorId();
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/flipcard_page_views`,
+      {
+        method: 'POST',
+        headers: {
+          ...getSupabaseHeaders(),
+          'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({
+          visitor_id: visitorId,
+          site: CURRENT_SITE
+        })
+      }
+    );
+  } catch (e) {
+    // Silent fail
+  }
+}
+
+// ============ Nickname ============
+async function initNickname() {
+  const saved = localStorage.getItem(NICKNAME_KEY);
+  if (saved) {
+    nickname = saved;
+    document.getElementById('menuNicknameValue').textContent = escapeHtml(nickname);
+    return;
+  }
+
+  $nicknameModal.classList.add('active');
+}
+
+async function confirmNickname() {
+  const input = document.getElementById('nicknameInput').value.trim();
+  const errorEl = document.getElementById('nicknameError');
+  const suggestionEl = document.getElementById('nicknameSuggestion');
+
+  errorEl.textContent = '';
+  suggestionEl.textContent = '';
+
+  if (!input || !/^[\u4e00-\u9fa5]{1,8}$/.test(input)) {
+    errorEl.textContent = '请输入1-8个中文字符';
+    return;
+  }
+
+  const isUnique = await checkNicknameUnique(input);
+  if (!isUnique) {
+    for (let i = 2; i < 10000; i++) {
+      const alt = input + i;
+      const unique = await checkNicknameUnique(alt);
+      if (unique) {
+        suggestionEl.textContent = '该昵称已被使用，建议：' + alt;
+        break;
+      }
+    }
+    return;
+  }
+
+  await registerPlayer(input);
+
+  nickname = input;
+  localStorage.setItem(NICKNAME_KEY, nickname);
+  document.getElementById('menuNicknameValue').textContent = escapeHtml(nickname);
+  $nicknameModal.classList.remove('active');
+  document.getElementById('nicknameInput').value = '';
+}
+
+// ============ Screens ============
+function showScreen(screen) {
+  [document.getElementById('menuScreen'), document.getElementById('gameScreen'), document.getElementById('imageNoticeScreen')].forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+function showMenu() {
+  showScreen($menuScreen);
+  stopTimer();
+  updateStartButton();
+}
+
+// ============ Game Logic ============
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function shuffleNoAdjacent(cards) {
+  const arr = [...cards];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  for (let attempt = 0; attempt < 100; attempt++) {
+    let fixed = true;
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i].id === arr[i + 1].id) {
+        let swapped = false;
+        for (let k = i + 2; k < arr.length; k++) {
+          if (arr[k].id !== arr[i].id && (k === arr.length - 1 || arr[k + 1].id !== arr[i].id)) {
+            [arr[i + 1], arr[k]] = [arr[k], arr[i + 1]];
+            swapped = true;
+            break;
+          }
+        }
+        if (!swapped) {
+          for (let k = 0; k < arr.length; k++) {
+            if (k !== i && k !== i + 1 && arr[k].id !== arr[i].id) {
+              [arr[i + 1], arr[k]] = [arr[k], arr[i + 1]];
+              swapped = true;
+              break;
+            }
+          }
+        }
+        if (!swapped) fixed = false;
+      }
+    }
+    if (fixed) break;
+  }
+  return arr;
+}
+
+async function buildCards(levelIndex) {
+  const level = LEVELS[levelIndex];
+  const images = await loadImages();
+  const pairs = level.pairs;
+
+  if (images.length < pairs) {
+    showToast('图库图片不足，当前需要 ' + pairs + ' 张，实际只有 ' + images.length + ' 张');
+    return null;
+  }
+
+  const selected = shuffle(images).slice(0, pairs);
+
+  const cardList = [];
+  for (let i = 0; i < pairs; i++) {
+    cardList.push({ id: i, imageUrl: selected[i].url });
+    cardList.push({ id: i, imageUrl: selected[i].url });
+  }
+
+  return shuffleNoAdjacent(cardList);
+}
+
+function renderCards(cardData) {
+  const level = LEVELS[currentLevel];
+  $cardGrid.innerHTML = '';
+  $cardGrid.style.gridTemplateColumns = 'repeat(' + level.cols + ', 1fr)';
+  $cardGrid.style.gridTemplateRows = 'auto';
+
+  cardData.forEach((card, index) => {
+    const container = document.createElement('div');
+    container.className = 'card-container';
+    container.dataset.index = index;
+    container.dataset.pairId = card.id;
+    container.addEventListener('click', () => onCardClick(container, index));
+
+    container.innerHTML = '<div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"><img src="' + escapeHtml(card.imageUrl) + '" alt="card"></div></div>';
+
+    $cardGrid.appendChild(container);
+  });
+}
+
+async function onCardClick(container, index) {
+  if (isLocked) return;
+  if (isPreviewing) return;
+  if (container.classList.contains('flipped')) return;
+  if (container.classList.contains('matched')) return;
+  if (flippedCards.length >= 2) return;
+
+  container.classList.add('flipped');
+  flippedCards.push({ container, index, pairId: container.dataset.pairId });
+
+  if (flippedCards.length === 2) {
+    levelSteps++;
+    totalSteps++;
+    updateHUD();
+
+    const [first, second] = flippedCards;
+
+    if (first.pairId === second.pairId) {
+      matchedCount++;
+      first.container.classList.add('matched');
+      second.container.classList.add('matched');
+      flippedCards = [];
+
+      const level = LEVELS[currentLevel];
+      if (matchedCount === level.pairs) {
+        await sleep(400);
+        onLevelComplete();
+      }
+    } else {
+      isLocked = true;
+      first.container.classList.add('wrong');
+      second.container.classList.add('wrong');
+
+      await sleep(600);
+
+      first.container.classList.remove('flipped', 'wrong');
+      second.container.classList.remove('flipped', 'wrong');
+      flippedCards = [];
+      isLocked = false;
+    }
+  }
+}
+
+function updateHUD() {
+  document.getElementById('hudLevel').textContent = (currentLevel + 1) + '/' + LEVELS.length;
+  document.getElementById('hudTime').textContent = formatTime(getElapsedTime());
+  document.getElementById('hudSteps').textContent = totalSteps;
+}
+
+function getElapsedTime() {
+  if (!timerStart) return 0;
+  return (Date.now() - timerStart) / 1000;
+}
+
+function startTimer() {
+  stopTimer();
+  timerStart = Date.now() - totalTime * 1000;
+  timerInterval = setInterval(() => {
+    totalTime = getElapsedTime();
+    updateHUD();
+  }, 200);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+async function startGame() {
+  const btn = document.getElementById('btnStart');
+  btn.textContent = '加载中...';
+  btn.className = 'menu-btn disabled';
+  btn.disabled = true;
+  document.getElementById('loadingBar').style.opacity = '1';
+  updateProgress('准备中...', 2);
+  await sleep(50);
+
+  const images = await loadImagesWithProgress();
+  if (images.length < LEVELS[0].pairs) {
+    showScreen(document.getElementById('imageNoticeScreen'));
+    updateStartButton();
+    return;
+  }
+
+  const allUrls = [...new Set(images.map(img => img.url))];
+  updateProgress('正在加载图片...', 20);
+  await preloadImages(allUrls, (loaded, total) => {
+    const pct = 20 + Math.round((loaded / total) * 75);
+    updateProgress('正在加载图片 ' + loaded + '/' + total, pct);
+  });
+
+  updateProgress('即将开始...', 98);
+  await sleep(200);
+
+  document.getElementById('loadingBar').style.opacity = '0';
+
+  currentLevel = 0;
+  totalTime = 0;
+  totalSteps = 0;
+  levelSteps = 0;
+  matchedCount = 0;
+  flippedCards = [];
+  isLocked = false;
+  isPreviewing = false;
+  timerStart = 0;
+
+  showScreen($gameScreen);
+  $previewOverlay.classList.remove('active');
+  $levelCompleteOverlay.classList.remove('active');
+  $gameOverOverlay.classList.remove('active');
+
+  await startLevel();
+}
+
+async function startLevel() {
+  const level = LEVELS[currentLevel];
+  const cardData = await buildCards(currentLevel);
+  if (!cardData) {
+    showMenu();
+    return;
+  }
+
+  cards = cardData;
+  matchedCount = 0;
+  levelSteps = 0;
+  flippedCards = [];
+  isLocked = false;
+
+  renderCards(cards);
+  updateHUD();
+
+  await showPreview(level);
+}
+
+async function showPreview(level) {
+  isPreviewing = true;
+  const containers = $cardGrid.querySelectorAll('.card-container');
+
+  containers.forEach(c => c.classList.add('flipped'));
+  await sleep(500);
+
+  document.getElementById('pvLevel').textContent = '第 ' + (currentLevel + 1) + ' 关';
+  const countdownEl = document.getElementById('pvCountdown');
+  $previewOverlay.classList.add('active');
+
+  for (let i = level.preview; i >= 1; i--) {
+    countdownEl.textContent = i;
+    await sleep(1000);
+  }
+
+  countdownEl.textContent = '开始';
+  await sleep(500);
+
+  $previewOverlay.classList.remove('active');
+
+  await sleep(200);
+  containers.forEach(c => c.classList.remove('flipped'));
+  await sleep(300);
+
+  isPreviewing = false;
+
+  if (currentLevel === 0 && totalTime === 0) {
+    startTimer();
+  }
+}
+
+function onLevelComplete() {
+  stopTimer();
+  totalTime = getElapsedTime();
+
+  document.getElementById('lcTitle').textContent = '第 ' + (currentLevel + 1) + ' 关 完成！';
+  document.getElementById('lcTime').textContent = formatTime(totalTime);
+  document.getElementById('lcSteps').textContent = levelSteps;
+
+  $levelCompleteOverlay.classList.add('active');
+
+  if (currentLevel >= LEVELS.length - 1) {
+    document.getElementById('btnNextLevel').textContent = '查看成绩';
+  } else {
+    document.getElementById('btnNextLevel').textContent = '下一关';
+  }
+}
+
+function nextLevel() {
+  $levelCompleteOverlay.classList.remove('active');
+
+  if (currentLevel >= LEVELS.length - 1) {
+    showGameOver();
+  } else {
+    currentLevel++;
+    startTimer();
+    startLevel();
+  }
+}
+
+function showGameOver() {
+  totalTime = getElapsedTime();
+  stopTimer();
+
+  document.getElementById('goTime').textContent = formatTime(totalTime);
+  document.getElementById('goSteps').textContent = totalSteps;
+  document.getElementById('goSaveStatus').textContent = '成绩保存中...';
+
+  $gameOverOverlay.classList.add('active');
+
+  autoSaveScore();
+}
+
+async function autoSaveScore() {
+  const statusEl = document.getElementById('goSaveStatus');
+  const saveBtn = document.getElementById('btnSaveScore');
+
+  statusEl.textContent = '成绩保存中...';
+  saveBtn.textContent = '保存中...';
+  saveBtn.className = 'menu-btn disabled';
+  saveBtn.disabled = true;
+
+  const result = await saveScore(nickname, Math.round(totalTime), totalSteps, currentLevel + 1);
+
+  if (result.ok) {
+    statusEl.textContent = result.local ? '已保存至本地' : '成绩已上传云端';
+    saveBtn.textContent = '查看排行榜';
+    saveBtn.className = 'menu-btn primary';
+    saveBtn.disabled = false;
+    saveBtn.onclick = showLeaderboard;
+  } else {
+    statusEl.textContent = '云端保存失败，已保存至本地';
+    saveBtn.textContent = '重试保存';
+    saveBtn.className = 'menu-btn primary';
+    saveBtn.disabled = false;
+    saveBtn.onclick = () => autoSaveScore();
+  }
+}
+
+function restartGame() {
+  $gameOverOverlay.classList.remove('active');
+  startGame();
+}
+
+// ============ Leaderboard ============
+function showLeaderboard() {
+  $leaderboardModal.classList.add('active');
+  renderLeaderboard();
+}
+
+async function renderLeaderboard() {
+  const lbList = document.getElementById('lbList');
+  lbList.innerHTML = '<div class="lb-loading">加载中...</div>';
+
+  const data = await fetchLeaderboard();
+
+  if (data.length === 0) {
+    lbList.innerHTML = '<div class="lb-empty">暂无排行数据</div>';
+    return;
+  }
+
+  lbList.innerHTML = data.map((r, i) => {
+    let rankClass = 'normal';
+    if (i === 0) rankClass = 'top1';
+    else if (i === 1) rankClass = 'top2';
+    else if (i === 2) rankClass = 'top3';
+
+    const isMe = r.nickname === nickname;
+
+    return '<div class="lb-item" style="' + (isMe ? 'background:rgba(206,164,114,0.15)' : '') + '"><div class="lb-rank ' + rankClass + '">' + (i + 1) + '</div><div class="lb-info"><div class="lb-nickname">' + escapeHtml(r.nickname) + (isMe ? ' (我)' : '') + '</div><div class="lb-detail">' + r.total_steps + '步 - 通关' + r.max_level + '关</div></div><div class="lb-time">' + formatTime(r.total_time) + '</div></div>';
+  }).join('');
+}
+
+// ============ Lightweight image count check ============
+async function getImageCount() {
+  if (!hasSupabase()) {
+    const local = loadImagesLocal();
+    return local.length;
+  }
+  try {
+    const resp = await fetch(
+      SUPABASE_URL + '/rest/v1/flipcard_images?select=id&site=eq.' + CURRENT_SITE + '&limit=1',
+      { headers: { ...getSupabaseHeaders(), 'Prefer': 'count=exact' } }
+    );
+    if (!resp.ok) return 0;
+    const range = resp.headers.get('content-range');
+    if (range) {
+      const match = range.match(/\d+\/(\d+)/);
+      if (match) return parseInt(match[1]);
+    }
+    const data = await resp.json();
+    return data.length;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function updateStartButton() {
+  const count = await getImageCount();
+  const btn = document.getElementById('btnStart');
+  if (count < LEVELS[0].pairs) {
+    btn.textContent = '图片不足，无法开始';
+    btn.className = 'menu-btn disabled';
+    btn.disabled = true;
+  } else {
+    btn.textContent = '开始游戏';
+    btn.className = 'menu-btn primary';
+    btn.disabled = false;
+  }
+}
+
+// ============ Event Bindings ============
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnLeaderboard').addEventListener('click', showLeaderboard);
+document.getElementById('btnRules').addEventListener('click', () => $rulesModal.classList.add('active'));
+document.getElementById('btnRulesClose').addEventListener('click', () => $rulesModal.classList.remove('active'));
+document.getElementById('btnNicknameConfirm').addEventListener('click', confirmNickname);
+document.getElementById('btnNextLevel').addEventListener('click', nextLevel);
+document.getElementById('btnPlayAgain').addEventListener('click', restartGame);
+document.getElementById('btnBackMenu').addEventListener('click', showMenu);
+document.getElementById('btnLbClose').addEventListener('click', () => $leaderboardModal.classList.remove('active'));
+
+document.getElementById('btnSaveScore').addEventListener('click', showLeaderboard);
+
+document.getElementById('nicknameInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') confirmNickname();
+});
+
+$rulesModal.addEventListener('click', (e) => {
+  if (e.target === $rulesModal) $rulesModal.classList.remove('active');
+});
+$leaderboardModal.addEventListener('click', (e) => {
+  if (e.target === $leaderboardModal) $leaderboardModal.classList.remove('active');
+});
+
+// ============ Init ============
+async function init() {
+  trackPageView();
+  await initNickname();
+  showMenu();
+  updateStartButton();
+}
+
+init();
+</script>
+
+</body>
+</html>

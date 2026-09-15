@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#002D28">
+<title>2048 · 经典数字拼合</title>
+<link rel="stylesheet" href="assets/css/style.css?v=v17">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ Header ============ -->
+  <header class="app-header">
+    <div>
+      <div class="brand">2<span class="num">0</span>48</div>
+      <div class="sub">经典数字拼合&nbsp;</div>
+    </div>
+    <div>
+      <button class="btn outline sm" id="topLbBtn">排行榜</button>
+    </div>
+  </header>
+
+  <!-- ============ 服务未配置提示 ============ -->
+  <div class="svc-notice" id="svcNotice">
+    ⚠ Supabase 未配置，已启用本地存档模式（分数与昵称仅保存于本设备）
+  </div>
+
+  <!-- ============ 屏 1：昵称输入 ============ -->
+  <section class="screen active" id="nickScreen">
+    <div class="nick-wrap">
+      <h2>欢迎来到 2048</h2><div class="best-row"><span class="best-label">🏆 当前最高分</span><span class="best-val" id="bestScore">648</span></div>
+      <p class="desc">输入你的昵称加入挑战。<br>昵称提交后即<strong style="color:var(--sand)">锁定不可修改</strong>，且与云端排行榜绑定。</p>
+      <input type="text" class="nick-input" id="nickInput" placeholder="请输入昵称（最多 8 字）" maxlength="8" autocomplete="off" style="display: none;">
+      <div class="nick-err" id="nickErr"></div>
+      <button class="btn block" id="nickBtn" style="margin-top:8px">开始游戏</button>
+      <div class="warn">提示：键盘 ↑↓←→ 或 WASD 控制，移动端滑动屏幕</div>
+      <details class="howto" open>
+        <summary>🎮 玩法说明</summary>
+        <div class="howto-body">
+          <p><b>目标</b>：滑动合并相同数字，拼出 2048。</p>
+          <ul>
+            <li><b>PC 端</b>：按键 <b>↑↓←→</b> 或 <b>WASD</b> 移动；<b>移动端</b>：滑动屏幕</li>
+            <li>相同数字碰在一起会<b>合并</b>成它们的和（例如 2+2=4）</li>
+            <li>每次移动会生成一个新方块（2 或 4），注意留出移动空间</li>
+            <li>无空格且无法再合并时<b>游戏结束</b>，记录本局用时与分数</li>
+            <li>结束后自动保存<b>最高分</b>到云端排行榜，用时更短者排名更靠前</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ 屏 2：游戏 ============ -->
+  <section class="screen" id="gameScreen">
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-card">
+        <div class="label">分数</div>
+        <div class="value" id="score">0</div>
+      </div>
+      <div class="hud-card accent">
+        <div class="label">用时</div>
+        <div class="value" id="time">0:00</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">最高方块</div>
+        <div class="value" id="maxTile">0</div>
+      </div>
+    </div>
+
+    <!-- 网格 -->
+    <div class="grid-wrap">
+      <div class="grid-bg" id="gridBg"><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div>
+      <div class="grid" id="grid"><div class="tile empty" style="grid-area: 1 / 1;"></div><div class="tile empty" style="grid-area: 1 / 2;"></div><div class="tile empty" style="grid-area: 1 / 3;"></div><div class="tile empty" style="grid-area: 1 / 4;"></div><div class="tile empty" style="grid-area: 2 / 1;"></div><div class="tile empty" style="grid-area: 2 / 2;"></div><div class="tile empty" style="grid-area: 2 / 3;"></div><div class="tile empty" style="grid-area: 2 / 4;"></div><div class="tile empty" style="grid-area: 3 / 1;"></div><div class="tile v4 has-img" style="grid-area: 3 / 2; background-image: url(&quot;https://pgdytckhcgrvgdztxyut.supabase.co/storage/v1/object/public/twenty-tile/tile_4_1787627991889.jpg&quot;); background-size: cover; background-position: center center; color: rgb(255, 255, 255);"><div class="tile-mask"></div><span class="tile-label">4</span></div><div class="tile empty" style="grid-area: 3 / 3;"></div><div class="tile v2 has-img" style="grid-area: 3 / 4; background-image: url(&quot;https://pgdytckhcgrvgdztxyut.supabase.co/storage/v1/object/public/twenty-tile/tile_2_1787627978308.jpg&quot;); background-size: cover; background-position: center center; color: rgb(255, 255, 255);"><div class="tile-mask"></div><span class="tile-label">2</span></div><div class="tile empty" style="grid-area: 4 / 1;"></div><div class="tile empty" style="grid-area: 4 / 2;"></div><div class="tile empty" style="grid-area: 4 / 3;"></div><div class="tile empty" style="grid-area: 4 / 4;"></div></div>
+      <div class="overlay" id="overOverlay"></div>
+    </div>
+
+    <!-- 游戏内操作 -->
+    <div class="game-actions">
+      <button class="btn outline dark" id="restartBtn">重新开始</button>
+      <button class="btn outline dark" id="lbBtn">查看排行榜</button>
+    </div>
+  </section>
+
+  <!-- ============ 屏 3：排行榜 ============ -->
+  <section class="screen" id="lbScreen">
+    <div class="lb-card">
+      <h3><span class="ic">★</span> 云端排行榜 · TOP 50</h3>
+      <div class="lb-head">
+        <span>排名</span><span>昵称</span><span>分数</span><span>最高</span><span>用时</span>
+      </div>
+      <div id="lbList"><div class="lb-row r1"><span class="lb-rank">1</span><span class="lb-name">1</span><span class="lb-score">1596</span><span class="lb-tile">128</span><span class="lb-time">5:13</span></div><div class="lb-row r2 me"><span class="lb-rank">2</span><span class="lb-name">33</span><span class="lb-score">1268</span><span class="lb-tile">128</span><span class="lb-time">3:29</span></div></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn" id="lbBackBtn">← 返回游戏</button>
+      <button class="btn" id="lbRefreshBtn">刷新</button>
+      <button class="btn outline dark" id="lbHomeBtn">返回首页</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ Scripts ============ -->
+<script src="assets/js/supabase-client.js?v=v17"></script>
+<script src="assets/js/game.js?v=v17"></script>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---- 屏幕切换 ---- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  $(id).classList.add('active');
+}
+
+/* ---- 初始化背景空格 ---- */
+(function(){
+  var bg = $('gridBg');
+  var h = '';
+  for(var i=0; i<16; i++) h += '<div class="cell"></div>';
+  bg.innerHTML = h;
+})();
+
+/* ---- 服务未配置提示 ---- */
+if(!supaClient.supabaseReady()){
+  $('svcNotice').classList.add('show');
+}
+
+/* ---- 游戏结束回调：上报分数 + 提示查看排行榜 ---- */
+window.game2048_onGameOver = async function(score, timeSec, maxTile){
+  supaClient.saveBestScore(score);   /* 更新首页显示的历史最高分 */
+  /* 上报到云端（内部带本地兜底） */
+  await supaClient.saveScore({ score: score, time_seconds: timeSec, max_tile: maxTile });
+  supaClient.reportEvent('game_over').catch(function(){});
+};
+
+/* ---- 进入游戏（昵称确认后调用） ---- */
+async function startGame(){
+  showScreen('gameScreen');
+  supaClient.reportEvent('game_play').catch(function(){});
+  /* 关键：先等方块图配置加载完再初始化，确保首屏方块就显示上传的图片 */
+  await supaClient.loadTileConfigs().catch(function(){ return {}; });
+  /* 首次启动游戏 */
+  if(!window._gameInited){
+    window._gameInited = true;
+    game2048.init({
+      gridId: 'grid', scoreId: 'score', timeId: 'time',
+      maxTileId: 'maxTile', overId: 'overOverlay', restartBtnId: 'restartBtn'
+    });
+  } else {
+    game2048.restart();
+  }
+}
+
+/* ---- 昵称确认 ---- */
+function bindNickForm(){
+  var input = $('nickInput'), err = $('nickErr'), btn = $('nickBtn');
+  function submit(){
+    if(supaClient.getMyNick()){ startGame(); return; }   /* 已有昵称：直接进游戏 */
+    btn.disabled = true; btn.textContent = '校验中…';
+    supaClient.confirmNickInput(input, err, function(){
+      btn.disabled = false; btn.textContent = '确认并开始';
+      startGame();
+    }).then(function(){
+      btn.disabled = false; btn.textContent = '确认并开始';
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = '确认并开始';
+    });
+  }
+  btn.addEventListener('click', submit);
+  input.addEventListener('keydown', function(e){ if(e.key === 'Enter') submit(); });
+}
+bindNickForm();
+
+/* ---- 排行榜渲染 ---- */
+function openLeaderboard(){
+  showScreen('lbScreen');
+  $('lbList').innerHTML = '<div class="lb-empty">加载中…</div>';
+  supaClient.renderLeaderboard('lbList', 50).catch(function(){
+    $('lbList').innerHTML = '<div class="lb-empty">加载失败，请稍后再试</div>';
+  });
+}
+$('topLbBtn').addEventListener('click', openLeaderboard);
+$('lbBtn').addEventListener('click', openLeaderboard);
+$('lbRefreshBtn').addEventListener('click', openLeaderboard);
+$('lbHomeBtn').addEventListener('click', function(){ showScreen('nickScreen'); refreshHome(); });
+$('lbBackBtn').addEventListener('click', function(){
+  showScreen('gameScreen');
+});
+
+/* ---- 重启按钮 ---- */
+$('restartBtn').addEventListener('click', function(){
+  game2048.restart();
+});
+
+/* ---- 首页：最高分展示 + 已有玩家直接开始 ---- */
+function refreshHome(){
+  var b = $('bestScore'); if(b) b.textContent = supaClient.getBestScore();
+  var has = supaClient.getMyNick();
+  var input = $('nickInput'), btn = $('nickBtn');
+  if(input && btn){
+    input.style.display = has ? 'none' : '';
+    btn.textContent = has ? '开始游戏' : '确认并开始';
+  }
+}
+function goHome(){ showScreen('nickScreen'); refreshHome(); }
+refreshHome();
+
+/* ---- 启动：若有保存昵称直接进游戏 ---- */
+supaClient.reportEvent('pv').catch(function(){});
+supaClient.loadTileConfigs().catch(function(){});   /* 预热方块图缓存 */
+if(supaClient.loadSavedNick()){
+  startGame();
+}
+
+})();
+</script>
+
+
+
+
+</body></html>

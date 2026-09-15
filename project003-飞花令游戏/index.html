@@ -1,0 +1,3234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>飞花令 - 经典诗词游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Serif SC', serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+            margin-bottom: 6px;
+            letter-spacing: 8px;
+        }
+        .header p {
+            font-size: 0.95rem;
+            opacity: 0.85;
+            letter-spacing: 2px;
+        }
+
+        /* Card */
+        .game-card {
+            background: rgba(255,255,255,0.97);
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        /* Start Screen */
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 14px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .keyword-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .keyword-btn {
+            padding: 12px 6px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .keyword-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.2);
+        }
+        .keyword-btn.selected {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+        }
+
+        /* Keyword Grid Wrap & Expand */
+        .keyword-grid-wrap {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .keyword-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-height: 100px; /* 2行高度 */
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+        }
+        .keyword-grid.expanded {
+            max-height: 400px; /* 足够显示全部 */
+        }
+        .keyword-grid-wrap::after {
+            content: '';
+            position: absolute;
+            bottom: 36px;
+            left: 0;
+            right: 0;
+            height: 30px;
+            background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.9));
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+        .keyword-grid-wrap.expanded::after {
+            opacity: 0;
+        }
+        .keyword-expand-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 8px;
+            font-size: 0.85rem;
+            color: #667eea;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+        .keyword-expand-btn:hover {
+            background: #f0f2ff;
+        }
+        .keyword-expand-btn .expand-icon {
+            font-size: 0.7rem;
+            transition: transform 0.3s;
+        }
+        .keyword-expand-btn.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Custom Keyword Section */
+        .custom-keyword-section {
+            margin: -10px 0 25px;
+            text-align: center;
+        }
+        .custom-keyword-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px dashed #d0d0e0;
+        }
+        .custom-keyword-toggle:hover {
+            background: #f0f2ff;
+            border-color: #667eea;
+        }
+        .custom-keyword-toggle .toggle-icon {
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: transform 0.3s;
+        }
+        .custom-keyword-toggle.active .toggle-icon {
+            transform: rotate(45deg);
+        }
+        .custom-keyword-input-wrap {
+            margin-top: 12px;
+            padding: 16px;
+            background: #fafbff;
+            border-radius: 14px;
+            border: 1px solid #e8e8f0;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-keyword-input {
+            width: 180px;
+            padding: 12px 16px;
+            font-size: 1.3rem;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .custom-keyword-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .custom-keyword-btn {
+            margin-left: 10px;
+            padding: 12px 20px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .custom-keyword-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        .custom-keyword-hint {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            min-height: 20px;
+        }
+        .custom-keyword-hint.success {
+            color: #27ae60;
+        }
+        .custom-keyword-hint.error {
+            color: #e74c3c;
+        }
+        .custom-keyword-hint.warning {
+            color: #f39c12;
+        }
+
+        .difficulty-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+        .diff-btn {
+            flex: 1;
+            max-width: 160px;
+            padding: 14px 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .diff-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        .diff-btn.selected {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+        }
+        .diff-btn .diff-desc {
+            font-size: 0.75rem;
+            font-weight: normal;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        .start-btn {
+            display: block;
+            width: 100%;
+            max-width: 280px;
+            margin: 0 auto;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+        }
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102,126,234,0.5);
+        }
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Game Screen */
+        .game-info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            padding: 0 4px;
+        }
+        .info-item {
+            text-align: center;
+        }
+        .info-label {
+            font-size: 0.75rem;
+            color: #999;
+            margin-bottom: 2px;
+        }
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .info-value.danger { color: #e74c3c; }
+
+        /* Keyword Display */
+        .keyword-display {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.08));
+            border-radius: 16px;
+        }
+        .keyword-display .kw-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .keyword-display .kw-char {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #667eea;
+            text-shadow: 2px 2px 10px rgba(102,126,234,0.3);
+            animation: breathe 2.5s ease-in-out infinite;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.06); opacity: 0.85; }
+        }
+
+        /* Timer Circle */
+        .timer-circle-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .timer-circle-container {
+            position: relative;
+            width: 90px;
+            height: 90px;
+        }
+        .timer-circle-container svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+        .timer-circle-bg {
+            fill: none;
+            stroke: #eee;
+            stroke-width: 5;
+        }
+        .timer-circle-fg {
+            fill: none;
+            stroke: #667eea;
+            stroke-width: 5;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s linear, stroke 0.3s;
+        }
+        .timer-circle-fg.warning { stroke: #f39c12; }
+        .timer-circle-fg.danger { stroke: #e74c3c; }
+        .timer-text {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .timer-text .timer-num {
+            font-size: 1.6rem;
+            font-family: 'Courier New', monospace;
+            line-height: 1;
+        }
+        .timer-text .timer-unit {
+            font-size: 0.65rem;
+            color: #aaa;
+            font-weight: normal;
+            margin-top: 1px;
+        }
+        .timer-text.warning { color: #f39c12; }
+        .timer-text.warning .timer-unit { color: #e0a800; }
+        .timer-text.danger { color: #e74c3c; animation: pulse 0.8s infinite; }
+        .timer-text.danger .timer-unit { color: #d63031; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Battle Log */
+        .battle-log {
+            max-height: 320px;
+            overflow-y: auto;
+            margin-bottom: 18px;
+            padding: 14px;
+            background: #fafafa;
+            border-radius: 14px;
+            border: 1px solid #eee;
+        }
+        .battle-log::-webkit-scrollbar { width: 5px; }
+        .battle-log::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+        .log-entry {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 14px;
+            animation: fadeInUp 0.4s ease;
+        }
+        .log-entry:last-child { margin-bottom: 0; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .log-avatar.player {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .log-avatar.ai {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .log-content {
+            flex: 1;
+        }
+        .log-name {
+            font-size: 0.8rem;
+            color: #999;
+            margin-bottom: 3px;
+        }
+        .log-poem {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #333;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .log-poem .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .log-author {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-top: 3px;
+            text-align: right;
+        }
+
+        /* AI Thinking */
+        .ai-thinking {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            color: #888;
+            font-size: 0.95rem;
+        }
+        .ai-thinking .dots span {
+            animation: dotBlink 1.4s infinite;
+            opacity: 0;
+        }
+        .ai-thinking .dots span:nth-child(2) { animation-delay: 0.2s; }
+        .ai-thinking .dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBlink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* Input Area */
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 14px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+        .input-area input::placeholder {
+            color: #bbb;
+        }
+        .submit-btn {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Hint Area */
+        .hint-area {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .hint-btn {
+            padding: 10px 24px;
+            border: 2px solid #f39c12;
+            border-radius: 12px;
+            background: white;
+            color: #f39c12;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .hint-btn:hover:not(:disabled) {
+            background: #f39c12;
+            color: white;
+        }
+        .hint-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .hint-content {
+            margin-top: 10px;
+            padding: 10px 16px;
+            background: #fff8e1;
+            border-radius: 10px;
+            color: #f57f17;
+            font-size: 0.95rem;
+            display: none;
+            animation: fadeInUp 0.3s ease;
+        }
+        .hint-content.show { display: block; }
+
+        /* Status Message */
+        .status-msg {
+            text-align: center;
+            padding: 8px;
+            font-size: 0.9rem;
+            color: #e74c3c;
+            min-height: 36px;
+            transition: opacity 0.3s;
+        }
+
+        /* Nickname Overlay - 昵称输入 */
+        .nickname-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(102, 126, 234, 0.96);
+            border-radius: 20px;
+            z-index: 60;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .nickname-overlay.show {
+            display: flex;
+        }
+        .nickname-card {
+            background: white;
+            border-radius: 20px;
+            padding: 32px 24px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.4s ease;
+        }
+        .nickname-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+        .nickname-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 6px;
+        }
+        .nickname-subtitle {
+            font-size: 0.8rem;
+            color: #999;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .nickname-input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1.2rem;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 14px;
+            outline: none;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .nickname-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .nickname-input::placeholder {
+            color: #ccc;
+        }
+        .nickname-hint {
+            min-height: 20px;
+            margin: 8px 0;
+            font-size: 0.8rem;
+            color: #e74c3c;
+        }
+        .nickname-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+        .nickname-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+        }
+        .nickname-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Memory Card - 记忆唤醒卡片 */
+        .memory-card-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(102, 126, 234, 0.96);
+            border-radius: 20px;
+            z-index: 50;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+        .memory-card-overlay.show {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .memory-card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.4s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .memory-card-header {
+            margin-bottom: 16px;
+        }
+        .memory-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+        .memory-title {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 6px;
+        }
+        .memory-keyword {
+            font-size: 0.9rem;
+            color: #667eea;
+        }
+        .memory-keyword span {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+        .memory-poems {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            text-align: left;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .memory-poems::-webkit-scrollbar { width: 4px; }
+        .memory-poems::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+        .memory-poem-item {
+            padding: 8px 0;
+            border-bottom: 1px dashed #e8e8e8;
+            font-size: 0.92rem;
+            color: #444;
+            line-height: 1.6;
+            display: flex;
+            gap: 8px;
+        }
+        .memory-poem-item:last-child { border-bottom: none; }
+        .memory-poem-item .poem-num {
+            color: #667eea;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .memory-poem-item .poem-text {
+            flex: 1;
+        }
+        .memory-poem-item .poem-text .kw {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .memory-poem-item .poem-author {
+            color: #999;
+            font-size: 0.78rem;
+            margin-top: 2px;
+        }
+        .memory-timer-bar {
+            height: 4px;
+            background: #eee;
+            border-radius: 2px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .memory-timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: width 0.1s linear;
+            width: 100%;
+        }
+        .memory-countdown {
+            font-size: 0.85rem;
+            color: #999;
+            margin-bottom: 12px;
+        }
+        .memory-skip-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+        .memory-skip-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: #FFFDF7;
+            border-radius: 24px;
+            padding: 0;
+            max-width: 420px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            animation: modalIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 24px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .modal::-webkit-scrollbar { width: 0; display: none; }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.85) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Modal Top Decoration */
+        .modal-deco {
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 3px solid rgba(218, 165, 32, 0.15);
+            pointer-events: none;
+        }
+        .modal-deco::after {
+            content: '✦';
+            position: absolute;
+            top: 18px;
+            left: 22px;
+            font-size: 1.2rem;
+            color: rgba(218, 165, 32, 0.3);
+        }
+        .modal-deco2 {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2px dashed rgba(218, 165, 32, 0.1);
+            pointer-events: none;
+        }
+
+        /* Modal Header */
+        .modal-header {
+            text-align: center;
+            padding: 24px 20px 0;
+            position: relative;
+        }
+        .modal-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin: 0 auto 10px;
+            position: relative;
+        }
+        .modal-icon.win {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            box-shadow: 0 6px 24px rgba(255, 165, 0, 0.35);
+        }
+        .modal-icon.lose {
+            background: linear-gradient(135deg, #E8D5B7, #C4A882);
+            box-shadow: 0 6px 24px rgba(196, 168, 130, 0.3);
+        }
+        .modal-icon::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid rgba(218, 165, 32, 0.2);
+        }
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            margin-bottom: 4px;
+        }
+        .modal-title.win { color: #8B6914; }
+        .modal-title.lose { color: #8B7355; }
+        .modal-subtitle {
+            font-size: 0.8rem;
+            color: #B0A090;
+            letter-spacing: 1px;
+        }
+
+        /* Player Badge */
+        .modal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+            padding: 6px 16px 6px 12px;
+            border-radius: 20px;
+            margin: 16px auto 0;
+            font-size: 0.85rem;
+        }
+        .modal-badge-label {
+            color: #66BB6A;
+            font-weight: 500;
+        }
+        .modal-badge-val {
+            color: #2E7D32;
+            font-weight: bold;
+        }
+
+        /* Quote Card */
+        .modal-quote {
+            margin: 14px 20px;
+            background: linear-gradient(135deg, #FFF8E1, #FFF3CD);
+            border-left: 4px solid #DAA520;
+            border-radius: 0 14px 14px 0;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            color: #6D5A3A;
+            line-height: 1.6;
+            position: relative;
+            letter-spacing: 0.5px;
+        }
+        .modal-quote::before {
+            content: '"';
+            position: absolute;
+            top: 4px;
+            left: 10px;
+            font-size: 2rem;
+            color: rgba(218, 165, 32, 0.25);
+            font-family: Georgia, serif;
+            line-height: 1;
+        }
+        .modal-quote .quote-text {
+            padding-left: 20px;
+        }
+
+        /* Stats Section */
+        .modal-stats {
+            display: flex;
+            justify-content: center;
+            gap: 0;
+            margin: 0 20px 14px;
+            background: #F8F5F0;
+            border-radius: 14px;
+            padding: 14px 8px;
+        }
+        .modal-stat {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+        .modal-stat:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 4px;
+            bottom: 4px;
+            width: 1px;
+            background: #E0D8CC;
+        }
+        .modal-stat .stat-icon {
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+        .modal-stat .stat-val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #6B4EE6;
+            font-family: 'Georgia', 'Times New Roman', serif;
+        }
+        .modal-stat .stat-label {
+            font-size: 0.75rem;
+            color: #A09888;
+            margin-top: 2px;
+        }
+
+        /* Battle Review */
+        .modal-review-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #8B7355;
+            margin: 0 20px 8px;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal-review-title::before {
+            content: '📜';
+        }
+        .modal-log {
+            max-height: 160px;
+            overflow-y: auto;
+            margin: 0 20px 14px;
+            padding: 10px 14px;
+            background: #FDFAF5;
+            border-radius: 12px;
+            border: 1px solid #F0EBE0;
+            -webkit-overflow-scrolling: touch;
+        }
+        .modal-log::-webkit-scrollbar { width: 3px; }
+        .modal-log::-webkit-scrollbar-thumb { background: #D4C8B0; border-radius: 2px; }
+
+        .modal-log .mini-entry {
+            font-size: 0.82rem;
+            padding: 7px 0;
+            border-bottom: 1px dashed #F0EBE0;
+            line-height: 1.5;
+            display: flex;
+            gap: 6px;
+        }
+        .modal-log .mini-entry:last-child { border-bottom: none; }
+        .modal-log .mini-name {
+            font-weight: bold;
+            color: #667eea;
+            white-space: nowrap;
+        }
+        .modal-log .mini-ai {
+            font-weight: bold;
+            color: #E67E73;
+            white-space: nowrap;
+        }
+        .modal-log .mini-poem {
+            color: #555;
+            flex: 1;
+        }
+        .modal-log .mini-poem .kw-highlight {
+            color: #DAA520;
+            font-weight: bold;
+        }
+
+        /* Modal Buttons */
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            padding: 0 20px 20px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .modal-btn-secondary {
+            background: #F5F0E8;
+            color: #8B7355;
+            border: 1px solid #E8DFD0;
+        }
+        .modal-btn-secondary:hover {
+            background: #EDE6D8;
+            transform: translateY(-1px);
+        }
+        .modal-btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.35);
+        }
+        .modal-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.45);
+        }
+
+        /* Sparkle decorations */
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            font-size: 0.7rem;
+            opacity: 0.4;
+            animation: sparkleFloat 3s ease-in-out infinite;
+        }
+        .sparkle-1 { bottom: 80px; left: 16px; animation-delay: 0s; }
+        .sparkle-2 { bottom: 100px; left: 36px; animation-delay: 1s; font-size: 0.5rem; }
+        .sparkle-3 { top: 50%; right: 12px; animation-delay: 0.5s; }
+        @keyframes sparkleFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.3; }
+            50% { transform: translateY(-8px) rotate(15deg); opacity: 0.6; }
+        }
+
+        /* Share card capture area */
+        .share-card {
+            background: #FFFDF7;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+                padding-top: max(10px, env(safe-area-inset-top));
+                padding-bottom: max(10px, env(safe-area-inset-bottom));
+            }
+            .header h1 { font-size: 1.8rem; letter-spacing: 4px; }
+            .header p { font-size: 0.85rem; }
+            .game-card { padding: 18px 14px; border-radius: 16px; }
+            .section-title { font-size: 1rem; margin-bottom: 10px; }
+
+            /* 关键字网格 */
+            .keyword-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 88px; }
+            .keyword-grid.expanded { max-height: 350px; }
+            .keyword-btn { padding: 10px 4px; font-size: 1rem; border-radius: 10px; }
+            .keyword-expand-btn { font-size: 0.8rem; padding: 6px; margin-top: 6px; }
+
+            /* 自定义关键字 */
+            .custom-keyword-input { width: 140px; font-size: 1.1rem; padding: 10px 12px; }
+            .custom-keyword-btn { padding: 10px 14px; font-size: 0.85rem; }
+
+            /* 难度选择 */
+            .difficulty-group { flex-direction: column; gap: 8px; }
+            .diff-btn { max-width: 100%; padding: 12px 10px; }
+            .diff-btn .diff-desc { font-size: 0.7rem; }
+
+            /* 开始按钮 */
+            .start-btn { padding: 14px; font-size: 1.1rem; max-width: 100%; letter-spacing: 3px; }
+
+            /* 昵称输入 */
+            .nickname-card { padding: 24px 18px; }
+            .nickname-title { font-size: 1.05rem; }
+            .nickname-input { font-size: 1rem; padding: 12px 14px; }
+            .nickname-btn { padding: 12px; font-size: 0.95rem; }
+
+            /* 游戏界面 */
+            .game-info-bar { margin-bottom: 12px; }
+            .info-value { font-size: 1.1rem; }
+            .keyword-display { padding: 12px; margin-bottom: 14px; }
+            .keyword-display .kw-char { font-size: 2.5rem; }
+
+            /* 计时器 */
+            .timer-circle-container { width: 76px; height: 76px; }
+            .timer-text .timer-num { font-size: 1.3rem; }
+            .timer-circle-wrap { margin-bottom: 14px; }
+
+            /* 对战记录 */
+            .battle-log { max-height: 220px; padding: 10px; margin-bottom: 12px; }
+            .log-avatar { width: 30px; height: 30px; font-size: 0.9rem; }
+            .log-poem { font-size: 0.9rem; padding: 6px 10px; }
+            .log-entry { margin-bottom: 10px; gap: 8px; }
+
+            /* 输入区域 */
+            .input-area { flex-direction: column; gap: 8px; margin-bottom: 10px; }
+            .input-area input { padding: 12px 14px; font-size: 0.95rem; }
+            .submit-btn { width: 100%; padding: 12px; }
+
+            /* 提示区域 */
+            .hint-content { font-size: 0.85rem; padding: 8px 12px; }
+            .hint-area { margin-bottom: 8px; }
+            .hint-btn { padding: 8px 16px; font-size: 0.85rem; }
+
+            /* 状态消息 */
+            .status-msg { font-size: 0.85rem; }
+
+            /* 成绩弹窗 - 手机端进一步压缩 */
+            .modal-overlay { padding: 10px; }
+            .modal {
+                border-radius: 20px;
+                max-height: 95vh;
+            }
+            .modal-header { padding: 20px 16px 0; }
+            .modal-icon { width: 48px; height: 48px; font-size: 1.4rem; margin-bottom: 8px; }
+            .modal-title { font-size: 1.2rem; letter-spacing: 2px; }
+            .modal-subtitle { font-size: 0.75rem; }
+            .modal-badge { padding: 5px 12px 5px 10px; font-size: 0.8rem; margin-top: 12px; }
+            .modal-quote { margin: 10px 16px; padding: 10px 14px; font-size: 0.85rem; }
+            .modal-quote::before { font-size: 1.5rem; top: 2px; left: 8px; }
+            .modal-quote .quote-text { padding-left: 16px; }
+            .modal-stats { margin: 0 16px 10px; padding: 10px 6px; border-radius: 12px; }
+            .modal-stat .stat-val { font-size: 1.2rem; }
+            .modal-stat .stat-icon { font-size: 0.85rem; }
+            .modal-stat .stat-label { font-size: 0.7rem; }
+            .modal-review-title { margin: 0 16px 6px; font-size: 0.8rem; }
+            .modal-log { margin: 0 16px 10px; padding: 8px 12px; max-height: 130px; font-size: 0.78rem; }
+            .modal-log .mini-entry { padding: 5px 0; }
+            .modal-actions { padding: 0 16px 16px; gap: 8px; }
+            .modal-btn { padding: 11px 8px; font-size: 0.88rem; border-radius: 12px; }
+
+            /* 装饰元素缩小 */
+            .modal-deco { width: 80px; height: 80px; top: -25px; right: -25px; }
+            .modal-deco2 { width: 55px; height: 55px; top: -12px; right: -12px; }
+        }
+
+        /* 超小屏幕适配（iPhone SE等 320px 宽度） */
+        @media (max-width: 360px) {
+            body { padding: 8px; }
+            .header h1 { font-size: 1.5rem; letter-spacing: 3px; }
+            .game-card { padding: 14px 12px; }
+            .keyword-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+            .keyword-btn { padding: 8px 2px; font-size: 0.9rem; }
+            .keyword-display .kw-char { font-size: 2.2rem; }
+            .modal { border-radius: 16px; max-height: 96vh; }
+            .modal-header { padding: 16px 14px 0; }
+            .modal-icon { width: 42px; height: 42px; font-size: 1.2rem; }
+            .modal-title { font-size: 1.1rem; }
+            .modal-quote { margin: 8px 14px; padding: 8px 12px; font-size: 0.8rem; }
+            .modal-stats { margin: 0 14px 8px; padding: 8px 4px; }
+            .modal-stat .stat-val { font-size: 1.1rem; }
+            .modal-log { margin: 0 14px 8px; max-height: 110px; }
+            .modal-actions { padding: 0 14px 14px; }
+            .modal-btn { padding: 10px 6px; font-size: 0.82rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>飞 花 令</h1>
+            <p>以诗会友，以词传情</p>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="game-card screen active" id="startScreen">
+            <div class="section-title">选择关键字</div>
+            <div class="keyword-grid-wrap">
+                <div class="keyword-grid" id="keywordGrid"></div>
+                <div class="keyword-expand-btn" id="keywordExpandBtn" onclick="toggleKeywordExpand()">
+                    <span class="expand-text">展开全部</span>
+                    <span class="expand-icon">▼</span>
+                </div>
+            </div>
+
+            <div class="custom-keyword-section">
+                <div class="custom-keyword-toggle" onclick="toggleCustomKeyword()">
+                    <span class="toggle-icon" id="customToggleIcon">+</span>
+                    <span>自定义关键字</span>
+                </div>
+                <div class="custom-keyword-input-wrap" id="customKeywordWrap" style="display:none;">
+                    <input type="text" class="custom-keyword-input" id="customKeywordInput" placeholder="输入一个汉字（如：梦、剑、梅）" maxlength="1">
+                    <button class="custom-keyword-btn" onclick="applyCustomKeyword()">使用此字</button>
+                    <div class="custom-keyword-hint" id="customKeywordHint"></div>
+                </div>
+            </div>
+
+            <div class="section-title">选择难度</div>
+            <div class="difficulty-group">
+                <div class="diff-btn selected" data-diff="easy" onclick="selectDifficulty('easy', this)">
+                    简单
+                    <div class="diff-desc">60秒/轮 | 无限时 | 3次提示</div>
+                </div>
+                <div class="diff-btn" data-diff="normal" onclick="selectDifficulty('normal', this)">
+                    普通
+                    <div class="diff-desc">40秒/轮 | 10分钟 | 2次提示</div>
+                </div>
+                <div class="diff-btn" data-diff="hard" onclick="selectDifficulty('hard', this)">
+                    困难
+                    <div class="diff-desc">20秒/轮 | 5分钟 | 无提示</div>
+                </div>
+            </div>
+
+            <button class="start-btn" id="startBtn" onclick="startGame()">开始对诗</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-card screen" id="gameScreen">
+
+            <!-- 昵称输入 -->
+            <div class="nickname-overlay" id="nicknameOverlay">
+                <div class="nickname-card">
+                    <div class="nickname-icon">🎭</div>
+                    <div class="nickname-title">取一个响亮的昵称吧！</div>
+                    <div class="nickname-subtitle">此昵称将出现在对战记录和成绩卡片上</div>
+                    <input type="text" class="nickname-input" id="nicknameInput" placeholder="输入昵称（最多6个字）" maxlength="6">
+                    <div class="nickname-hint" id="nicknameHint"></div>
+                    <button class="nickname-btn" onclick="confirmNickname()">确认，开始挑战</button>
+                </div>
+            </div>
+
+            <div class="game-info-bar">
+                <div class="info-item">
+                    <div class="info-label">得分</div>
+                    <div class="info-value" id="scoreDisplay">0 / 10</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">总时间</div>
+                    <div class="info-value" id="totalTimeDisplay">10:00</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">提示</div>
+                    <div class="info-value" id="hintCountDisplay">3</div>
+                </div>
+            </div>
+
+            <div class="keyword-display">
+                <div class="kw-label">当前关键字</div>
+                <div class="kw-char" id="keywordChar">月</div>
+            </div>
+
+            <div class="timer-circle-wrap">
+                <div class="timer-circle-container">
+                    <svg viewBox="0 0 80 80">
+                        <circle class="timer-circle-bg" cx="40" cy="40" r="36"/>
+                        <circle class="timer-circle-fg" id="timerCircle" cx="40" cy="40" r="36"
+                            stroke-dasharray="226.2" stroke-dashoffset="0"/>
+                    </svg>
+                    <div class="timer-text" id="timerText">
+                        <span class="timer-num" id="timerNum">60</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="battle-log" id="battleLog"></div>
+
+            <div class="input-area">
+                <input type="text" id="poemInput" placeholder="请输入包含关键字的诗句..." autocomplete="off">
+                <button class="submit-btn" id="submitBtn" onclick="submitPoem()">提交</button>
+            </div>
+
+            <div class="hint-area">
+                <button class="hint-btn" id="hintBtn" onclick="useHint()">使用提示</button>
+                <div class="hint-content" id="hintContent"></div>
+            </div>
+
+            <div class="status-msg" id="statusMsg"></div>
+
+            <!-- 记忆唤醒卡片 -->
+            <div class="memory-card-overlay" id="memoryCardOverlay">
+                <div class="memory-card">
+                    <div class="memory-card-header">
+                        <div class="memory-icon">💡</div>
+                        <div class="memory-title">挑战开始前，先来唤醒一下你的记忆吧！</div>
+                        <div class="memory-keyword">关键字：<span id="memoryKeyword">月</span></div>
+                    </div>
+                    <div class="memory-poems" id="memoryPoems"></div>
+                    <div class="memory-timer-bar">
+                        <div class="memory-timer-fill" id="memoryTimerFill"></div>
+                    </div>
+                    <div class="memory-countdown" id="memoryCountdown">15 秒后开始挑战</div>
+                    <button class="memory-skip-btn" onclick="skipMemoryCard()">准备好了，开始挑战！</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- End Modal -->
+    <div class="modal-overlay" id="endModal">
+        <div class="modal share-card" id="shareCard">
+            <div class="modal-deco"></div>
+            <div class="modal-deco2"></div>
+            <span class="sparkle sparkle-1">✧</span>
+            <span class="sparkle sparkle-2">✦</span>
+            <span class="sparkle sparkle-3">✧</span>
+
+            <div class="modal-header">
+                <div class="modal-icon" id="modalIcon">🏆</div>
+                <div class="modal-title" id="modalTitle">恭喜获胜</div>
+                <div class="modal-subtitle" id="modalSubtitle">飞花令 · 以「月」为令</div>
+            </div>
+
+            <div style="text-align:center;">
+                <div class="modal-badge">
+                    <span class="modal-badge-label" id="modalBadgeLabel">玩家</span>
+                    <span class="modal-badge-val" id="modalBadge">Lv.1 诗坛新秀</span>
+                </div>
+            </div>
+
+            <div class="modal-quote" id="modalQuote">
+                <div class="quote-text" id="quoteText">腹有诗书气自华</div>
+            </div>
+
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <div class="stat-icon">🌸</div>
+                    <div class="stat-val" id="modalScore">0</div>
+                    <div class="stat-label">得分</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="stat-icon">⚔️</div>
+                    <div class="stat-val" id="modalRounds">0</div>
+                    <div class="stat-label">回合</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="stat-icon">⏱️</div>
+                    <div class="stat-val" id="modalTime">0</div>
+                    <div class="stat-label">用时</div>
+                </div>
+            </div>
+
+            <div class="modal-review-title">对战回顾</div>
+            <div class="modal-log" id="modalLog"></div>
+
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" id="exportBtn" onclick="exportImage()">
+                    📷 导出图片
+                </button>
+                <button class="modal-btn modal-btn-primary" onclick="backToStart()">
+                    再来一局
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ==================== 诗句数据库 ====================
+    const poemDB = [
+        {"poem":"一人独钓一江秋","author":"王士祯"},
+        {"poem":"一壶浊酒喜相逢，古今多少事，都付笑谈中","author":"杨慎"},
+        {"poem":"一夜琼花落，春风亦不知","author":"刘长卿"},
+        {"poem":"一川烟草，满城风絮，梅子黄时雨","author":"贺铸"},
+        {"poem":"一年好景君须记，最是橙黄橘绿时","author":"苏轼"},
+        {"poem":"一弦一柱思华年","author":"李商隐"},
+        {"poem":"一日不见兮，思之如狂","author":"司马相如"},
+        {"poem":"一日看尽长安花","author":"孟郊"},
+        {"poem":"一时明月几时有","author":"苏轼"},
+        {"poem":"一曲新词酒一杯，去年天气旧亭台","author":"晏殊"},
+        {"poem":"一条藤径绿，万点雪峰晴","author":"李白"},
+        {"poem":"一枝红杏出墙来","author":"叶绍翁"},
+        {"poem":"一树寒梅白玉条，迥临村路傍溪桥","author":"张谓"},
+        {"poem":"一水护田将绿绕","author":"王安石"},
+        {"poem":"一水护田将绿绕，两山排闼送青来","author":"王安石"},
+        {"poem":"一溪烟柳万丝垂，无因系得兰舟住","author":"周紫芝"},
+        {"poem":"一片两片三四片，飞入芦花都不见","author":"郑燮"},
+        {"poem":"一片冰心在玉壶","author":"王昌龄"},
+        {"poem":"一片孤城万仞山","author":"王之涣"},
+        {"poem":"一片花飞减却春，风飘万点正愁人","author":"杜甫"},
+        {"poem":"一生几许伤心事，不向空门何处销","author":"王维"},
+        {"poem":"一种相思，两处闲愁，此情无计可消除","author":"李清照"},
+        {"poem":"一蓑烟雨任平生","author":"苏轼"},
+        {"poem":"一道残阳铺水中，半江瑟瑟半江红","author":"白居易"},
+        {"poem":"一道残阳铺水中，半江瑟瑟半江红，可怜九月初三夜","author":"白居易"},
+        {"poem":"一重山，两重山，山远天高烟水寒","author":"李煜"},
+        {"poem":"一骑红尘妃子笑，无人知是荔枝来","author":"杜牧"},
+        {"poem":"七八个星天外，两三点雨山前","author":"辛弃疾"},
+        {"poem":"万里悲秋常作客","author":"杜甫"},
+        {"poem":"万里悲秋常作客，百年多病独登台","author":"杜甫"},
+        {"poem":"万里赴戎机，关山度若飞","author":"北朝民歌"},
+        {"poem":"三十功名尘与土，八千里路云和月","author":"岳飞"},
+        {"poem":"三夜频梦君，情亲见君意","author":"杜甫"},
+        {"poem":"三杯两盏淡酒，怎敌他晚来风急","author":"李清照"},
+        {"poem":"不是花中偏爱菊，此花开尽更无花","author":"元稹"},
+        {"poem":"不畏浮云遮望眼","author":"王安石"},
+        {"poem":"不畏浮云遮望眼，自缘身在最高层","author":"王安石"},
+        {"poem":"不知庭霰今朝落，疑是林花昨夜开","author":"宋之问"},
+        {"poem":"不知细叶谁裁出，二月春风似剪刀","author":"贺知章"},
+        {"poem":"不知风雨几时休，已教泪洒窗纱湿","author":"曹雪芹"},
+        {"poem":"不要人夸颜色好，只留清气满乾坤","author":"王冕"},
+        {"poem":"不见去年人，泪湿春衫袖","author":"欧阳修"},
+        {"poem":"不觉初秋夜渐长，清风习习重凄凉","author":"孟浩然"},
+        {"poem":"不识庐山真面目，只缘身在此山中","author":"苏轼"},
+        {"poem":"且乐生前一杯酒，何须身后千载名","author":"李白"},
+        {"poem":"且如今年冬，未休关西卒","author":"杜甫"},
+        {"poem":"东篱把酒黄昏后，有暗香盈袖","author":"李清照"},
+        {"poem":"东船西舫悄无言，唯见江心秋月白","author":"白居易"},
+        {"poem":"东边日出西边雨，道是无晴却有晴","author":"刘禹锡"},
+        {"poem":"东风不与周郎便，铜雀春深锁二乔","author":"杜牧"},
+        {"poem":"两个黄鹂鸣翠柳，一行白鹭上青天","author":"杜甫"},
+        {"poem":"两岸猿声啼不住，轻舟已过万重山","author":"李白"},
+        {"poem":"两岸青山相对出，孤帆一片日边来","author":"李白"},
+        {"poem":"两情若是久长时，又岂在朝朝暮暮","author":"秦观"},
+        {"poem":"中军置酒饮归客，胡琴琵琶与羌笛","author":"岑参"},
+        {"poem":"中庭地白树栖鸦，冷露无声湿桂花","author":"王建"},
+        {"poem":"中秋月，月到中秋偏皎洁","author":"徐有贞"},
+        {"poem":"中秋谁与共孤光，把盏凄然北望","author":"苏轼"},
+        {"poem":"为君持酒劝斜阳，且向花间留晚照","author":"宋祁"},
+        {"poem":"主人酒尽君未醉","author":"白居易"},
+        {"poem":"举世皆浊我独清，众人皆醉我独醒","author":"屈原"},
+        {"poem":"举头望明月，低头思故乡","author":"李白"},
+        {"poem":"举杯消愁愁更愁","author":"李白"},
+        {"poem":"举杯邀明月","author":"李白"},
+        {"poem":"举杯邀明月，对影成三人","author":"李白"},
+        {"poem":"乡愁是一枚小小的邮票","author":"余光中"},
+        {"poem":"乡村四月闲人少，才了蚕桑又插田","author":"翁卷"},
+        {"poem":"乱山残雪夜，孤独异乡人","author":"崔涂"},
+        {"poem":"乱我心者，今日之日多烦忧","author":"李白"},
+        {"poem":"乱花渐欲迷人眼，浅草才能没马蹄","author":"白居易"},
+        {"poem":"乳燕飞华屋，悄无人，桐阴转午","author":"苏轼"},
+        {"poem":"二十四桥明月夜，玉人何处教吹箫","author":"杜牧"},
+        {"poem":"二月春风似剪刀","author":"贺知章"},
+        {"poem":"云中谁寄锦书来，雁字回时，月满西楼","author":"李清照"},
+        {"poem":"云想衣裳花想容，春风拂槛露华浓","author":"李白"},
+        {"poem":"云横秦岭家何在","author":"韩愈"},
+        {"poem":"云横秦岭家何在，雪拥蓝关马不前","author":"韩愈"},
+        {"poem":"云淡风轻近午天，傍花随柳过前川","author":"程颢"},
+        {"poem":"云深不知处","author":"贾岛"},
+        {"poem":"云青青兮欲雨，水澹澹兮生烟","author":"李白"},
+        {"poem":"五更归梦二百里，一日思亲十二时","author":"黄庭坚"},
+        {"poem":"五月天山雪，无花只有寒","author":"李白"},
+        {"poem":"五花马，千金裘，呼儿将出换美酒","author":"李白"},
+        {"poem":"井上新桃偷面色，檐边嫩柳学身轻","author":"文德皇后"},
+        {"poem":"京口瓜洲一水间，钟山只隔数重山","author":"王安石"},
+        {"poem":"人有悲欢离合，月有阴晴圆缺","author":"苏轼"},
+        {"poem":"人比黄花瘦","author":"李清照"},
+        {"poem":"人生如梦，一尊还酹江月","author":"苏轼"},
+        {"poem":"人生得意须尽欢，莫使金樽空对月","author":"李白"},
+        {"poem":"人生自古谁无死，留取丹心照汗青","author":"文天祥"},
+        {"poem":"人生自是有情痴，此恨不关风与月","author":"欧阳修"},
+        {"poem":"人生若只如初见，何事秋风悲画扇","author":"纳兰性德"},
+        {"poem":"人皆苦炎热，我爱夏日长","author":"李昂"},
+        {"poem":"人闲桂花落，夜静春山空","author":"王维"},
+        {"poem":"人间四月芳菲尽，山寺桃花始盛开","author":"白居易"},
+        {"poem":"人面不知何处去，桃花依旧笑春风","author":"崔护"},
+        {"poem":"人面桃花相映红","author":"崔护"},
+        {"poem":"今人不见古时月，今月曾经照古人","author":"李白"},
+        {"poem":"今夜偏知春气暖，虫声新透绿窗纱","author":"刘方平"},
+        {"poem":"今夜月明人尽望，不知秋思落谁家","author":"王建"},
+        {"poem":"今宵酒醒何处，杨柳岸晓风残月","author":"柳永"},
+        {"poem":"今我来思，雨雪霏霏","author":"诗经"},
+        {"poem":"今朝有酒今朝醉，明日愁来明日愁","author":"罗隐"},
+        {"poem":"仍怜故乡水，万里送行舟","author":"李白"},
+        {"poem":"从今若许闲乘月，拄杖无时夜叩门","author":"陆游"},
+        {"poem":"从别后，忆相逢，几回魂梦与君同","author":"晏几道"},
+        {"poem":"从风还共落，照日不俱销","author":"阴铿"},
+        {"poem":"仲夏苦夜短，开轩纳微凉","author":"杜甫"},
+        {"poem":"众里寻他千百度，蓦然回首，那人却在灯火阑珊处","author":"辛弃疾"},
+        {"poem":"众鸟高飞尽，孤云独去闲","author":"李白"},
+        {"poem":"会当凌绝顶，一览众山小","author":"杜甫"},
+        {"poem":"伤心秦汉经行处，宫阙万间都做了土","author":"张养浩"},
+        {"poem":"但使龙城飞将在，不教胡马度阴山","author":"王昌龄"},
+        {"poem":"但愿人长久，千里共婵娟","author":"苏轼"},
+        {"poem":"但愿长醉不复醒","author":"李白"},
+        {"poem":"低头思故乡","author":"李白"},
+        {"poem":"何处合成愁，离人心上秋","author":"吴文英"},
+        {"poem":"何处飞来双白鹭，如有意，慕娉婷","author":"苏轼"},
+        {"poem":"何当共剪西窗烛，却话巴山夜雨时","author":"李商隐"},
+        {"poem":"何方可化身千亿，一树梅花一放翁","author":"陆游"},
+        {"poem":"何时倚虚幌，双照泪痕干","author":"杜甫"},
+        {"poem":"俄顷风定云墨色，秋天漠漠向昏黑","author":"杜甫"},
+        {"poem":"俏也不争春，只把春来报","author":"毛泽东"},
+        {"poem":"借问酒家何处有，牧童遥指杏花村","author":"杜牧"},
+        {"poem":"停船暂借问，或恐是同乡","author":"崔颢"},
+        {"poem":"停车坐爱枫林晚，霜叶红于二月花","author":"杜牧"},
+        {"poem":"僧舍清凉竹树新，初经一雨洗诸尘","author":"施肩吾"},
+        {"poem":"儿童相见不相识，笑问客从何处来","author":"贺知章"},
+        {"poem":"入我相思门，知我相思苦","author":"李白"},
+        {"poem":"八月秋高风怒号，卷我屋上三重茅","author":"杜甫"},
+        {"poem":"六出飞花入户时，坐看青竹变琼枝","author":"高骈"},
+        {"poem":"兰陵美酒郁金香，玉碗盛来琥珀光","author":"李白"},
+        {"poem":"共看明月应垂泪，一夜乡心五处同","author":"白居易"},
+        {"poem":"关关雎鸠，在河之洲","author":"诗经"},
+        {"poem":"兴尽晚回舟，误入藕花深处","author":"李清照"},
+        {"poem":"冬天麦盖三层被","author":"农谚"},
+        {"poem":"冬来三度雪，农者欢岁稔","author":"元结"},
+        {"poem":"冬青树上挂凌霄，岁晏花凋树不凋","author":"顾况"},
+        {"poem":"冰泉冷涩弦凝绝，凝绝不通声暂歇","author":"白居易"},
+        {"poem":"冰雪林中著此身，不同桃李混芳尘","author":"王冕"},
+        {"poem":"冻笔新诗懒写，寒炉美酒时温","author":"李白"},
+        {"poem":"凄凄岁暮风，翳翳经日雪","author":"陶渊明"},
+        {"poem":"凉月如眉挂柳湾，越中山色镜中看","author":"戴叔伦"},
+        {"poem":"几处早莺争暖树，谁家新燕啄春泥","author":"白居易"},
+        {"poem":"别有幽愁暗恨生，此时无声胜有声","author":"白居易"},
+        {"poem":"别院深深夏席清，石榴开遍透帘明","author":"苏舜钦"},
+        {"poem":"前不见古人，后不见来者","author":"陈子昂"},
+        {"poem":"前村深雪里，昨夜一枝开","author":"齐己"},
+        {"poem":"剪不断，理还乱，是离愁","author":"李煜"},
+        {"poem":"力尽不知热，但惜夏日长","author":"白居易"},
+        {"poem":"劝君更尽一杯酒","author":"王维"},
+        {"poem":"劝君更尽一杯酒，西出阳关无故人","author":"王维"},
+        {"poem":"化作春泥更护花","author":"龚自珍"},
+        {"poem":"北山白云里，隐者自怡悦","author":"孟浩然"},
+        {"poem":"北风卷地白草折，胡天八月即飞雪","author":"岑参"},
+        {"poem":"十年一觉扬州梦，赢得青楼薄幸名","author":"杜牧"},
+        {"poem":"十年生死两茫茫，不思量，自难忘","author":"苏轼"},
+        {"poem":"十月江南天气好，可怜冬景似春华","author":"白居易"},
+        {"poem":"千山鸟飞绝，万径人踪灭","author":"柳宗元"},
+        {"poem":"千树万树梨花开","author":"岑参"},
+        {"poem":"千里澄江似练，翠峰如簇","author":"王安石"},
+        {"poem":"千里莺啼绿映红","author":"杜牧"},
+        {"poem":"千里莺啼绿映红，水村山郭酒旗风","author":"杜牧"},
+        {"poem":"千里黄云白日曛，北风吹雁雪纷纷","author":"高适"},
+        {"poem":"千锤万凿出深山，烈火焚烧若等闲","author":"于谦"},
+        {"poem":"半亩方塘一鉴开，天光云影共徘徊","author":"朱熹"},
+        {"poem":"半天凉月色，一笛酒人心","author":"袁枚"},
+        {"poem":"半江瑟瑟半江红","author":"白居易"},
+        {"poem":"卖花担上，买得一枝春欲放","author":"李清照"},
+        {"poem":"南朝四百八十寺，多少楼台烟雨中","author":"杜牧"},
+        {"poem":"南湖秋水夜无烟，耐可乘流直上天","author":"李白"},
+        {"poem":"却下水晶帘，玲珑望秋月","author":"李白"},
+        {"poem":"却看妻子愁何在，漫卷诗书喜欲狂","author":"杜甫"},
+        {"poem":"卷地风来忽吹散，望湖楼下水如天","author":"苏轼"},
+        {"poem":"去年今日此门中，人面桃花相映红","author":"崔护"},
+        {"poem":"又送王孙去，萋萋满别情","author":"白居易"},
+        {"poem":"取次花丛懒回顾，半缘修道半缘君","author":"元稹"},
+        {"poem":"古来圣贤皆寂寞，惟有饮者留其名","author":"李白"},
+        {"poem":"古道西风瘦马，夕阳西下，断肠人在天涯","author":"马致远"},
+        {"poem":"只在此山中，云深不知处","author":"贾岛"},
+        {"poem":"只愿君心似我心，定不负相思意","author":"李之仪"},
+        {"poem":"只有天在上，更无山与齐","author":"寇准"},
+        {"poem":"可怜九月初三夜，露似真珠月似弓","author":"白居易"},
+        {"poem":"可怜身上衣正单，心忧炭贱愿天寒","author":"白居易"},
+        {"poem":"同是天涯沦落人，相逢何必曾相识","author":"白居易"},
+        {"poem":"君不见黄河之水天上来","author":"李白"},
+        {"poem":"君不见，高堂明镜悲白发，朝如青丝暮成雪","author":"李白"},
+        {"poem":"君自故乡来，应知故乡事","author":"王维"},
+        {"poem":"君问归期未有期，巴山夜雨涨秋池","author":"李商隐"},
+        {"poem":"吹面不寒杨柳风","author":"志南"},
+        {"poem":"周公吐哺，天下归心","author":"曹操"},
+        {"poem":"呼儿将出换美酒","author":"李白"},
+        {"poem":"呼儿将出换美酒，与尔同销万古愁","author":"李白"},
+        {"poem":"咬定青山不放松，立根原在破岩中","author":"郑燮"},
+        {"poem":"唯有牡丹真国色，花开时节动京城","author":"刘禹锡"},
+        {"poem":"商女不知亡国恨，隔江犹唱后庭花","author":"杜牧"},
+        {"poem":"四月晴和雨乍晴，南山当户转分明","author":"司马光"},
+        {"poem":"四月维夏，六月徂暑","author":"诗经"},
+        {"poem":"回看射雕处，千里暮云平","author":"王维"},
+        {"poem":"国破山河在，城春草木深","author":"杜甫"},
+        {"poem":"在天愿作比翼鸟，在地愿为连理枝","author":"白居易"},
+        {"poem":"在山泉水清，出山泉水浊","author":"杜甫"},
+        {"poem":"地崩山摧壮士死，然后天梯石栈相钩连","author":"李白"},
+        {"poem":"地白风色寒，雪花大如手","author":"李白"},
+        {"poem":"塞下秋来风景异，衡阳雁去无留意","author":"范仲淹"},
+        {"poem":"墙头雨细垂纤草，水面风回聚落花","author":"张蠙"},
+        {"poem":"墙角数枝梅，凌寒独自开","author":"王安石"},
+        {"poem":"墙角数枝梅，凌寒独自开，遥知不是雪，为有暗香来","author":"王安石"},
+        {"poem":"壮年听雨客舟中，江阔云低断雁叫西风","author":"蒋捷"},
+        {"poem":"夏半阴气始，淅然雨景秋","author":"韦应物"},
+        {"poem":"夏夜叹","author":"杜甫"},
+        {"poem":"夏日南亭怀辛大","author":"孟浩然"},
+        {"poem":"夏木已成阴","author":"韦应物"},
+        {"poem":"夏条绿已密，朱萼缀明鲜","author":"韦应物"},
+        {"poem":"夏浅胜春最可人","author":"陆游"},
+        {"poem":"夏莺千啭弄蔷薇","author":"杜牧"},
+        {"poem":"夏雨雪，天地合，乃敢与君绝","author":"佚名"},
+        {"poem":"夏首犹清和，芳草亦未歇","author":"谢灵运"},
+        {"poem":"夕阳无限好，只是近黄昏","author":"李商隐"},
+        {"poem":"夕阳西下几时回，无可奈何花落去","author":"晏殊"},
+        {"poem":"夕阳西下，断肠人在天涯","author":"马致远"},
+        {"poem":"多少恨，昨夜梦魂中","author":"李煜"},
+        {"poem":"多少恨，昨夜梦魂中，还似旧时游上苑","author":"李煜"},
+        {"poem":"多少蓬莱旧事，空回首，烟霭纷纷","author":"秦观"},
+        {"poem":"多情只有春庭月，犹为离人照落花","author":"张泌"},
+        {"poem":"多情自古伤离别，更那堪冷落清秋节","author":"柳永"},
+        {"poem":"夜凉吹笛千山月，路暗迷人百种花","author":"欧阳修"},
+        {"poem":"夜发清溪向三峡，思君不见下渝州","author":"李白"},
+        {"poem":"夜合花开香满庭，夜深微雨醉初醒","author":"窦叔向"},
+        {"poem":"夜夜除非，好梦留人睡","author":"范仲淹"},
+        {"poem":"夜悬明镜青天上，独照长门宫里人","author":"李白"},
+        {"poem":"夜月一帘幽梦，春风十里柔情","author":"秦观"},
+        {"poem":"夜来城外一尺雪，晓驾炭车碾冰辙","author":"白居易"},
+        {"poem":"夜来幽梦忽还乡，小轩窗，正梳妆","author":"苏轼"},
+        {"poem":"夜来携手梦同游，晨起盈巾泪莫收","author":"白居易"},
+        {"poem":"夜来清梦好，应是发南枝","author":"李清照"},
+        {"poem":"夜来风雨声，花落知多少","author":"孟浩然"},
+        {"poem":"夜泊牛渚怀古","author":"李白"},
+        {"poem":"夜深千帐灯","author":"纳兰性德"},
+        {"poem":"夜深忽梦少年事，梦啼妆泪红阑干","author":"白居易"},
+        {"poem":"夜深知雪重，时闻折竹声","author":"白居易"},
+        {"poem":"夜阑卧听风吹雨","author":"陆游"},
+        {"poem":"夜阑卧听风吹雨，铁马冰河入梦来","author":"陆游"},
+        {"poem":"夜雨剪春韭，新炊间黄粱","author":"杜甫"},
+        {"poem":"夜雨寄北","author":"李商隐"},
+        {"poem":"夜静春山空","author":"王维"},
+        {"poem":"夜饮东坡醒复醉，归来仿佛三更","author":"苏轼"},
+        {"poem":"大地微微暖气吹","author":"毛泽东"},
+        {"poem":"大江东去，浪淘尽，千古风流人物","author":"苏轼"},
+        {"poem":"大漠孤烟直，长河落日圆","author":"王维"},
+        {"poem":"大漠沙如雪，燕山月似钩","author":"李贺"},
+        {"poem":"大雪压青松，青松挺且直","author":"陈毅"},
+        {"poem":"大雪满弓刀","author":"卢纶"},
+        {"poem":"大风起兮云飞扬","author":"刘邦"},
+        {"poem":"大风起兮云飞扬，威加海内兮归故乡","author":"刘邦"},
+        {"poem":"天子呼来不上船，自称臣是酒中仙","author":"杜甫"},
+        {"poem":"天将暮，雪乱舞，半梅花半飘柳絮","author":"马致远"},
+        {"poem":"天山雪后海风寒，横笛偏吹行路难","author":"李益"},
+        {"poem":"天平山上白云泉，云自无心水自闲","author":"白居易"},
+        {"poem":"天意怜幽草，人间重晚晴","author":"李商隐"},
+        {"poem":"天接云涛连晓雾","author":"李清照"},
+        {"poem":"天接云涛连晓雾，星河欲转千帆舞","author":"李清照"},
+        {"poem":"天明登前途，独与老翁别","author":"杜甫"},
+        {"poem":"天生我材必有用","author":"李白"},
+        {"poem":"天生我材必有用，千金散尽还复来","author":"李白"},
+        {"poem":"天苍苍，野茫茫，风吹草低见牛羊","author":"北朝民歌"},
+        {"poem":"天若有情天亦老","author":"李贺"},
+        {"poem":"天若有情天亦老，人间正道是沧桑","author":"毛泽东"},
+        {"poem":"天街小雨润如酥","author":"韩愈"},
+        {"poem":"天街小雨润如酥，草色遥看近却无","author":"韩愈"},
+        {"poem":"天长地久有时尽，此恨绵绵无绝期","author":"白居易"},
+        {"poem":"天门中断楚江开，碧水东流至此回","author":"李白"},
+        {"poem":"天阶夜色凉如水","author":"杜牧"},
+        {"poem":"天阶夜色凉如水，坐看牵牛织女星","author":"杜牧"},
+        {"poem":"太乙近天都，连山接海隅","author":"王维"},
+        {"poem":"好雨知时节，当春乃发生","author":"杜甫"},
+        {"poem":"好风凭借力，送我上青云","author":"曹雪芹"},
+        {"poem":"姑苏城外寒山寺，夜半钟声到客船","author":"张继"},
+        {"poem":"嫦娥应悔偷灵药","author":"李商隐"},
+        {"poem":"嫦娥应悔偷灵药，碧海青天夜夜心","author":"李商隐"},
+        {"poem":"子在川上曰，逝者如斯夫","author":"孔子"},
+        {"poem":"孤云将野鹤，岂向人间住","author":"刘长卿"},
+        {"poem":"孤云独去闲","author":"李白"},
+        {"poem":"孤山寺北贾亭西，水面初平云脚低","author":"白居易"},
+        {"poem":"孤帆一片日边来","author":"李白"},
+        {"poem":"孤帆远影碧空尽，唯见长江天际流","author":"李白"},
+        {"poem":"孤舟蓑笠翁，独钓寒江雪","author":"柳宗元"},
+        {"poem":"安能摧眉折腰事权贵，使我不得开心颜","author":"李白"},
+        {"poem":"客舍青青柳色新","author":"王维"},
+        {"poem":"客路青山外，行舟绿水前","author":"王湾"},
+        {"poem":"家书抵万金","author":"杜甫"},
+        {"poem":"家国兴亡自有时，吴人何苦怨西施","author":"罗隐"},
+        {"poem":"家在梦中何日到，春来江上几人还","author":"卢纶"},
+        {"poem":"家家乞巧望秋月，穿尽红丝几万条","author":"林杰"},
+        {"poem":"家田输税尽，拾此充饥肠","author":"白居易"},
+        {"poem":"寂寞空庭春欲晚，梨花满地不开门","author":"刘方平"},
+        {"poem":"寒夜客来茶当酒，竹炉汤沸火初红","author":"杜耒"},
+        {"poem":"寒山转苍翠，秋水日潺湲","author":"王维"},
+        {"poem":"寒梅最堪恨，常作去年花","author":"李商隐"},
+        {"poem":"寒蝉凄切，对长亭晚，骤雨初歇","author":"柳永"},
+        {"poem":"寒雨连江夜入吴，平明送客楚山孤","author":"王昌龄"},
+        {"poem":"寒食东风御柳斜","author":"韩翃"},
+        {"poem":"对潇潇暮雨洒江天","author":"柳永"},
+        {"poem":"对酒不觉瞑，落花盈我衣","author":"李白"},
+        {"poem":"对酒当歌，人生几何","author":"曹操"},
+        {"poem":"寻常一样窗前月，才有梅花便不同","author":"杜耒"},
+        {"poem":"小桥流水人家","author":"马致远"},
+        {"poem":"小楼一夜听春雨，深巷明朝卖杏花","author":"陆游"},
+        {"poem":"小红吹彻玉箫寒","author":"姜夔"},
+        {"poem":"小荷才露尖尖角，早有蜻蜓立上头","author":"杨万里"},
+        {"poem":"少小离家老大回，乡音无改鬓毛衰","author":"贺知章"},
+        {"poem":"少年听雨歌楼上，红烛昏罗帐","author":"蒋捷"},
+        {"poem":"山中何所有，岭上多白云","author":"陶弘景"},
+        {"poem":"山亭夏日","author":"高骈"},
+        {"poem":"山光悦鸟性，潭影空人心","author":"常建"},
+        {"poem":"山光物态弄春晖，莫为轻阴便拟归","author":"张旭"},
+        {"poem":"山回路转不见君，雪上空留马行处","author":"岑参"},
+        {"poem":"山外青山楼外楼，西湖歌舞几时休","author":"林升"},
+        {"poem":"山无棱，江水为竭，冬雷震震夏雨雪","author":"佚名"},
+        {"poem":"山明水净夜来霜，数树深红出浅黄","author":"刘禹锡"},
+        {"poem":"山映斜阳天接水，芳草无情更在斜阳外","author":"范仲淹"},
+        {"poem":"山气日夕佳，飞鸟相与还","author":"陶渊明"},
+        {"poem":"山舞银蛇，原驰蜡象","author":"毛泽东"},
+        {"poem":"山色空蒙雨亦奇","author":"苏轼"},
+        {"poem":"山路元无雨，空翠湿人衣","author":"王维"},
+        {"poem":"山重水复疑无路，柳暗花明又一村","author":"陆游"},
+        {"poem":"山际见来烟，竹中窥落日","author":"吴均"},
+        {"poem":"山随平野尽，江入大荒流","author":"李白"},
+        {"poem":"山雨欲来风满楼","author":"许浑"},
+        {"poem":"岁寒然后知松柏之后凋也","author":"孔子"},
+        {"poem":"岁晏花凋落，天寒水结冰","author":"佚名"},
+        {"poem":"岭上晴云披絮帽，树头初日挂铜钲","author":"苏轼"},
+        {"poem":"峨眉山月半轮秋，影入平羌江水流","author":"李白"},
+        {"poem":"已是悬崖百丈冰，犹有花枝俏","author":"毛泽东"},
+        {"poem":"已是黄昏独自愁，更著风和雨","author":"陆游"},
+        {"poem":"帘卷西风，人比黄花瘦","author":"李清照"},
+        {"poem":"帘外雨潺潺，春意阑珊","author":"李煜"},
+        {"poem":"常恐秋节至，焜黄华叶衰","author":"汉乐府"},
+        {"poem":"常记溪亭日暮，沉醉不知归路","author":"李清照"},
+        {"poem":"平林漠漠烟如织，寒山一带伤心碧","author":"李白"},
+        {"poem":"平生不会相思，才会相思，便害相思","author":"徐再思"},
+        {"poem":"年年岁岁花相似，岁岁年年人不同","author":"刘希夷"},
+        {"poem":"年年雪里，常插梅花醉","author":"李清照"},
+        {"poem":"庄生晓梦迷蝴蝶，望帝春心托杜鹃","author":"李商隐"},
+        {"poem":"床前明月光，疑是地上霜","author":"李白"},
+        {"poem":"庐山秀出南斗傍","author":"李白"},
+        {"poem":"庭下如积水空明，水中藻荇交横","author":"苏轼"},
+        {"poem":"开轩面场圃，把酒话桑麻","author":"孟浩然"},
+        {"poem":"当时明月在，曾照彩云归","author":"晏几道"},
+        {"poem":"待到山花烂漫时","author":"毛泽东"},
+        {"poem":"待到山花烂漫时，她在丛中笑","author":"毛泽东"},
+        {"poem":"待到重阳日，还来就菊花","author":"孟浩然"},
+        {"poem":"律回岁晚冰霜少，春到人间草木知","author":"张栻"},
+        {"poem":"微云淡河汉，疏雨滴梧桐","author":"孟浩然"},
+        {"poem":"微雨从东来，好风与之俱","author":"陶渊明"},
+        {"poem":"微雨夜来过，不知春草生","author":"韦应物"},
+        {"poem":"微雨燕双飞，落花人独立","author":"晏几道"},
+        {"poem":"微雨过，小荷翻","author":"苏轼"},
+        {"poem":"微雨过，小荷翻，榴花开欲然","author":"苏轼"},
+        {"poem":"微风忽起吹莲叶，青玉盘中泻水银","author":"施肩吾"},
+        {"poem":"心中为念农桑苦","author":"白居易"},
+        {"poem":"心似双丝网，中有千千结","author":"张先"},
+        {"poem":"心在山东身在吴，飘蓬江海漫嗟吁","author":"佚名"},
+        {"poem":"心忧炭贱愿天寒","author":"白居易"},
+        {"poem":"心较比干多一窍，病如西子胜三分","author":"曹雪芹"},
+        {"poem":"忍泪佯低面，含羞半敛眉","author":"李清照"},
+        {"poem":"念天地之悠悠","author":"陈子昂"},
+        {"poem":"念天地之悠悠，独怆然而涕下","author":"陈子昂"},
+        {"poem":"忽如一夜春风来","author":"岑参"},
+        {"poem":"忽如一夜春风来，千树万树梨花开","author":"岑参"},
+        {"poem":"忽报人间曾伏虎，泪飞顿作倾盆雨","author":"毛泽东"},
+        {"poem":"忽见陌头杨柳色，悔教夫婿觅封侯","author":"王昌龄"},
+        {"poem":"怒发冲冠，凭栏处潇潇雨歇","author":"岳飞"},
+        {"poem":"思君如满月，夜夜减清辉","author":"张九龄"},
+        {"poem":"思悠悠，恨悠悠，恨到归时方始休","author":"白居易"},
+        {"poem":"总为浮云能蔽日，长安不见使人愁","author":"李白"},
+        {"poem":"恨到归时方始休，月明人倚楼","author":"白居易"},
+        {"poem":"悲欢聚散一杯酒，南北东西万里程","author":"王实甫"},
+        {"poem":"情不知所起，一往而深","author":"汤显祖"},
+        {"poem":"情人怨遥夜，竟夕起相思","author":"张九龄"},
+        {"poem":"惜春长怕花开早，何况落红无数","author":"辛弃疾"},
+        {"poem":"愁云惨淡万里凝","author":"岑参"},
+        {"poem":"愁肠已断无由醉，酒未到，先成泪","author":"苏轼"},
+        {"poem":"感时花溅泪","author":"杜甫"},
+        {"poem":"感时花溅泪，恨别鸟惊心","author":"杜甫"},
+        {"poem":"愿得一心人，白头不相离","author":"卓文君"},
+        {"poem":"戍鼓断人行，边秋一雁声","author":"杜甫"},
+        {"poem":"我住长江头，君住长江尾，日日思君不见君","author":"李之仪"},
+        {"poem":"我家江水初发源，宦游直送江入海","author":"苏轼"},
+        {"poem":"我寄愁心与明月，随君直到夜郎西","author":"李白"},
+        {"poem":"我寄相思与明月","author":"李白"},
+        {"poem":"我歌月徘徊，我舞影零乱","author":"李白"},
+        {"poem":"战士军前半死生，美人帐下犹歌舞","author":"高适"},
+        {"poem":"才见岭头云似盖，已惊岩下雪如尘","author":"元稹"},
+        {"poem":"执子之手，与子偕老","author":"佚名"},
+        {"poem":"把酒祝东风，且共从容","author":"欧阳修"},
+        {"poem":"把酒话桑麻","author":"孟浩然"},
+        {"poem":"折梅逢驿使，寄与陇头人","author":"陆凯"},
+        {"poem":"报道先生归也，杏花春雨江南","author":"虞集"},
+        {"poem":"抽刀断水水更流，举杯消愁愁更愁","author":"李白"},
+        {"poem":"持节云中，何日遣冯唐","author":"苏轼"},
+        {"poem":"接天莲叶无穷碧，映日荷花别样红","author":"杨万里"},
+        {"poem":"掬水月在手，弄花香满衣","author":"于良史"},
+        {"poem":"故人入我梦，明我长相忆","author":"杜甫"},
+        {"poem":"故人具鸡黍，邀我至田家","author":"孟浩然"},
+        {"poem":"故人西辞黄鹤楼，烟花三月下扬州","author":"李白"},
+        {"poem":"故园东望路漫漫，双袖龙钟泪不干","author":"岑参"},
+        {"poem":"故国神游，多情应笑我，早生华发","author":"苏轼"},
+        {"poem":"敕勒川，阴山下，天似穹庐，笼盖四野","author":"北朝民歌"},
+        {"poem":"敢将十指夸针巧，不把双眉斗画长","author":"秦韬玉"},
+        {"poem":"散入珠帘湿罗幕，狐裘不暖锦衾薄","author":"岑参"},
+        {"poem":"料峭春风吹酒醒，微冷","author":"苏轼"},
+        {"poem":"料峭春风吹酒醒，微冷，山头斜照却相迎","author":"苏轼"},
+        {"poem":"料得年年肠断处，明月夜，短松冈","author":"苏轼"},
+        {"poem":"新丰美酒斗十千，咸阳游侠多少年","author":"王维"},
+        {"poem":"无可奈何花落去，似曾相识燕归来","author":"晏殊"},
+        {"poem":"无情最是台城柳，依旧烟笼十里堤","author":"韦庄"},
+        {"poem":"无意苦争春，一任群芳妒","author":"陆游"},
+        {"poem":"无意苦争春，一任群芳妒，零落成泥碾作尘，只有香如故","author":"陆游"},
+        {"poem":"无言独上西楼，月如钩","author":"李煜"},
+        {"poem":"无言独上西楼，月如钩，寂寞梧桐深院锁清秋","author":"李煜"},
+        {"poem":"无边落木萧萧下","author":"杜甫"},
+        {"poem":"无边落木萧萧下，不尽长江滚滚来","author":"杜甫"},
+        {"poem":"无限江山，别时容易见时难","author":"李煜"},
+        {"poem":"日入室中暗，荆薪代明烛","author":"陶渊明"},
+        {"poem":"日入群动息，归鸟趋林鸣","author":"陶渊明"},
+        {"poem":"日出东南隅，照我秦氏楼","author":"汉乐府"},
+        {"poem":"日出江花红胜火","author":"白居易"},
+        {"poem":"日出江花红胜火，春来江水绿如蓝","author":"白居易"},
+        {"poem":"日出而作日入而息","author":"先秦"},
+        {"poem":"日出而作，日入而息","author":"先秦"},
+        {"poem":"日出雾露余，青松如膏沐","author":"柳宗元"},
+        {"poem":"日啖荔枝三百颗，不辞长作岭南人","author":"苏轼"},
+        {"poem":"日斜江上孤帆影","author":"刘长卿"},
+        {"poem":"日日思君不见君，共饮长江水","author":"李之仪"},
+        {"poem":"日暮东风怨啼鸟，落花犹似坠楼人","author":"杜牧"},
+        {"poem":"日暮乡关何处是，烟波江上使人愁","author":"崔颢"},
+        {"poem":"日暮掩柴扉","author":"王维"},
+        {"poem":"日暮汉宫传蜡烛，轻烟散入五侯家","author":"韩翃"},
+        {"poem":"日暮秋风起，萧萧枫树林","author":"戴叔伦"},
+        {"poem":"日暮苍山远，天寒白屋贫","author":"刘长卿"},
+        {"poem":"日暮酒醒人已远，满天风雨下西楼","author":"许浑"},
+        {"poem":"日暮长江里，相邀归渡头","author":"储光羲"},
+        {"poem":"日永如年愁难度","author":"李清照"},
+        {"poem":"日照澄洲江雾开","author":"刘禹锡"},
+        {"poem":"日照香炉生紫烟，遥看瀑布挂前川","author":"李白"},
+        {"poem":"日色欲尽花含烟，月明欲素愁不眠","author":"李白"},
+        {"poem":"日长睡起无情思，闲看儿童捉柳花","author":"杨万里"},
+        {"poem":"日长篱落无人过，惟有蜻蜓蛱蝶飞","author":"范成大"},
+        {"poem":"日长风暖柳青青，北雁归飞入窅冥","author":"贾至"},
+        {"poem":"日长飞絮轻","author":"晏殊"},
+        {"poem":"日高人渴漫思茶","author":"苏轼"},
+        {"poem":"日高花影重","author":"杜荀鹤"},
+        {"poem":"旧时王谢堂前燕，飞入寻常百姓家","author":"刘禹锡"},
+        {"poem":"早梅发高树，迥映楚天碧","author":"柳宗元"},
+        {"poem":"明月几时有，把酒问青天","author":"苏轼"},
+        {"poem":"明月出天山，苍茫云海间","author":"李白"},
+        {"poem":"明月别枝惊鹊，清风半夜鸣蝉","author":"辛弃疾"},
+        {"poem":"明月松间照，清泉石上流","author":"王维"},
+        {"poem":"明月楼高休独倚","author":"范仲淹"},
+        {"poem":"明月楼高休独倚，酒入愁肠，化作相思泪","author":"范仲淹"},
+        {"poem":"明月照积雪，朔风劲且哀","author":"谢灵运"},
+        {"poem":"昔我往矣，杨柳依依","author":"诗经"},
+        {"poem":"星垂平野阔，月涌大江流","author":"杜甫"},
+        {"poem":"映日荷花别样红","author":"杨万里"},
+        {"poem":"映阶碧草自春色，隔叶黄鹂空好音","author":"杜甫"},
+        {"poem":"春光懒困倚微风","author":"杜甫"},
+        {"poem":"春去花还在，人来鸟不惊","author":"王维"},
+        {"poem":"春城儿女纵春游，醉倚层台笑上楼","author":"王令"},
+        {"poem":"春城无处不飞花，寒食东风御柳斜","author":"韩翃"},
+        {"poem":"春宵一刻值千金，花有清香月有阴","author":"苏轼"},
+        {"poem":"春宵苦短日高起，从此君王不早朝","author":"白居易"},
+        {"poem":"春山暖日和风，阑干楼阁帘栊","author":"白朴"},
+        {"poem":"春归何处，寂寞无行路","author":"黄庭坚"},
+        {"poem":"春心莫共花争发，一寸相思一寸灰","author":"李商隐"},
+        {"poem":"春愁黯黯独成眠","author":"韦应物"},
+        {"poem":"春日在天涯，天涯日又斜","author":"李商隐"},
+        {"poem":"春日游，杏花吹满头","author":"韦庄"},
+        {"poem":"春日迟迟，卉木萋萋","author":"诗经"},
+        {"poem":"春晚绿野秀，岩高白云屯","author":"谢灵运"},
+        {"poem":"春未老，风细柳斜斜","author":"苏轼"},
+        {"poem":"春来江水绿如蓝","author":"白居易"},
+        {"poem":"春水碧于天，画船听雨眠","author":"韦庄"},
+        {"poem":"春江潮水连海平，海上明月共潮生","author":"张若虚"},
+        {"poem":"春江花月夜","author":"张若虚"},
+        {"poem":"春江花朝秋月夜，往往取酒还独倾","author":"白居易"},
+        {"poem":"春潮带雨晚来急，野渡无人舟自横","author":"韦应物"},
+        {"poem":"春眠不觉晓","author":"孟浩然"},
+        {"poem":"春眠不觉晓，处处闻啼鸟","author":"孟浩然"},
+        {"poem":"春种一粒粟，秋收万颗子","author":"李绅"},
+        {"poem":"春色满园关不住，一枝红杏出墙来","author":"叶绍翁"},
+        {"poem":"春花秋月何时了，往事知多少","author":"李煜"},
+        {"poem":"春草明年绿，王孙归不归","author":"王维"},
+        {"poem":"春蚕到死丝方尽","author":"李商隐"},
+        {"poem":"春蚕到死丝方尽，蜡炬成灰泪始干","author":"李商隐"},
+        {"poem":"春路雨添花，花动一山春色","author":"秦观"},
+        {"poem":"春风一夜吹乡梦，又逐春风到洛城","author":"武元衡"},
+        {"poem":"春风不度玉门关","author":"王之涣"},
+        {"poem":"春风先发苑中梅，樱杏桃梨次第开","author":"白居易"},
+        {"poem":"春风十里扬州路，卷上珠帘总不如","author":"杜牧"},
+        {"poem":"春风又绿江南岸","author":"王安石"},
+        {"poem":"春风又绿江南岸，明月何时照我还","author":"王安石"},
+        {"poem":"春风吹又生","author":"白居易"},
+        {"poem":"春风得意马蹄疾，一日看尽长安花","author":"孟郊"},
+        {"poem":"春风无限潇湘意，欲采蘋花不自由","author":"柳宗元"},
+        {"poem":"春风桃李花开日，秋雨梧桐叶落时","author":"白居易"},
+        {"poem":"春风知别苦，不遣柳条青","author":"李白"},
+        {"poem":"昨夜一霎雨，天意苏群物","author":"孟郊"},
+        {"poem":"昨夜星辰昨夜风，画楼西畔桂堂东","author":"李商隐"},
+        {"poem":"昨夜西风凋碧树，独上高楼，望尽天涯路","author":"晏殊"},
+        {"poem":"昨夜闲潭梦落花，可怜春半不还家","author":"张若虚"},
+        {"poem":"昨夜雨疏风骤，浓睡不消残酒","author":"李清照"},
+        {"poem":"昨夜雪飞如掌","author":"佚名"},
+        {"poem":"昨夜风兼雨，帘帏飒飒秋声","author":"李煜"},
+        {"poem":"昨夜风开露井桃，未央前殿月轮高","author":"王昌龄"},
+        {"poem":"昼出耘田夜绩麻，村庄儿女各当家","author":"范成大"},
+        {"poem":"晓看红湿处，花重锦官城","author":"杜甫"},
+        {"poem":"晓镜但愁云鬓改，夜吟应觉月光寒","author":"李商隐"},
+        {"poem":"晚云收，淡天一片琉璃","author":"晁端礼"},
+        {"poem":"晚来天欲雪","author":"白居易"},
+        {"poem":"晚来天欲雪，能饮一杯无","author":"白居易"},
+        {"poem":"晚风拂柳笛声残，夕阳山外山","author":"李叔同"},
+        {"poem":"晨起开门雪满山，雪晴云淡日光寒","author":"郑燮"},
+        {"poem":"晴川历历汉阳树，芳草萋萋鹦鹉洲","author":"崔颢"},
+        {"poem":"晴空一鹤排云上，便引诗情到碧霄","author":"刘禹锡"},
+        {"poem":"暑退九霄净，秋澄万景清","author":"刘禹锡"},
+        {"poem":"暖云如粉草如茵","author":"杜牧"},
+        {"poem":"暖风熏得游人醉，直把杭州作汴州","author":"林升"},
+        {"poem":"更喜岷山千里雪，三军过后尽开颜","author":"毛泽东"},
+        {"poem":"更无柳絮因风起，惟有葵花向日倾","author":"司马光"},
+        {"poem":"更无花态度，全有雪精神","author":"辛弃疾"},
+        {"poem":"更深月色半人家，北斗阑干南斗斜","author":"刘方平"},
+        {"poem":"更能消几番风雨，匆匆春又归去","author":"辛弃疾"},
+        {"poem":"曾经沧海难为水，除却巫山不是云","author":"元稹"},
+        {"poem":"最是一年春好处，绝胜烟柳满皇都","author":"韩愈"},
+        {"poem":"月上柳梢头，人约黄昏后","author":"欧阳修"},
+        {"poem":"月下飞天镜，云生结海楼","author":"李白"},
+        {"poem":"月出于东山之上，徘徊于斗牛之间","author":"苏轼"},
+        {"poem":"月出惊山鸟，时鸣春涧中","author":"王维"},
+        {"poem":"月出皎兮，佼人僚兮","author":"诗经"},
+        {"poem":"月夜忆舍弟","author":"杜甫"},
+        {"poem":"月既不解饮，影徒随我身","author":"李白"},
+        {"poem":"月明羌笛戍楼间","author":"高适"},
+        {"poem":"月是故乡明","author":"杜甫"},
+        {"poem":"月落乌啼霜满天","author":"张继"},
+        {"poem":"月落乌啼霜满天，江枫渔火对愁眠","author":"张继"},
+        {"poem":"月黑雁飞高，单于夜遁逃","author":"卢纶"},
+        {"poem":"有情芍药含春泪，无力蔷薇卧晓枝","author":"秦观"},
+        {"poem":"有梅无雪不精神，有雪无诗俗了人","author":"卢梅坡"},
+        {"poem":"朔风吹雪透刀瘢","author":"卢纶"},
+        {"poem":"朔风如解意，容易莫摧残","author":"崔道融"},
+        {"poem":"朝辞白帝彩云间","author":"李白"},
+        {"poem":"朝辞白帝彩云间，千里江陵一日还","author":"李白"},
+        {"poem":"木兰不用尚书郎，愿驰千里足，送儿还故乡","author":"佚名"},
+        {"poem":"朱雀桥边野草花，乌衣巷口夕阳斜","author":"刘禹锡"},
+        {"poem":"李白斗酒诗百篇，长安市上酒家眠","author":"杜甫"},
+        {"poem":"来日绮窗前，寒梅著花未","author":"王维"},
+        {"poem":"杨柳岸晓风残月","author":"柳永"},
+        {"poem":"杨柳青青江水平，闻郎江上唱歌声","author":"刘禹锡"},
+        {"poem":"杨花落尽子规啼，闻道龙标过五溪","author":"李白"},
+        {"poem":"松下问童子，言师采药去，只在此山中，云深不知处","author":"贾岛"},
+        {"poem":"松风吹解带，山月照弹琴","author":"王维"},
+        {"poem":"枕上诗书闲处好，门前风景雨来佳","author":"李清照"},
+        {"poem":"林暗草惊风，将军夜引弓","author":"卢纶"},
+        {"poem":"林花谢了春红，太匆匆","author":"李煜"},
+        {"poem":"林表明霁色，城中增暮寒","author":"祖咏"},
+        {"poem":"枫叶荻花秋瑟瑟","author":"白居易"},
+        {"poem":"枯藤老树昏鸦，小桥流水人家","author":"马致远"},
+        {"poem":"柔情似水，佳期如梦","author":"秦观"},
+        {"poem":"柔情似水，佳期如梦，忍顾鹊桥归路","author":"秦观"},
+        {"poem":"柳庭风静人眠昼，昼眠人静风庭柳","author":"苏轼"},
+        {"poem":"柳条折尽花飞尽，借问行人归不归","author":"佚名"},
+        {"poem":"柴门闻犬吠，风雪夜归人","author":"刘长卿"},
+        {"poem":"树木丛生，百草丰茂","author":"曹操"},
+        {"poem":"树树皆秋色，山山唯落晖","author":"王绩"},
+        {"poem":"树阴满地日当午，梦觉流莺时一声","author":"苏舜钦"},
+        {"poem":"桃李春风一杯酒，江湖夜雨十年灯","author":"黄庭坚"},
+        {"poem":"桃花一簇开无主，可爱深红爱浅红","author":"杜甫"},
+        {"poem":"桃花依旧笑春风","author":"崔护"},
+        {"poem":"桃花尽日随流水，洞在清溪何处边","author":"张旭"},
+        {"poem":"桃花流水鳜鱼肥","author":"张志和"},
+        {"poem":"桃花潭水深千尺，不及汪伦送我情","author":"李白"},
+        {"poem":"梅子流酸软齿牙，芭蕉分绿与窗纱","author":"杨万里"},
+        {"poem":"梅子金黄杏子肥，麦花雪白菜花稀","author":"范成大"},
+        {"poem":"梅花欢喜漫天雪","author":"毛泽东"},
+        {"poem":"梅花香自苦寒来","author":"佚名"},
+        {"poem":"梅雪争春未肯降，骚人搁笔费评章","author":"卢梅坡"},
+        {"poem":"梅须逊雪三分白，雪却输梅一段香","author":"卢梅坡"},
+        {"poem":"梦中不识路，何以慰相思","author":"沈约"},
+        {"poem":"梦中未比丹青见，暗里忽惊山鸟啼","author":"姜夔"},
+        {"poem":"梦后楼台高锁，酒醒帘幕低垂","author":"晏几道"},
+        {"poem":"梦回人远许多愁，只在梨花风雨处","author":"辛弃疾"},
+        {"poem":"梦得池塘生春草","author":"李白"},
+        {"poem":"梦断美人沉信息，目穿长路倚楼台","author":"李中"},
+        {"poem":"梦断香消四十年，沈园柳老不吹绵","author":"陆游"},
+        {"poem":"梦游天姥吟留别","author":"李白"},
+        {"poem":"梦里不知身是客，一晌贪欢","author":"李煜"},
+        {"poem":"梦里花落知多少","author":"三毛"},
+        {"poem":"梦魂惯得无拘检，又踏杨花过谢桥","author":"晏几道"},
+        {"poem":"梧桐更兼细雨，到黄昏点点滴滴","author":"李清照"},
+        {"poem":"梨花院落溶溶月，柳絮池塘淡淡风","author":"晏殊"},
+        {"poem":"楚天千里清秋，水随天去秋无际","author":"辛弃疾"},
+        {"poem":"楚水清若空，遥将碧海通","author":"李白"},
+        {"poem":"楼头夜半风吹雨，客舍灯昏梦亦惊","author":"陆游"},
+        {"poem":"横看成岭侧成峰，远近高低各不同","author":"苏轼"},
+        {"poem":"欲将轻骑逐，大雪满弓刀","author":"卢纶"},
+        {"poem":"欲渡黄河冰塞川，将登太行雪满山","author":"李白"},
+        {"poem":"正夏长风急，林静无纤埃","author":"谢朓"},
+        {"poem":"正是江南好风景，落花时节又逢君","author":"杜甫"},
+        {"poem":"此中有真意，欲辨已忘言","author":"陶渊明"},
+        {"poem":"此夜曲中闻折柳，何人不起故园情","author":"李白"},
+        {"poem":"此心安处是吾乡","author":"苏轼"},
+        {"poem":"此情可待成追忆，只是当时已惘然","author":"李商隐"},
+        {"poem":"此情无计可消除，才下眉头，却上心头","author":"李清照"},
+        {"poem":"此曲只应天上有","author":"杜甫"},
+        {"poem":"此曲只应天上有，人间能得几回闻","author":"杜甫"},
+        {"poem":"此物最相思","author":"王维"},
+        {"poem":"残暑蝉催尽，新秋雁带来","author":"白居易"},
+        {"poem":"残雪压枝犹有橘，冻雷惊笋欲抽芽","author":"欧阳修"},
+        {"poem":"毕竟西湖六月中，风光不与四时同","author":"杨万里"},
+        {"poem":"气蒸云梦泽，波撼岳阳城","author":"孟浩然"},
+        {"poem":"水何澹澹，山岛竦峙","author":"曹操"},
+        {"poem":"水光潋滟晴方好","author":"苏轼"},
+        {"poem":"水光潋滟晴方好，山色空蒙雨亦奇","author":"苏轼"},
+        {"poem":"水心云影闲相照，林下泉声静自来","author":"程颢"},
+        {"poem":"水是眼波横，山是眉峰聚","author":"王观"},
+        {"poem":"水晶帘动微风起，满架蔷薇一院香","author":"高骈"},
+        {"poem":"水皆缥碧，千丈见底","author":"吴均"},
+        {"poem":"水积春塘晚，阴交夏木繁","author":"白居易"},
+        {"poem":"水纹珍簟思悠悠，千里佳期一夕休","author":"李益"},
+        {"poem":"水落而石出者，山间之四时也","author":"欧阳修"},
+        {"poem":"水落鱼梁浅，天寒梦泽深","author":"孟浩然"},
+        {"poem":"水阔风高扬管弦","author":"张籍"},
+        {"poem":"汉皇重色思倾国，御宇多年求不得","author":"白居易"},
+        {"poem":"江南佳丽地，金陵帝王州","author":"谢朓"},
+        {"poem":"江南好，风景旧曾谙","author":"白居易"},
+        {"poem":"江南无所有，聊赠一枝春","author":"陆凯"},
+        {"poem":"江天一色无纤尘，皎皎空中孤月轮","author":"张若虚"},
+        {"poem":"江头千树春欲暗，竹外一枝斜更好","author":"苏轼"},
+        {"poem":"江山如此多娇，引无数英雄竞折腰","author":"毛泽东"},
+        {"poem":"江水流春去欲尽，江潭落月复西斜","author":"张若虚"},
+        {"poem":"江流宛转绕芳甸，月照花林皆似霰","author":"张若虚"},
+        {"poem":"江畔何人初见月，江月何年初照人","author":"张若虚"},
+        {"poem":"江碧鸟逾白，山青花欲燃","author":"杜甫"},
+        {"poem":"江阔云低断雁叫西风","author":"蒋捷"},
+        {"poem":"池塘生春草，园柳变鸣禽","author":"谢灵运"},
+        {"poem":"沅溪夏晚足凉风，春酒相携就竹丛","author":"王昌龄"},
+        {"poem":"沙上并禽池上暝，云破月来花弄影","author":"张先"},
+        {"poem":"沾衣欲湿杏花雨，吹面不寒杨柳风","author":"志南"},
+        {"poem":"泉眼无声惜细流","author":"杨万里"},
+        {"poem":"泉眼无声惜细流，树阴照水爱晴柔","author":"杨万里"},
+        {"poem":"泪眼问花花不语，乱红飞过秋千去","author":"欧阳修"},
+        {"poem":"洛阳亲友如相问","author":"王昌龄"},
+        {"poem":"洛阳亲友如相问，一片冰心在玉壶","author":"王昌龄"},
+        {"poem":"洛阳城里见秋风，欲作家书意万重","author":"张籍"},
+        {"poem":"流水如有意，暮禽相与还","author":"王维"},
+        {"poem":"流水落花春去也，天上人间","author":"李煜"},
+        {"poem":"浊酒一杯家万里，燕然未勒归无计","author":"范仲淹"},
+        {"poem":"浩荡离愁白日斜，吟鞭东指即天涯","author":"龚自珍"},
+        {"poem":"浮云游子意，落日故人情","author":"李白"},
+        {"poem":"海上生明月，天涯共此时","author":"张九龄"},
+        {"poem":"海内存知己，天涯若比邻","author":"王勃"},
+        {"poem":"海日生残夜，江春入旧年","author":"王湾"},
+        {"poem":"海阔凭鱼跃，天高任鸟飞","author":"佚名"},
+        {"poem":"淮南秋雨夜，高斋闻雁来","author":"韦应物"},
+        {"poem":"淮水东边旧时月，夜深还过女墙来","author":"刘禹锡"},
+        {"poem":"深夜入城市，归来泪满巾","author":"张俞"},
+        {"poem":"深居俯夹城，春去夏犹清","author":"李商隐"},
+        {"poem":"深林人不知，明月来相照","author":"王维"},
+        {"poem":"清和四月绿阴繁","author":"王安石"},
+        {"poem":"清明时节雨纷纷","author":"杜牧"},
+        {"poem":"清明时节雨纷纷，路上行人欲断魂","author":"杜牧"},
+        {"poem":"清晨入古寺，初日照高林","author":"常建"},
+        {"poem":"清梦初回秋夜阑，床前耿耿一灯残","author":"陆游"},
+        {"poem":"清江一曲抱村流，长夏江村事事幽","author":"杜甫"},
+        {"poem":"清瑟怨遥夜，绕弦风雨哀","author":"韦庄"},
+        {"poem":"清风徐来，水波不兴","author":"苏轼"},
+        {"poem":"清风无力屠得热，落日着翅飞上山","author":"王令"},
+        {"poem":"渐霜风凄紧，关河冷落，残照当楼","author":"柳永"},
+        {"poem":"渔舟逐水爱山春，两岸桃花夹古津","author":"王维"},
+        {"poem":"渚清沙白鸟飞回","author":"杜甫"},
+        {"poem":"渭城朝雨浥轻尘，客舍青青柳色新","author":"王维"},
+        {"poem":"湖光秋月两相和，潭面无风镜未磨","author":"刘禹锡"},
+        {"poem":"溪云初起日沉阁，山雨欲来风满楼","author":"许浑"},
+        {"poem":"滚滚长江东逝水，浪花淘尽英雄","author":"杨慎"},
+        {"poem":"满园春色惹人醉","author":"叶绍翁"},
+        {"poem":"满园春色花开遍","author":"叶绍翁"},
+        {"poem":"满地黄花堆积","author":"李清照"},
+        {"poem":"满地黄花堆积，憔悴损","author":"李清照"},
+        {"poem":"满地黄花堆积，憔悴损，如今有谁堪摘","author":"李清照"},
+        {"poem":"满江红","author":"岳飞"},
+        {"poem":"漠漠水田飞白鹭，阴阴夏木啭黄鹂","author":"王维"},
+        {"poem":"瀚海阑干百丈冰，愁云惨淡万里凝","author":"岑参"},
+        {"poem":"烈士暮年，壮心不已","author":"曹操"},
+        {"poem":"烟笼寒水月笼沙，夜泊秦淮近酒家","author":"杜牧"},
+        {"poem":"烹羊宰牛且为乐，会须一饮三百杯","author":"李白"},
+        {"poem":"烽火连三月","author":"杜甫"},
+        {"poem":"烽火连三月，家书抵万金","author":"杜甫"},
+        {"poem":"燕子不归春事晚，一汀烟雨杏花寒","author":"戴叔伦"},
+        {"poem":"燕子来时新社，梨花落后清明","author":"晏殊"},
+        {"poem":"燕山雪花大如席，片片吹落轩辕台","author":"李白"},
+        {"poem":"爆竹声中一岁除，春风送暖入屠苏","author":"王安石"},
+        {"poem":"爷娘闻女来，出郭相扶将","author":"佚名"},
+        {"poem":"独在异乡为异客，每逢佳节倍思亲","author":"王维"},
+        {"poem":"独怜幽草涧边生，上有黄鹂深树鸣","author":"韦应物"},
+        {"poem":"独立寒秋，湘江北去，橘子洲头","author":"毛泽东"},
+        {"poem":"独自莫凭栏，无限江山","author":"李煜"},
+        {"poem":"猿啼洞庭树，人在木兰舟","author":"马戴"},
+        {"poem":"玉楼金阙慵归去，且插梅花醉洛阳","author":"朱敦儒"},
+        {"poem":"王师北定中原日，家祭无忘告乃翁","author":"陆游"},
+        {"poem":"玲珑骰子安红豆，入骨相思知不知","author":"温庭筠"},
+        {"poem":"生当作人杰，死亦为鬼雄","author":"李清照"},
+        {"poem":"田园寥落干戈后，骨肉流离道路中","author":"白居易"},
+        {"poem":"田家少闲月，五月人倍忙","author":"白居易"},
+        {"poem":"画栋朝飞南浦云，珠帘暮卷西山雨","author":"王勃"},
+        {"poem":"疏影横斜水清浅，暗香浮动月黄昏","author":"林逋"},
+        {"poem":"疑是银河落九天","author":"李白"},
+        {"poem":"白也诗无敌，飘然思不群","author":"杜甫"},
+        {"poem":"白云回望合，青霭入看无","author":"王维"},
+        {"poem":"白云生处有人家","author":"杜牧"},
+        {"poem":"白发三千丈，缘愁似个长","author":"李白"},
+        {"poem":"白头搔更短，浑欲不胜簪","author":"杜甫"},
+        {"poem":"白日依山尽","author":"王之涣"},
+        {"poem":"白日依山尽，黄河入海流","author":"王之涣"},
+        {"poem":"白日放歌须纵酒，青春作伴好还乡","author":"杜甫"},
+        {"poem":"白毛浮绿水，红掌拨清波","author":"骆宾王"},
+        {"poem":"白雨跳珠乱入船","author":"苏轼"},
+        {"poem":"白雪却嫌春色晚，故穿庭树作飞花","author":"韩愈"},
+        {"poem":"白首方悔读书迟","author":"颜真卿"},
+        {"poem":"盈盈一水间，脉脉不得语","author":"佚名"},
+        {"poem":"直挂云帆济沧海","author":"李白"},
+        {"poem":"相思树底说相思，思郎恨郎郎不知","author":"梁启超"},
+        {"poem":"相思相见知何日，此时此夜难为情","author":"李白"},
+        {"poem":"相看两不厌，只有敬亭山","author":"李白"},
+        {"poem":"相见时难别亦难，东风无力百花残","author":"李商隐"},
+        {"poem":"看万山红遍，层林尽染","author":"毛泽东"},
+        {"poem":"砌下梨花一堆雪，明年谁此凭阑干","author":"杜牧"},
+        {"poem":"碧云天，黄叶地，秋色连波，波上寒烟翠","author":"范仲淹"},
+        {"poem":"碧玉妆成一树高，万条垂下绿丝绦","author":"贺知章"},
+        {"poem":"离恨恰如春草，更行更远还生","author":"李煜"},
+        {"poem":"离离原上草，一岁一枯荣","author":"白居易"},
+        {"poem":"秋丛绕舍似陶家，遍绕篱边日渐斜","author":"元稹"},
+        {"poem":"秋到边城角声哀，烽火照高台","author":"陆游"},
+        {"poem":"秋夜访秋士，先闻水上音","author":"袁枚"},
+        {"poem":"秋夜长，殊未央","author":"王勃"},
+        {"poem":"秋山敛余照，飞鸟逐前侣","author":"王维"},
+        {"poem":"秋晚佳晨重物华，高台复帐驻鸣笳","author":"宋祁"},
+        {"poem":"秋景有时飞独鸟，夕阳无事起寒烟","author":"林逋"},
+        {"poem":"秋来相顾尚飘蓬，未就丹砂愧葛洪","author":"杜甫"},
+        {"poem":"秋水才深四五尺，野航恰受两三人","author":"杜甫"},
+        {"poem":"秋水时至，百川灌河","author":"庄子"},
+        {"poem":"秋水清无底，萧然静客心","author":"杜甫"},
+        {"poem":"秋空明月悬，光彩露沾湿","author":"孟浩然"},
+        {"poem":"秋草独寻人去后，寒林空见日斜时","author":"刘长卿"},
+        {"poem":"秋菊有佳色，裛露掇其英","author":"陶渊明"},
+        {"poem":"秋阴不散霜飞晚，留得枯荷听雨声","author":"李商隐"},
+        {"poem":"秋风入庭树，孤客最先闻","author":"刘禹锡"},
+        {"poem":"秋风吹不尽，总是玉关情","author":"李白"},
+        {"poem":"秋风吹雨过南楼，一夜新凉是立秋","author":"夏云英"},
+        {"poem":"秋风清，秋月明，落叶聚还散，寒鸦栖复惊","author":"李白"},
+        {"poem":"秋风生渭水，落叶满长安","author":"贾岛"},
+        {"poem":"秋风秋雨愁煞人","author":"秋瑾"},
+        {"poem":"秋风萧瑟天气凉，草木摇落露为霜","author":"曹丕"},
+        {"poem":"秋风萧瑟，洪波涌起","author":"曹操"},
+        {"poem":"秋风起兮白云飞，草木黄落兮雁南归","author":"刘彻"},
+        {"poem":"种豆南山下，草盛豆苗稀","author":"陶渊明"},
+        {"poem":"秦时明月汉时关，万里长征人未还","author":"王昌龄"},
+        {"poem":"积雪浮云端","author":"祖咏"},
+        {"poem":"移舟泊烟渚，日暮客愁新","author":"孟浩然"},
+        {"poem":"稻花香里说丰年，听取蛙声一片","author":"辛弃疾"},
+        {"poem":"空山不见人，但闻人语响","author":"王维"},
+        {"poem":"空山新雨后，天气晚来秋","author":"王维"},
+        {"poem":"窗含西岭千秋雪","author":"杜甫"},
+        {"poem":"窗含西岭千秋雪，门泊东吴万里船","author":"杜甫"},
+        {"poem":"童孙未解供耕织，也傍桑阴学种瓜","author":"范成大"},
+        {"poem":"端午临中夏，时清日复长","author":"李隆基"},
+        {"poem":"竹外桃花三两枝，春江水暖鸭先知","author":"苏轼"},
+        {"poem":"竹深树密虫鸣处，时有微凉不是风","author":"杨万里"},
+        {"poem":"笑渐不闻声渐悄，多情却被无情恼","author":"苏轼"},
+        {"poem":"等闲识得东风面，万紫千红总是春","author":"朱熹"},
+        {"poem":"簌簌衣巾落枣花，村南村北响缫车","author":"苏轼"},
+        {"poem":"簌簌衣襟落梅花","author":"李清照"},
+        {"poem":"粉骨碎身浑不怕，要留清白在人间","author":"于谦"},
+        {"poem":"素月分辉，明河共影","author":"张孝祥"},
+        {"poem":"红军不怕远征难，万水千山只等闲","author":"毛泽东"},
+        {"poem":"红叶晚萧萧，长亭酒一瓢","author":"许浑"},
+        {"poem":"红掌拨清波","author":"骆宾王"},
+        {"poem":"红杏枝头春意闹","author":"宋祁"},
+        {"poem":"红藕香残玉簟秋","author":"李清照"},
+        {"poem":"红豆生南国，春来发几枝","author":"王维"},
+        {"poem":"红豆生南国，春来发几枝，愿君多采撷，此物最相思","author":"王维"},
+        {"poem":"红酥手，黄縢酒，满城春色宫墙柳","author":"陆游"},
+        {"poem":"纷纷暮雪下辕门，风掣红旗冻不翻","author":"岑参"},
+        {"poem":"纷纷红紫已成尘，布谷声中夏令新","author":"陆游"},
+        {"poem":"细草微风岸，危樯独夜舟","author":"杜甫"},
+        {"poem":"细雨鱼儿出，微风燕子斜","author":"杜甫"},
+        {"poem":"终南阴岭秀，积雪浮云端","author":"祖咏"},
+        {"poem":"结庐在人境，而无车马喧","author":"陶渊明"},
+        {"poem":"绿杨烟外晓寒轻，红杏枝头春意闹","author":"宋祁"},
+        {"poem":"绿杨芳草长亭路，年少抛人容易去","author":"晏殊"},
+        {"poem":"绿树村边合，青山郭外斜","author":"孟浩然"},
+        {"poem":"绿树阴浓夏日长，楼台倒影入池塘","author":"高骈"},
+        {"poem":"绿槐高柳咽新蝉，薰风初入弦","author":"苏轼"},
+        {"poem":"绿竹入幽径，青萝拂行衣","author":"李白"},
+        {"poem":"绿草蔓如丝，杂树红英发","author":"谢朓"},
+        {"poem":"绿蚁新醅酒，红泥小火炉","author":"白居易"},
+        {"poem":"绿遍山原白满川，子规声里雨如烟","author":"翁卷"},
+        {"poem":"绿阴不减来时路，添得黄鹂四五声","author":"曾几"},
+        {"poem":"缺月挂疏桐，漏断人初静","author":"苏轼"},
+        {"poem":"羁鸟恋旧林，池鱼思故渊","author":"陶渊明"},
+        {"poem":"羌笛何须怨杨柳，春风不度玉门关","author":"王之涣"},
+        {"poem":"美人卷珠帘，深坐蹙蛾眉，但见泪痕湿，不知心恨谁","author":"李白"},
+        {"poem":"而今听雨僧庐下，鬓已星星也","author":"蒋捷"},
+        {"poem":"胜日寻芳泗水滨，无边光景一时新","author":"朱熹"},
+        {"poem":"自古多情空余恨，好梦由来最易醒","author":"佚名"},
+        {"poem":"自古逢秋悲寂寥，我言秋日胜春朝","author":"刘禹锡"},
+        {"poem":"至今思项羽，不肯过江东","author":"李清照"},
+        {"poem":"艰难苦恨繁霜鬓，潦倒新停浊酒杯","author":"杜甫"},
+        {"poem":"芭蕉分绿与窗纱","author":"杨万里"},
+        {"poem":"花开不并百花丛，独立疏篱趣未穷","author":"郑思肖"},
+        {"poem":"花开堪折直须折，莫待无花空折枝","author":"杜秋娘"},
+        {"poem":"花红易衰似郎意，水流无限似侬愁","author":"刘禹锡"},
+        {"poem":"花自飘零水自流","author":"李清照"},
+        {"poem":"花自飘零水自流，一种相思两处闲愁","author":"李清照"},
+        {"poem":"花落知多少","author":"孟浩然"},
+        {"poem":"花褪残红青杏小","author":"苏轼"},
+        {"poem":"花褪残红青杏小，燕子飞时，绿水人家绕","author":"苏轼"},
+        {"poem":"花谢花飞花满天，红消香断有谁怜","author":"曹雪芹"},
+        {"poem":"花近高楼伤客心，万方多难此登临","author":"杜甫"},
+        {"poem":"花间一壶酒，独酌无相亲","author":"李白"},
+        {"poem":"芳草鲜美，落英缤纷","author":"陶渊明"},
+        {"poem":"芳菲歇去何须恨，夏木阴阴正可人","author":"秦观"},
+        {"poem":"苔痕上阶绿，草色入帘青","author":"刘禹锡"},
+        {"poem":"若有人知春去处，唤取归来同住","author":"黄庭坚"},
+        {"poem":"苦恨年年压金线，为他人作嫁衣裳","author":"秦韬玉"},
+        {"poem":"茅檐低小，溪上青青草","author":"辛弃疾"},
+        {"poem":"草木有本心，何求美人折","author":"张九龄"},
+        {"poem":"草枯鹰眼疾，雪尽马蹄轻","author":"王维"},
+        {"poem":"草满池塘水满陂，山衔落日浸寒漪","author":"雷震"},
+        {"poem":"草色烟光残照里，无言谁会凭栏意","author":"柳永"},
+        {"poem":"草长莺飞二月天，拂堤杨柳醉春烟","author":"高鼎"},
+        {"poem":"荡胸生曾云，决眦入归鸟","author":"杜甫"},
+        {"poem":"荷风送香气，竹露滴清响","author":"孟浩然"},
+        {"poem":"莫愁前路无知己，天下谁人不识君","author":"高适"},
+        {"poem":"莫笑农家腊酒浑","author":"陆游"},
+        {"poem":"莫笑农家腊酒浑，丰年留客足鸡豚","author":"陆游"},
+        {"poem":"莫等闲，白了少年头，空悲切","author":"岳飞"},
+        {"poem":"莫道不销魂，帘卷西风，人比黄花瘦","author":"李清照"},
+        {"poem":"莺初解语，最是一年春好处","author":"苏轼"},
+        {"poem":"萧瑟秋风今又是，换了人间","author":"毛泽东"},
+        {"poem":"萧萧梧叶送寒声，江上秋风动客情","author":"叶绍翁"},
+        {"poem":"落红不是无情物，化作春泥更护花","author":"龚自珍"},
+        {"poem":"落花人独立，微雨燕双飞","author":"晏几道"},
+        {"poem":"落霞与孤鹜齐飞，秋水共长天一色","author":"王勃"},
+        {"poem":"葡萄美酒夜光杯，欲饮琵琶马上催","author":"王翰"},
+        {"poem":"蓬山此去无多路，青鸟殷勤为探看","author":"李商隐"},
+        {"poem":"蕙风薰木暖，花气袭人香","author":"苏轼"},
+        {"poem":"薄雾浓云愁永昼，瑞脑销金兽","author":"李清照"},
+        {"poem":"蜀江水碧蜀山青","author":"白居易"},
+        {"poem":"蜀道之难，难于上青天","author":"李白"},
+        {"poem":"蝉噪林逾静，鸟鸣山更幽","author":"王籍"},
+        {"poem":"行到水穷处，坐看云起时","author":"王维"},
+        {"poem":"衣带渐宽终不悔，为伊消得人憔悴","author":"柳永"},
+        {"poem":"袅袅兮秋风，洞庭波兮木叶下","author":"屈原"},
+        {"poem":"西北望长安，可怜无数山","author":"辛弃疾"},
+        {"poem":"西塞山前白鹭飞，桃花流水鳜鱼肥","author":"张志和"},
+        {"poem":"解落三秋叶，能开二月花","author":"李峤"},
+        {"poem":"试问卷帘人，却道海棠依旧","author":"李清照"},
+        {"poem":"诗家清景在新春，绿柳才黄半未匀","author":"杨巨源"},
+        {"poem":"诚知此恨人人有，贫贱夫妻百事哀","author":"元稹"},
+        {"poem":"谁家今夜扁舟子，何处相思明月楼","author":"张若虚"},
+        {"poem":"谁念西风独自凉，萧萧黄叶闭疏窗","author":"纳兰性德"},
+        {"poem":"谁言寸草心，报得三春晖","author":"孟郊"},
+        {"poem":"路人借问遥招手，怕得鱼惊不应人","author":"胡令能"},
+        {"poem":"路漫漫其修远兮，吾将上下而求索","author":"屈原"},
+        {"poem":"身无彩凤双飞翼，心有灵犀一点通","author":"李商隐"},
+        {"poem":"转轴拨弦三两声，未成曲调先有情","author":"白居易"},
+        {"poem":"软泥上的青荇，油油的在水底招摇","author":"徐志摩"},
+        {"poem":"辛苦最怜天上月，一昔如环","author":"纳兰性德"},
+        {"poem":"过尽千帆皆不是，斜晖脉脉水悠悠","author":"温庭筠"},
+        {"poem":"近乡情更怯，不敢问来人","author":"李频"},
+        {"poem":"远上寒山石径斜，白云生处有人家","author":"杜牧"},
+        {"poem":"连雨不知春去，一晴方觉夏深","author":"范成大"},
+        {"poem":"迟日江山丽，春风花草香","author":"杜甫"},
+        {"poem":"迟迟钟鼓初长夜，耿耿星河欲曙天","author":"白居易"},
+        {"poem":"道狭草木长，夕露沾我衣","author":"陶渊明"},
+        {"poem":"遥望洞庭山水翠，白银盘里一青螺","author":"刘禹锡"},
+        {"poem":"遥知不是雪，为有暗香来","author":"王安石"},
+        {"poem":"遥知兄弟登高处，遍插茱萸少一人","author":"王维"},
+        {"poem":"那榆荫下的一潭，不是清泉，是天上虹","author":"徐志摩"},
+        {"poem":"邯郸驿里逢冬至，抱膝灯前影伴身","author":"白居易"},
+        {"poem":"酒债寻常行处有，人生七十古来稀","author":"杜甫"},
+        {"poem":"酒入愁肠，化作相思泪","author":"范仲淹"},
+        {"poem":"酒酣胸胆尚开张，鬓微霜，又何妨","author":"苏轼"},
+        {"poem":"醉不成欢惨将别，别时茫茫江浸月","author":"白居易"},
+        {"poem":"醉卧沙场君莫笑，古来征战几人回","author":"王翰"},
+        {"poem":"醉后不知天在水，满船清梦压星河","author":"唐温如"},
+        {"poem":"醉翁之意不在酒，在乎山水之间也","author":"欧阳修"},
+        {"poem":"醉里挑灯看剑，梦回吹角连营","author":"辛弃疾"},
+        {"poem":"采菊东篱下，悠然见南山","author":"陶渊明"},
+        {"poem":"野径云俱黑","author":"杜甫"},
+        {"poem":"野径云俱黑，江船火独明","author":"杜甫"},
+        {"poem":"野旷天低树，江清月近人","author":"孟浩然"},
+        {"poem":"野火烧不尽，春风吹又生","author":"白居易"},
+        {"poem":"金井梧桐秋叶黄，珠帘不卷夜来霜","author":"王昌龄"},
+        {"poem":"金樽清酒斗十千","author":"李白"},
+        {"poem":"金樽清酒斗十千，玉盘珍羞直万钱","author":"李白"},
+        {"poem":"金风玉露一相逢，便胜却人间无数","author":"秦观"},
+        {"poem":"钟鼓馔玉不足贵，但愿长醉不复醒","author":"李白"},
+        {"poem":"银烛秋光冷画屏，轻罗小扇扑流萤","author":"杜牧"},
+        {"poem":"锄禾日当午","author":"李绅"},
+        {"poem":"锄禾日当午，汗滴禾下土","author":"李绅"},
+        {"poem":"长亭外古道边","author":"李叔同"},
+        {"poem":"长亭外，古道边，芳草碧连天","author":"李叔同"},
+        {"poem":"长夏江村事事幽","author":"杜甫"},
+        {"poem":"长安一片月，万户捣衣声","author":"李白"},
+        {"poem":"长恨春归无觅处，不知转入此中来","author":"白居易"},
+        {"poem":"长江一帆远，落日五湖春","author":"刘长卿"},
+        {"poem":"长河落日圆","author":"王维"},
+        {"poem":"长风万里送秋雁","author":"李白"},
+        {"poem":"长风万里送秋雁，对此可以酣高楼","author":"李白"},
+        {"poem":"长风几万里，吹度玉门关","author":"李白"},
+        {"poem":"长风破浪会有时，直挂云帆济沧海","author":"李白"},
+        {"poem":"问世间情是何物，直教生死相许","author":"元好问"},
+        {"poem":"问君何能尔，心远地自偏","author":"陶渊明"},
+        {"poem":"问君能有几多愁，恰似一江春水向东流","author":"李煜"},
+        {"poem":"问渠那得清如许，为有源头活水来","author":"朱熹"},
+        {"poem":"闲云潭影日悠悠，物换星移几度秋","author":"王勃"},
+        {"poem":"闲坐悲君亦自悲，百年多是几多时","author":"元稹"},
+        {"poem":"闲梦江南梅熟日，夜船吹笛雨萧萧","author":"皇甫松"},
+        {"poem":"闲梦远，南国正芳春","author":"李煜"},
+        {"poem":"闻道梅花坼晓风，雪堆遍满四山中","author":"陆游"},
+        {"poem":"阳光布德泽，万物生光辉","author":"汉乐府"},
+        {"poem":"阳春布德泽，万物生光辉","author":"汉乐府"},
+        {"poem":"隆冬到来时，百花即已绝","author":"陈毅"},
+        {"poem":"随风潜入夜，润物细无声","author":"杜甫"},
+        {"poem":"随风直到夜郎西","author":"李白"},
+        {"poem":"雨前初见花间蕊，雨后全无叶底花","author":"王驾"},
+        {"poem":"雨后复斜阳，关山阵阵苍","author":"毛泽东"},
+        {"poem":"雨打梨花深闭门","author":"李重元"},
+        {"poem":"雨横风狂三月暮，门掩黄昏无计留春住","author":"欧阳修"},
+        {"poem":"雨过不知龙去处，一池草色万蛙鸣","author":"刘基"},
+        {"poem":"雨里鸡鸣一两家，竹溪村路板桥斜","author":"王建"},
+        {"poem":"雨霖铃","author":"柳永"},
+        {"poem":"雨霖铃，寒蝉凄切","author":"柳永"},
+        {"poem":"雪似梅花，梅花似雪，似和不似都奇绝","author":"吕本中"},
+        {"poem":"雪压冬云白絮飞，万花纷谢一时稀","author":"毛泽东"},
+        {"poem":"雪暗凋旗画，风多杂鼓声","author":"杨炯"},
+        {"poem":"雪沫乳花浮午盏，蓼茸蒿笋试春盘","author":"苏轼"},
+        {"poem":"雪花飞暖融香颊","author":"苏轼"},
+        {"poem":"霜叶红于二月花","author":"杜牧"},
+        {"poem":"露从今夜白，月是故乡明","author":"杜甫"},
+        {"poem":"青天有月来几时，我今停杯一问之","author":"李白"},
+        {"poem":"青山依旧在，几度夕阳红","author":"杨慎"},
+        {"poem":"青山横北郭，白水绕东城","author":"李白"},
+        {"poem":"青山绿水，白草红叶黄花","author":"白朴"},
+        {"poem":"青山遮不住，毕竟东流去","author":"辛弃疾"},
+        {"poem":"青春作伴好还乡","author":"杜甫"},
+        {"poem":"青海长云暗雪山","author":"王昌龄"},
+        {"poem":"青海长云暗雪山，孤城遥望玉门关","author":"王昌龄"},
+        {"poem":"青箬笠，绿蓑衣，斜风细雨不须归","author":"张志和"},
+        {"poem":"青青园中葵，朝露待日晞","author":"汉乐府"},
+        {"poem":"青青河畔草，绵绵思远道","author":"佚名"},
+        {"poem":"风乍起，吹皱一池春水","author":"冯延巳"},
+        {"poem":"风休住，蓬舟吹取三山去","author":"李清照"},
+        {"poem":"风住尘香花已尽，日晚倦梳头","author":"李清照"},
+        {"poem":"风劲角弓鸣，将军猎渭城","author":"王维"},
+        {"poem":"风吹仙袂飘飖举，犹似霓裳羽衣舞","author":"白居易"},
+        {"poem":"风吹古木晴天雨，月照平沙夏夜霜","author":"白居易"},
+        {"poem":"风吹柳花满店香，吴姬压酒劝客尝","author":"李白"},
+        {"poem":"风吹草低见牛羊","author":"北朝民歌"},
+        {"poem":"风急天高猿啸哀，渚清沙白鸟飞回","author":"杜甫"},
+        {"poem":"风暖鸟声碎，日高花影重","author":"杜荀鹤"},
+        {"poem":"风烟俱净，天山共色","author":"吴均"},
+        {"poem":"风萧萧兮易水寒","author":"荆轲"},
+        {"poem":"风萧萧兮易水寒，壮士一去兮不复还","author":"荆轲"},
+        {"poem":"风里落花谁是主，思悠悠","author":"李璟"},
+        {"poem":"风雨送春归，飞雪迎春到","author":"毛泽东"},
+        {"poem":"飞流直下三千尺，疑是银河落九天","author":"李白"},
+        {"poem":"首夏犹清和，芳草亦未歇","author":"谢灵运"},
+        {"poem":"驿外断桥边，寂寞开无主","author":"陆游"},
+        {"poem":"骤雨初歇，都门帐饮无绪","author":"柳永"},
+        {"poem":"高山安可仰，徒此揖清芬","author":"李白"},
+        {"poem":"鸟向檐上飞，云从窗里出","author":"吴均"},
+        {"poem":"鸟啼花落人何在，竹死桐枯凤不来","author":"崔珏"},
+        {"poem":"鸟宿池边树，僧敲月下门","author":"贾岛"},
+        {"poem":"鸟飞反故乡兮，狐死必首丘","author":"屈原"},
+        {"poem":"鸡声茅店月，人迹板桥霜","author":"温庭筠"},
+        {"poem":"黄四娘家花满蹊，千朵万朵压枝低","author":"杜甫"},
+        {"poem":"黄昏把酒祝东风","author":"欧阳修"},
+        {"poem":"黄昏独立佛堂前，满地槐花满树蝉","author":"白居易"},
+        {"poem":"黄昏雨打梨花落","author":"李重元"},
+        {"poem":"黄梅时节家家雨，青草池塘处处蛙","author":"赵师秀"},
+        {"poem":"黄沙百战穿金甲，不破楼兰终不还","author":"王昌龄"},
+        {"poem":"黄河之水天上来","author":"李白"},
+        {"poem":"黄河之水天上来，奔流到海不复回","author":"李白"},
+        {"poem":"黄河落天走东海，万里写入胸怀间","author":"李白"},
+        {"poem":"黄河远上白云间","author":"王之涣"},
+        {"poem":"黄河远上白云间，一片孤城万仞山","author":"王之涣"},
+        {"poem":"黄鹂别主更分明","author":"杜甫"},
+        {"poem":"黄鹤一去不复返，白云千载空悠悠","author":"崔颢"},
+        {"poem":"黄鹤楼送孟浩然之广陵","author":"李白"},
+        {"poem":"黑云翻墨未遮山，白雨跳珠乱入船","author":"苏轼"}
+    ];
+
+const KEYWORD_LIST = ["云", "人", "冬", "夏", "夜", "天", "家", "山", "心", "思", "情", "愁", "日", "春", "月", "柳", "梅", "梦", "水", "江", "白", "秋", "红", "绿", "花", "草", "酒", "雨", "雪", "风", "鸟", "黄"];
+
+// 搜索函数：从扁平数组中按关键字筛选诗句
+function searchPoemsByKeyword(keyword) {
+    return poemDB.filter(p => p.poem.includes(keyword));
+}
+
+
+
+    // ==================== 游戏状态 ====================
+    let gameState = {
+        keyword: '',
+        difficulty: 'easy',
+        score: 0,
+        targetScore: 10,
+        usedPoems: new Set(),
+        hintsLeft: 3,
+        roundTimer: null,
+        roundTimeLeft: 0,
+        totalTimer: null,
+        totalTimeLeft: 0,
+        isPlayerTurn: true,
+        isGameActive: false,
+        battleHistory: [],
+        startTime: null,
+        playerName: ''
+    };
+
+    const difficultyConfig = {
+        easy: { roundTime: 60, totalTime: 0, hints: 3 },
+        normal: { roundTime: 40, totalTime: 600, hints: 2 },
+        hard: { roundTime: 20, totalTime: 300, hints: 0 }
+    };
+
+    const CIRCUMFERENCE = 2 * Math.PI * 36; // ~226.2
+
+    // 获取玩家显示名称
+    function getPlayerName() {
+        return gameState.playerName || '你';
+    }
+
+    // ==================== 初始化 ====================
+    function init() {
+        renderKeywordGrid();
+        document.getElementById('poemInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') submitPoem();
+        });
+        // 自定义关键字输入框回车事件
+        document.getElementById('customKeywordInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') applyCustomKeyword();
+        });
+        // 昵称输入框回车事件
+        document.getElementById('nicknameInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') confirmNickname();
+        });
+    }
+
+    // ==================== 自定义关键字功能 ====================
+    let customKeywordData = null; // 存储自定义关键字的诗句数据
+
+    function toggleCustomKeyword() {
+        const wrap = document.getElementById('customKeywordWrap');
+        const toggle = document.querySelector('.custom-keyword-toggle');
+        const isVisible = wrap.style.display !== 'none';
+        
+        if (isVisible) {
+            wrap.style.display = 'none';
+            toggle.classList.remove('active');
+            // 如果之前选了自定义关键字，取消选择
+            if (customKeywordData && gameState.keyword === customKeywordData.keyword) {
+                gameState.keyword = null;
+                customKeywordData = null;
+                document.querySelectorAll('.keyword-btn').forEach(b => b.classList.remove('selected'));
+                checkStartReady();
+            }
+        } else {
+            wrap.style.display = 'block';
+            toggle.classList.add('active');
+            document.getElementById('customKeywordInput').focus();
+        }
+    }
+
+    function applyCustomKeyword() {
+        const input = document.getElementById('customKeywordInput');
+        const hint = document.getElementById('customKeywordHint');
+        const keyword = input.value.trim();
+
+        // 验证输入
+        if (!keyword) {
+            hint.textContent = '请输入一个汉字';
+            hint.className = 'custom-keyword-hint error';
+            return;
+        }
+        if (keyword.length !== 1) {
+            hint.textContent = '只能输入一个汉字';
+            hint.className = 'custom-keyword-hint error';
+            return;
+        }
+        if (!/[\u4e00-\u9fa5]/.test(keyword)) {
+            hint.textContent = '请输入有效的汉字';
+            hint.className = 'custom-keyword-hint error';
+            return;
+        }
+
+        // 从扁平数组筛选包含该关键字的诗句（已自动去重）
+        const uniquePoems = searchPoemsByKeyword(keyword);
+
+        // 检查诗句数量
+        if (uniquePoems.length === 0) {
+            hint.textContent = `未找到包含「${keyword}」的诗句，请尝试其他字`;
+            hint.className = 'custom-keyword-hint error';
+            return;
+        }
+        if (uniquePoems.length < 10) {
+            hint.textContent = `「${keyword}」只有 ${uniquePoems.length} 首诗句，数量较少，建议换个字`;
+            hint.className = 'custom-keyword-hint warning';
+        } else {
+            hint.textContent = `✓ 找到 ${uniquePoems.length} 首包含「${keyword}」的诗句`;
+            hint.className = 'custom-keyword-hint success';
+        }
+
+        // 保存自定义关键字数据
+        customKeywordData = {
+            keyword: keyword,
+            poems: uniquePoems
+        };
+
+        // 取消其他关键字的选择
+        document.querySelectorAll('.keyword-btn').forEach(b => b.classList.remove('selected'));
+
+        // 设置游戏状态
+        gameState.keyword = keyword;
+        checkStartReady();
+
+        // 如果是新关键字，添加到 KEYWORD_LIST 中
+        if (!KEYWORD_LIST.includes(keyword)) {
+            KEYWORD_LIST.push(keyword);
+        }
+    }
+
+    function renderKeywordGrid() {
+        const grid = document.getElementById('keywordGrid');
+        const keywords = KEYWORD_LIST;
+        grid.innerHTML = keywords.map(kw =>
+            `<div class="keyword-btn" onclick="selectKeyword('${kw}', this)">${kw}</div>`
+        ).join('');
+
+        // 如果关键字数量<=8，隐藏展开按钮
+        const expandBtn = document.getElementById('keywordExpandBtn');
+        if (keywords.length <= 8) {
+            expandBtn.style.display = 'none';
+        }
+    }
+
+    // ==================== 关键字展开/收起 ====================
+    let isKeywordExpanded = false;
+
+    function toggleKeywordExpand() {
+        const grid = document.getElementById('keywordGrid');
+        const wrap = document.querySelector('.keyword-grid-wrap');
+        const btn = document.getElementById('keywordExpandBtn');
+        const text = btn.querySelector('.expand-text');
+
+        isKeywordExpanded = !isKeywordExpanded;
+
+        if (isKeywordExpanded) {
+            grid.classList.add('expanded');
+            wrap.classList.add('expanded');
+            btn.classList.add('expanded');
+            text.textContent = '收起';
+        } else {
+            grid.classList.remove('expanded');
+            wrap.classList.remove('expanded');
+            btn.classList.remove('expanded');
+            text.textContent = '展开全部';
+        }
+    }
+
+    // ==================== 选择逻辑 ====================
+    function selectKeyword(kw, el) {
+        document.querySelectorAll('.keyword-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+        gameState.keyword = kw;
+        checkStartReady();
+    }
+
+    function selectDifficulty(diff, el) {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+        gameState.difficulty = diff;
+        checkStartReady();
+    }
+
+    function checkStartReady() {
+        document.getElementById('startBtn').disabled = !gameState.keyword;
+    }
+
+    // ==================== 开始游戏 ====================
+    function startGame() {
+        if (!gameState.keyword) return;
+
+        // 切换界面
+        document.getElementById('startScreen').classList.remove('active');
+        document.getElementById('gameScreen').classList.add('active');
+
+        // 初始化游戏状态（但不启动计时器）
+        const config = difficultyConfig[gameState.difficulty];
+        gameState.score = 0;
+        gameState.usedPoems = new Set();
+        gameState.hintsLeft = config.hints;
+        gameState.roundTimeLeft = config.roundTime;
+        gameState.totalTimeLeft = config.totalTime;
+        gameState.isPlayerTurn = true;
+        gameState.isGameActive = false; // 游戏未激活
+        gameState.battleHistory = [];
+        gameState.startTime = null;
+
+        // 更新UI
+        document.getElementById('keywordChar').textContent = gameState.keyword;
+        updateScoreDisplay();
+        updateHintDisplay();
+        updateTotalTimeDisplay();
+        document.getElementById('battleLog').innerHTML = '';
+        document.getElementById('poemInput').value = '';
+        document.getElementById('hintContent').classList.remove('show');
+        showStatus('');
+
+        // 先显示昵称输入界面
+        showNicknameOverlay();
+    }
+
+    // ==================== 昵称输入 ====================
+    function showNicknameOverlay() {
+        const overlay = document.getElementById('nicknameOverlay');
+        const input = document.getElementById('nicknameInput');
+        // 如果已有昵称则预填
+        input.value = gameState.playerName || '';
+        document.getElementById('nicknameHint').textContent = '';
+        overlay.classList.add('show');
+        // 自动聚焦
+        setTimeout(() => input.focus(), 300);
+    }
+
+    function confirmNickname() {
+        const input = document.getElementById('nicknameInput');
+        const hint = document.getElementById('nicknameHint');
+        const nickname = input.value.trim();
+
+        if (!nickname) {
+            hint.textContent = '请输入昵称';
+            return;
+        }
+        if (nickname.length < 1) {
+            hint.textContent = '请输入至少一个字';
+            return;
+        }
+
+        // 保存昵称
+        gameState.playerName = nickname;
+
+        // 隐藏昵称界面
+        document.getElementById('nicknameOverlay').classList.remove('show');
+
+        // 显示记忆唤醒卡片
+        showMemoryCard();
+    }
+
+    // ==================== 记忆唤醒卡片 ====================
+    let memoryTimerInterval = null;
+
+    function showMemoryCard() {
+        const overlay = document.getElementById('memoryCardOverlay');
+        const keyword = gameState.keyword;
+        const poems = searchPoemsByKeyword(keyword) || [];
+
+        // 随机选取8句（或全部如果不足8句）
+        const shuffled = [...poems].sort(() => Math.random() - 0.5);
+        const selected = shuffled.slice(0, 8);
+
+        // 填充诗句
+        const poemsContainer = document.getElementById('memoryPoems');
+        poemsContainer.innerHTML = selected.map((p, i) => {
+            const highlighted = p.poem.replace(new RegExp(keyword, 'g'), `<span class="kw">${keyword}</span>`);
+            return `<div class="memory-poem-item">
+                <span class="poem-num">${i + 1}.</span>
+                <div class="poem-text">
+                    <div>${highlighted}</div>
+                    <div class="poem-author">—— ${p.author}</div>
+                </div>
+            </div>`;
+        }).join('');
+
+        // 更新关键字显示
+        document.getElementById('memoryKeyword').textContent = keyword;
+
+        // 显示卡片
+        overlay.classList.add('show');
+
+        // 15秒倒计时
+        let timeLeft = 15;
+        const countdownEl = document.getElementById('memoryCountdown');
+        const fillEl = document.getElementById('memoryTimerFill');
+
+        countdownEl.textContent = `${timeLeft} 秒后开始挑战`;
+        fillEl.style.width = '100%';
+
+        clearInterval(memoryTimerInterval);
+        memoryTimerInterval = setInterval(() => {
+            timeLeft--;
+            countdownEl.textContent = timeLeft > 0 ? `${timeLeft} 秒后开始挑战` : '挑战开始！';
+            fillEl.style.width = `${(timeLeft / 15) * 100}%`;
+
+            if (timeLeft <= 0) {
+                clearInterval(memoryTimerInterval);
+                hideMemoryCard();
+            }
+        }, 1000);
+    }
+
+    function skipMemoryCard() {
+        clearInterval(memoryTimerInterval);
+        hideMemoryCard();
+    }
+
+    function hideMemoryCard() {
+        const overlay = document.getElementById('memoryCardOverlay');
+        overlay.classList.remove('show');
+
+        // 正式启动游戏
+        gameState.isGameActive = true;
+        gameState.startTime = Date.now();
+
+        // 启动计时器
+        const config = difficultyConfig[gameState.difficulty];
+        startRoundTimer();
+        if (config.totalTime > 0) startTotalTimer();
+
+        // 聚焦输入框
+        document.getElementById('poemInput').focus();
+    }
+
+    // ==================== 计时器 ====================
+    function startRoundTimer() {
+        clearInterval(gameState.roundTimer);
+        gameState.roundTimeLeft = difficultyConfig[gameState.difficulty].roundTime;
+        updateRoundTimerDisplay();
+        gameState.roundTimer = setInterval(() => {
+            gameState.roundTimeLeft--;
+            updateRoundTimerDisplay();
+            if (gameState.roundTimeLeft <= 0) {
+                clearInterval(gameState.roundTimer);
+                if (gameState.isPlayerTurn && gameState.isGameActive) {
+                    showStatus('时间到！未能作答');
+                    endGame(false, '回合超时');
+                }
+            }
+        }, 1000);
+    }
+
+    function resetRoundTimer() {
+        clearInterval(gameState.roundTimer);
+        gameState.roundTimeLeft = difficultyConfig[gameState.difficulty].roundTime;
+        updateRoundTimerDisplay();
+        gameState.roundTimer = setInterval(() => {
+            gameState.roundTimeLeft--;
+            updateRoundTimerDisplay();
+            if (gameState.roundTimeLeft <= 0) {
+                clearInterval(gameState.roundTimer);
+                if (gameState.isPlayerTurn && gameState.isGameActive) {
+                    showStatus('时间到！未能作答');
+                    endGame(false, '回合超时');
+                }
+            }
+        }, 1000);
+    }
+
+    function startTotalTimer() {
+        clearInterval(gameState.totalTimer);
+        gameState.totalTimer = setInterval(() => {
+            gameState.totalTimeLeft--;
+            updateTotalTimeDisplay();
+            if (gameState.totalTimeLeft <= 0) {
+                clearInterval(gameState.totalTimer);
+                if (gameState.isGameActive) {
+                    endGame(false, '总时间耗尽');
+                }
+            }
+        }, 1000);
+    }
+
+    function updateRoundTimerDisplay() {
+        const config = difficultyConfig[gameState.difficulty];
+        const maxTime = config.roundTime;
+        const left = gameState.roundTimeLeft;
+        const fraction = left / maxTime;
+        const offset = CIRCUMFERENCE * (1 - fraction);
+
+        const circle = document.getElementById('timerCircle');
+        const num = document.getElementById('timerNum');
+        const wrap = document.getElementById('timerText');
+        circle.style.strokeDashoffset = offset;
+        num.textContent = left;
+
+        // 颜色状态
+        circle.classList.remove('warning', 'danger');
+        wrap.classList.remove('warning', 'danger');
+        if (left <= 3) {
+            circle.classList.add('danger');
+            wrap.classList.add('danger');
+        } else if (left <= Math.max(5, maxTime * 0.3)) {
+            circle.classList.add('warning');
+            wrap.classList.add('warning');
+        }
+    }
+
+    function updateTotalTimeDisplay() {
+        const el = document.getElementById('totalTimeDisplay');
+        if (difficultyConfig[gameState.difficulty].totalTime === 0) {
+            el.textContent = '无限制';
+            el.classList.remove('danger');
+        } else {
+            const m = Math.floor(gameState.totalTimeLeft / 60);
+            const s = gameState.totalTimeLeft % 60;
+            el.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+            if (gameState.totalTimeLeft <= 60) el.classList.add('danger');
+            else el.classList.remove('danger');
+        }
+    }
+
+    function updateScoreDisplay() {
+        document.getElementById('scoreDisplay').textContent = `${gameState.score} / ${gameState.targetScore}`;
+    }
+
+    function updateHintDisplay() {
+        const el = document.getElementById('hintCountDisplay');
+        el.textContent = gameState.hintsLeft;
+        if (gameState.hintsLeft <= 0) {
+            el.classList.add('danger');
+            document.getElementById('hintBtn').disabled = true;
+        } else {
+            el.classList.remove('danger');
+            document.getElementById('hintBtn').disabled = false;
+        }
+    }
+
+    // ==================== 提交诗句 ====================
+    function submitPoem() {
+        if (!gameState.isGameActive || !gameState.isPlayerTurn) return;
+
+        const input = document.getElementById('poemInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        // 0. 检查字数不少于5个字
+        const chars = text.replace(/[\s，,。！？、；：""''《》【】（）…—·\.\!\?;:""''\(\)\[\]{}<>-]/g, '');
+        if (chars.length < 5) {
+            showStatus('诗句不能少于5个字');
+            return;
+        }
+
+        // 1. 检查是否包含关键字
+        if (!text.includes(gameState.keyword)) {
+            showStatus(`诗句中必须包含关键字「${gameState.keyword}」`);
+            return;
+        }
+
+        // 2. 检查是否已使用过
+        if (gameState.usedPoems.has(text)) {
+            showStatus('这句诗已经使用过了');
+            return;
+        }
+
+        // 3. 模糊匹配验证（检查与数据库中诗句的字符重合度）
+        const db = searchPoemsByKeyword(gameState.keyword) || [];
+        let matched = false;
+        let matchAuthor = '佚名';
+        for (const entry of db) {
+            if (gameState.usedPoems.has(entry.poem)) continue;
+            if (isSimilar(text, entry.poem)) {
+                matched = true;
+                matchAuthor = entry.author;
+                // 使用数据库中的标准诗句
+                gameState.usedPoems.add(entry.poem);
+                addBattleEntry('player', entry.poem, entry.author);
+                break;
+            }
+        }
+
+        if (!matched) {
+            // 如果没有匹配到数据库中的诗句，也接受（宽松模式）
+            gameState.usedPoems.add(text);
+            addBattleEntry('player', text, getPlayerName());
+        }
+
+        // 清空输入
+        input.value = '';
+        input.focus();
+
+        // 得分
+        gameState.score++;
+        updateScoreDisplay();
+
+        // 检查胜利
+        if (gameState.score >= gameState.targetScore) {
+            clearInterval(gameState.roundTimer);
+            clearInterval(gameState.totalTimer);
+            endGame(true, '成功对出' + gameState.targetScore + '句');
+            return;
+        }
+
+        // AI回合
+        gameState.isPlayerTurn = false;
+        document.getElementById('submitBtn').disabled = true;
+        input.disabled = true;
+        clearInterval(gameState.roundTimer);
+
+        // 显示AI思考
+        showAIThinking();
+
+        // AI延迟回复
+        const delay = 1000 + Math.random() * 1000;
+        setTimeout(() => {
+            removeAIThinking();
+            aiReply();
+        }, delay);
+    }
+
+    // ==================== 模糊匹配 ====================
+    function isSimilar(input, dbPoem) {
+        // 精确匹配
+        if (input === dbPoem) return true;
+
+        // 去除标点后比较
+        const cleanInput = input.replace(/[，。！？、；：""''《》（）\s]/g, '');
+        const cleanDb = dbPoem.replace(/[，。！？、；：""''《》（）\s]/g, '');
+        if (cleanInput === cleanDb) return true;
+
+        // 包含关系
+        if (cleanDb.includes(cleanInput) && cleanInput.length >= 4) return true;
+        if (cleanInput.includes(cleanDb) && cleanDb.length >= 4) return true;
+
+        // 字符重合度
+        const inputChars = new Set(cleanInput);
+        const dbChars = new Set(cleanDb);
+        let overlap = 0;
+        for (const c of inputChars) {
+            if (dbChars.has(c)) overlap++;
+        }
+        const similarity = overlap / Math.max(inputChars.size, dbChars.size);
+        return similarity >= 0.7 && cleanInput.length >= 5;
+    }
+
+    // ==================== AI回复 ====================
+    function aiReply() {
+        if (!gameState.isGameActive) return;
+
+        const db = searchPoemsByKeyword(gameState.keyword) || [];
+        const available = db.filter(p => !gameState.usedPoems.has(p.poem));
+
+        if (available.length === 0) {
+            endGame(true, 'AI无诗可对');
+            return;
+        }
+
+        const chosen = available[Math.floor(Math.random() * available.length)];
+        gameState.usedPoems.add(chosen.poem);
+        addBattleEntry('ai', chosen.poem, chosen.author);
+
+        // 切换回玩家回合
+        gameState.isPlayerTurn = true;
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('poemInput').disabled = false;
+        document.getElementById('poemInput').focus();
+        resetRoundTimer();
+    }
+
+    // ==================== 提示功能 ====================
+    function useHint() {
+        if (gameState.hintsLeft <= 0 || !gameState.isGameActive) return;
+
+        const db = searchPoemsByKeyword(gameState.keyword) || [];
+        const available = db.filter(p => !gameState.usedPoems.has(p.poem));
+
+        if (available.length === 0) {
+            showStatus('没有可用的提示了');
+            return;
+        }
+
+        const chosen = available[Math.floor(Math.random() * available.length)];
+        // 隐藏关键字
+        const hint = chosen.poem.replace(new RegExp(gameState.keyword, 'g'), '___');
+
+        const hintEl = document.getElementById('hintContent');
+        hintEl.textContent = `提示：${hint} ——${chosen.author}`;
+        hintEl.classList.add('show');
+
+        gameState.hintsLeft--;
+        updateHintDisplay();
+
+        // 5秒后隐藏提示
+        setTimeout(() => {
+            hintEl.classList.remove('show');
+        }, 5000);
+    }
+
+    // ==================== 对战记录 ====================
+    function addBattleEntry(role, poem, author) {
+        const log = document.getElementById('battleLog');
+        const kw = gameState.keyword;
+        const highlightedPoem = poem.replace(new RegExp(kw, 'g'), `<span class="highlight">${kw}</span>`);
+
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+            <div class="log-avatar ${role === 'player' ? 'player' : 'ai'}">${role === 'player' ? '🧑' : '🤖'}</div>
+            <div class="log-content">
+                <div class="log-name">${role === 'player' ? getPlayerName() : 'AI'}</div>
+                <div class="log-poem">${highlightedPoem}</div>
+                <div class="log-author">—— ${author}</div>
+            </div>
+        `;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+
+        gameState.battleHistory.push({ role, poem, author });
+    }
+
+    function showAIThinking() {
+        const log = document.getElementById('battleLog');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry ai-thinking-entry';
+        entry.id = 'aiThinkingEntry';
+        entry.innerHTML = `
+            <div class="log-avatar ai">🤖</div>
+            <div class="ai-thinking">
+                思考中<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+            </div>
+        `;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function removeAIThinking() {
+        const el = document.getElementById('aiThinkingEntry');
+        if (el) el.remove();
+    }
+
+    // ==================== 状态消息 ====================
+    function showStatus(msg) {
+        const el = document.getElementById('statusMsg');
+        el.textContent = msg;
+        if (msg) {
+            setTimeout(() => {
+                if (el.textContent === msg) el.textContent = '';
+            }, 2000);
+        }
+    }
+
+    // ==================== 游戏结束 ====================
+    // ==================== 等级与评语系统 ====================
+    function getLevelInfo(score, isWin) {
+        if (score >= 10 && isWin) return { level: 'Lv.5', title: '诗词宗师', icon: '👑', quote: '笔落惊风雨，诗成泣鬼神。你是当之无愧的飞花令宗师！' };
+        if (score >= 8) return { level: 'Lv.4', title: '诗坛圣手', icon: '🏆', quote: '读书破万卷，下笔如有神。离宗师只差一步之遥！' };
+        if (score >= 6) return { level: 'Lv.3', title: '才高八斗', icon: '🎯', quote: '腹有诗书气自华，才华横溢令人叹服！' };
+        if (score >= 4) return { level: 'Lv.2', title: '诗词达人', icon: '📖', quote: '熟读唐诗三百首，不会吟诗也会吟。继续加油！' };
+        if (score >= 2) return { level: 'Lv.1', title: '诗坛新秀', icon: '🌱', quote: '千里之行始于足下，诗词之路刚刚开始。' };
+        return { level: 'Lv.0', title: '初学乍练', icon: '📚', quote: '路漫漫其修远兮，吾将上下而求索。多读多记！' };
+    }
+
+    function endGame(isWin, reason) {
+        gameState.isGameActive = false;
+        clearInterval(gameState.roundTimer);
+        clearInterval(gameState.totalTimer);
+
+        const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+        const m = Math.floor(elapsed / 60);
+        const s = elapsed % 60;
+        const score = gameState.score;
+        const keyword = gameState.keyword;
+
+        const modal = document.getElementById('endModal');
+        const icon = document.getElementById('modalIcon');
+        const title = document.getElementById('modalTitle');
+        const subtitle = document.getElementById('modalSubtitle');
+
+        // 等级信息
+        const levelInfo = getLevelInfo(score, isWin);
+        icon.textContent = levelInfo.icon;
+        icon.className = 'modal-icon ' + (isWin ? 'win' : 'lose');
+        title.textContent = isWin ? '恭喜获胜' : '游戏结束';
+        title.className = 'modal-title ' + (isWin ? 'win' : 'lose');
+        subtitle.textContent = `飞花令 · 以「${keyword}」为令`;
+
+        // 玩家徽章
+        document.getElementById('modalBadgeLabel').textContent = getPlayerName();
+        document.getElementById('modalBadge').textContent = `${levelInfo.level} ${levelInfo.title}`;
+
+        // 评语卡片
+        document.getElementById('quoteText').textContent = levelInfo.quote;
+
+        // 统计数据
+        document.getElementById('modalScore').textContent = score;
+        document.getElementById('modalRounds').textContent = gameState.battleHistory.length;
+        document.getElementById('modalTime').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+
+        // 对战回顾（关键字高亮）
+        const modalLog = document.getElementById('modalLog');
+        modalLog.innerHTML = gameState.battleHistory.map(h => {
+            const cls = h.role === 'player' ? 'mini-name' : 'mini-ai';
+            const name = h.role === 'player' ? getPlayerName() : 'AI';
+            // 高亮关键字
+            const highlighted = h.poem.replace(new RegExp(keyword, 'g'), `<span class="kw-highlight">${keyword}</span>`);
+            return `<div class="mini-entry"><span class="${cls}">${name}：</span><span class="mini-poem">${highlighted} ——${h.author}</span></div>`;
+        }).join('');
+
+        modal.classList.add('show');
+    }
+
+    // ==================== 导出图片功能 ====================
+    function exportImage() {
+        const exportBtn = document.getElementById('exportBtn');
+        exportBtn.textContent = '⏳ 生成中...';
+        exportBtn.disabled = true;
+
+        // 动态加载 html2canvas
+        if (typeof html2canvas === 'undefined') {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            script.onload = () => doExport(exportBtn);
+            script.onerror = () => {
+                exportBtn.textContent = '📷 导出图片';
+                exportBtn.disabled = false;
+                showToast('图片生成库加载失败，请检查网络');
+            };
+            document.head.appendChild(script);
+        } else {
+            doExport(exportBtn);
+        }
+    }
+
+    function doExport(exportBtn) {
+        const card = document.getElementById('shareCard');
+        // 临时隐藏导出按钮
+        const actions = card.querySelector('.modal-actions');
+        actions.style.visibility = 'hidden';
+
+        html2canvas(card, {
+            backgroundColor: '#FFFDF7',
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            borderRadius: 24
+        }).then(canvas => {
+            actions.style.visibility = 'visible';
+            exportBtn.textContent = '📷 导出图片';
+            exportBtn.disabled = false;
+
+            // 下载图片
+            const link = document.createElement('a');
+            link.download = `飞花令_${gameState.keyword}_${gameState.score}分.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }).catch(err => {
+            actions.style.visibility = 'visible';
+            exportBtn.textContent = '📷 导出图片';
+            exportBtn.disabled = false;
+            showToast('导出失败，请重试');
+        });
+    }
+
+    function showToast(msg) {
+        let toast = document.getElementById('toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'toast';
+            toast.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.75);color:white;padding:12px 24px;border-radius:10px;font-size:0.9rem;z-index:9999;pointer-events:none;opacity:0;transition:opacity 0.3s;';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+    }
+
+    function backToStart() {
+        document.getElementById('endModal').classList.remove('show');
+        document.getElementById('gameScreen').classList.remove('active');
+        document.getElementById('startScreen').classList.add('active');
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('poemInput').disabled = false;
+    }
+
+    // ==================== 启动 ====================
+    init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>切水果大作战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:#002D28;font-family:'Microsoft YaHei','PingFang SC',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}
+canvas{display:block;position:fixed;top:0;left:0;touch-action:none;will-change:transform;transform:translateZ(0)}
+
+/* ===== Overlays ===== */
+.overlay{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10;background:rgba(0,45,40,0.88);backdrop-filter:blur(8px);padding:calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 16px)}
+.overlay.active{pointer-events:auto}
+.overlay.hidden{display:none}
+
+/* ===== Panel ===== */
+.panel{background:linear-gradient(180deg,#003832 0%,#002D28 100%);border:2px solid #CEA472;border-radius:20px;box-shadow:0 0 0 1px rgba(206,164,114,0.2),0 8px 32px rgba(0,0,0,0.4);padding:32px 28px;text-align:center;max-width:400px;width:90%;animation:panelIn .4s ease-out;color:#fff}
+@keyframes panelIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.panel h1{font-size:30px;font-weight:900;color:#CEA472;margin-bottom:6px;letter-spacing:3px;text-shadow:0 2px 8px rgba(206,164,114,0.3)}
+.panel .sub{font-size:14px;color:rgba(255,255,255,0.55);margin-bottom:20px;letter-spacing:1px}
+
+/* ===== Deco ===== */
+.peach-deco{font-size:56px;margin-bottom:8px;animation:float 2s ease-in-out infinite;display:inline-block}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(5deg)}}
+
+/* ===== Buttons ===== */
+.btn{display:inline-block;padding:14px 36px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;letter-spacing:2px;background:linear-gradient(135deg,#CEA472 0%,#B8945F 100%);color:#002D28;border-radius:12px;box-shadow:0 4px 12px rgba(206,164,114,0.3)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(206,164,114,0.45)}
+.btn:active{transform:translateY(0)}
+.btn.secondary{background:transparent;border:2px solid #00726D;color:#00726D;box-shadow:none}
+.btn.secondary:hover{background:rgba(0,114,109,0.1);border-color:#00A89E;color:#00A89E}
+
+/* ===== How to play ===== */
+.howto{background:rgba(0,114,109,0.15);border:1px solid rgba(0,114,109,0.3);border-radius:12px;padding:14px;margin:16px 0;text-align:left;font-size:13px;color:rgba(255,255,255,0.8);line-height:1.8}
+.howto b{color:#CEA472}
+
+/* ===== Nickname ===== */
+.nickname-wrap{position:relative;margin:16px 0}
+.nickname-wrap input{width:100%;padding:14px 18px;border:2px solid rgba(206,164,114,0.4);background:rgba(0,0,0,0.2);color:#fff;font-size:16px;text-align:center;outline:none;font-family:inherit;letter-spacing:1px;border-radius:12px;transition:all .2s}
+.nickname-wrap input::placeholder{color:rgba(255,255,255,0.3)}
+.nickname-wrap input:focus{border-color:#CEA472;box-shadow:0 0 0 3px rgba(206,164,114,0.15)}
+.nickname-hint{text-align:center;font-size:12px;color:rgba(255,255,255,0.35);margin-top:6px}
+
+/* ===== HUD ===== */
+.hud{position:fixed;top:0;left:0;width:100%;pointer-events:none;z-index:5;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start;padding-top:calc(env(safe-area-inset-top, 0px) + 10px);padding-left:calc(env(safe-area-inset-left, 0px) + 12px);padding-right:calc(env(safe-area-inset-right, 0px) + 12px)}
+.hud.hidden{display:none}
+.hud-left,.hud-right{display:flex;flex-direction:column;gap:6px}
+.hud-right{align-items:flex-end}
+.hud-item{background:rgba(0,45,40,0.7);backdrop-filter:blur(4px);border:1px solid rgba(206,164,114,0.3);border-radius:12px;padding:6px 14px;color:#fff;font-size:16px;font-weight:700;white-space:nowrap}
+.hud-item.score{color:#CEA472;font-size:22px}
+.hud-item.timer{font-size:18px;color:#7FE5C0;transition:color .3s}
+.hud-item.timer.urgent{color:#FF6B6B;animation:timerPulse .5s ease-in-out infinite alternate}
+@keyframes timerPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.lives{display:flex;gap:4px;align-items:center}
+.life-icon{font-size:20px;transition:all .3s}
+.life-icon.lost{opacity:0.15;filter:grayscale(1)}
+
+/* ===== Combo ===== */
+.combo-display{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:6;font-size:42px;font-weight:900;color:#FFD700;text-shadow:0 0 20px rgba(255,215,0,0.5),2px 2px 0 #B8860B;opacity:0;white-space:nowrap}
+.combo-display.show{animation:comboPop .6s ease-out}
+@keyframes comboPop{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+
+/* ===== Game Over Stats ===== */
+.go-stats{display:flex;justify-content:center;gap:24px;margin:16px 0;padding:14px 0;border-top:1px solid rgba(206,164,114,0.2);border-bottom:1px solid rgba(206,164,114,0.2)}
+.stat-item{text-align:center}
+.stat-value{font-size:36px;font-weight:900;color:#CEA472;font-family:'Courier New',monospace}
+.stat-label{font-size:12px;color:rgba(255,255,255,0.5);margin-top:2px}
+.stat-divider{width:1px;background:rgba(206,164,114,0.2)}
+
+.new-record{display:inline-block;background:linear-gradient(135deg,#FFD700,#FFA500);color:#002D28;padding:6px 16px;border-radius:20px;font-weight:900;font-size:13px;margin-bottom:10px;animation:shake .5s ease-in-out infinite alternate}
+@keyframes shake{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.05)}}
+
+/* ===== Leaderboard ===== */
+.leaderboard-list{text-align:left;max-height:55vh;overflow-y:auto;margin:10px 0;padding:0 4px;-webkit-overflow-scrolling:touch}
+.leaderboard-list::-webkit-scrollbar{width:4px}
+.leaderboard-list::-webkit-scrollbar-thumb{background:rgba(206,164,114,0.3);border-radius:2px}
+.lb-item{display:flex;align-items:center;padding:8px 10px;background:rgba(0,114,109,0.1);border-radius:8px;margin-bottom:5px;gap:10px}
+.lb-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0}
+.lb-rank.gold{background:linear-gradient(135deg,#FFD700,#FFA500)}
+.lb-rank.silver{background:linear-gradient(135deg,#C0C0C0,#999)}
+.lb-rank.bronze{background:linear-gradient(135deg,#CD7F32,#8B4513)}
+.lb-rank.normal{background:#00726D}
+.lb-name{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-score{font-weight:900;color:#CEA472;font-size:16px}
+
+.go-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+
+@media screen and (max-width:480px){
+  .panel{padding:20px 16px;max-width:94vw}
+  .panel h1{font-size:22px;letter-spacing:2px}
+  .btn{padding:11px 24px;font-size:14px;letter-spacing:1px}
+  .hud-item{font-size:13px;padding:5px 9px}
+  .hud-item.score{font-size:17px}
+  .hud-item.timer{font-size:15px}
+  .stat-value{font-size:26px}
+  .combo-display{font-size:30px}
+  .leaderboard-list{max-height:50vh}
+  .nickname-wrap input{padding:12px 14px;font-size:15px}
+}
+@media screen and (max-width:360px){
+  .panel{padding:16px 12px}
+  .panel h1{font-size:20px}
+  .btn{padding:10px 20px;font-size:13px}
+  .howto{font-size:12px;padding:10px}
+}
+
+/* ===== Ad Player ===== */
+.ad-player{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000}
+.ad-player.show{display:flex}
+.ad-player-container{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.ad-content{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.ad-content img{max-width:100%;max-height:100%;object-fit:contain}
+.ad-content video{width:100%;height:100%;object-fit:contain}
+.ad-label{position:absolute;top:calc(env(safe-area-inset-top, 0px) + 12px);left:calc(env(safe-area-inset-left, 0px) + 12px);font-size:12px;color:rgba(255,255,255,0.5);background:rgba(0,0,0,0.5);padding:4px 10px;border-radius:6px;z-index:2}
+.ad-countdown{position:absolute;bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);left:50%;transform:translateX(-50%);font-size:14px;color:rgba(255,255,255,0.6);z-index:2}
+.ad-skip,.ad-close{position:absolute;bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);right:calc(env(safe-area-inset-right, 0px) + 16px);z-index:2}
+.ad-skip-btn,.ad-close-btn{padding:10px 20px;border:none;border-radius:24px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);backdrop-filter:blur(4px);transition:all .2s}
+.ad-skip-btn:hover,.ad-close-btn:hover{background:rgba(255,255,255,0.25)}
+.ad-skip-btn{background:rgba(206,164,114,0.9);color:#002D28;border:none}
+.ad-skip-btn:hover{background:#CEA472}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- ===== HUD ===== -->
+<div class="hud hidden" id="hud">
+  <div class="hud-left">
+    <div class="hud-item score" id="scoreDisplay">🍑 0</div>
+    <div class="hud-item timer" id="timerDisplay">⏱ 60</div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-item lives" id="livesDisplay">
+      <span class="life-icon">🍑</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Combo ===== -->
+<div class="combo-display" id="comboDisplay"></div>
+
+<!-- ===== Menu ===== -->
+<div class="overlay active" id="menuOverlay">
+  <div class="panel">
+    <div class="peach-deco">🍉</div>
+    <h1>切水果大作战</h1>
+    <div class="sub">滑动切水果 · 赢大奖</div>
+
+    <div class="nickname-wrap">
+      <input type="text" id="nicknameInput" placeholder="输入昵称..." maxlength="8" autocomplete="off">
+      <div class="nickname-hint">最多 8 字，首次填写后不可更改</div>
+    </div>
+
+    <div class="howto">
+      <b>📖 玩法说明</b><br>
+      • 60秒内滑动切水果，限时挑战！<br>
+      • 普通水果 🍎 +10分，金水果 ⭐ +30分<br>
+      • 切炸弹 💣 直接结束！<br>
+      • 连续切水果触发连击倍数加分<br>
+      • 切得越多，福气越多！
+    </div>
+
+    <button class="btn" id="startBtn">开始切水果</button>
+    <button class="btn" id="menuDrawBtn" style="background:linear-gradient(180deg,#FFD700,#D4A017);color:#5A3E18;margin-left:8px">🎰 去抽奖</button>
+    <button class="btn secondary" id="showRankBtn" style="margin-top:8px;margin-left:0">排行榜</button>
+  </div>
+</div>
+
+<!-- ===== Leaderboard ===== -->
+<div class="overlay hidden" id="rankOverlay">
+  <div class="panel">
+    <h1 style="font-size:24px">🏆 切水果榜</h1>
+    <div class="sub">切水果达人排行</div>
+    <div class="leaderboard-list" id="leaderboardList"></div>
+    <button class="btn secondary" id="backBtn">返回</button>
+  </div>
+</div>
+
+<!-- ===== Game Over ===== -->
+<div class="overlay hidden" id="gameoverOverlay">
+  <div class="panel">
+    <div id="newRecordBadge" style="display:none"><div class="new-record">🎉 新纪录！</div></div>
+    <h1 style="font-size:24px">时间到啦</h1>
+    <div class="sub" id="goPlayerName" style="font-size:18px;color:#CEA472;font-weight:700;margin-bottom:4px"></div>
+    <div class="sub" id="goSubtitle">再接再厉！</div>
+
+    <div class="go-stats">
+      <div class="stat-item">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">本次得分</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <div class="stat-value" id="finalBest" style="color:#00726D">0</div>
+        <div class="stat-label">最高纪录</div>
+      </div>
+    </div>
+
+    <div class="go-buttons">
+      <button class="btn" id="retryBtn">再来一次</button>
+      <button class="btn secondary" id="rankBtn">排行榜</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 门店口令解锁弹窗（新人玩一局后） ===== -->
+<div class="overlay hidden" id="storeOverlay">
+  <div class="panel" style="max-width:320px;text-align:center">
+    <div style="font-size:40px;margin-bottom:8px">🔒</div>
+    <h1 style="font-size:22px" id="storeTitle">进群解锁抽奖</h1>
+    <div class="sub" id="storeSub">扫码进群，输入群里口令解锁抽奖</div>
+    <div style="margin:16px auto;width:200px;height:200px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+      <img id="storeQr" src="" alt="群二维码" style="width:100%;height:100%;object-fit:contain;display:none">
+      <div id="storeQrLoading" style="color:#999;font-size:13px">加载二维码...</div>
+    </div>
+    <div class="sub" style="margin-top:12px">群内口令</div>
+    <input type="text" id="storePasscodeInput" placeholder="请输入群内口令" maxlength="20"
+      style="width:100%;padding:12px 14px;border:1px solid rgba(206,164,114,0.3);background:rgba(0,0,0,0.2);color:#fff;font-size:16px;border-radius:10px;outline:none;text-align:center;font-family:inherit;margin-top:6px">
+    <div id="storePasscodeError" style="color:#FF6B6B;font-size:13px;min-height:18px;margin-top:6px"></div>
+    <div class="go-buttons" style="margin-top:16px">
+      <button class="btn" id="storeUnlockBtn">解锁并抽奖</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 抽奖弹窗（老虎机形式） ===== -->
+<div class="overlay hidden" id="drawOverlay">
+  <div class="panel" style="max-width:340px;text-align:center">
+    <div style="font-size:36px;margin-bottom:8px">🎰</div>
+    <h1 style="font-size:22px">切水果大抽奖</h1>
+    <div class="sub" id="drawSub">老虎机抽奖，中奖找门店兑换</div>
+    <div style="margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <div id="drawRemain" style="font-size:14px;color:#FFD700;font-weight:700"></div>
+      <button id="drawRefreshBtn" title="刷新剩余次数" style="background:rgba(255,255,255,0.12);color:#FFD700;border:1px solid rgba(255,215,0,0.4);border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer">🔄 刷新</button>
+    </div>
+
+    <!-- 老虎机：3 列滚轮，居中 -->
+    <div style="margin:16px auto;width:250px;text-align:center">
+      <div style="display:flex;justify-content:center;gap:10px;background:rgba(0,0,0,0.45);border:3px solid #CEA472;border-radius:14px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,0.4)">
+        <div class="slot-reel" data-reel="0" style="width:64px;height:96px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#333;overflow:hidden;box-shadow:inset 0 0 8px rgba(0,0,0,0.15)">🎁</div>
+        <div class="slot-reel" data-reel="1" style="width:64px;height:96px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#333;overflow:hidden;box-shadow:inset 0 0 8px rgba(0,0,0,0.15)">🎁</div>
+        <div class="slot-reel" data-reel="2" style="width:64px;height:96px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#333;overflow:hidden;box-shadow:inset 0 0 8px rgba(0,0,0,0.15)">🎁</div>
+      </div>
+      <div style="margin-top:12px;height:40px;display:flex;align-items:center;justify-content:center">
+        <button id="drawSpinBtn" style="background:linear-gradient(180deg,#CEA472,#8A6D3B);color:#fff;border:none;border-radius:24px;padding:10px 34px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3)">🎰 开始抽奖</button>
+      </div>
+    </div>
+
+    <div id="drawResult" style="font-size:16px;color:#FFD700;font-weight:700;min-height:22px;margin-top:8px"></div>
+    <div id="drawShare" style="display:none;margin-top:10px;padding:14px;background:linear-gradient(180deg,#CEA472,#B08A4E);border:1px solid rgba(255,255,255,0.35);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.2)">
+      <div id="drawInviteStats" style="font-size:13px;color:#5A3E18;font-weight:700;margin-bottom:6px">已邀请 0 位好友</div>
+      <div style="font-size:12px;color:#7A5A2A;margin-bottom:8px">每成功邀请 1 人，+1 次抽奖机会</div>
+      <button id="drawShareBtn" style="background:#FFD700;color:#5A3E18;border:none;border-radius:20px;padding:9px 24px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.25)">🔗 复制邀请链接</button>
+    </div>
+    <div class="go-buttons" style="margin-top:12px">
+      <button class="btn" id="drawAgainBtn" style="display:none">再抽一次</button>
+      <button class="btn secondary" id="drawCloseBtn">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Revive (Watch Ad) ===== -->
+<div class="overlay hidden" id="reviveOverlay">
+  <div class="panel" style="max-width:340px">
+    <div style="font-size:48px;margin-bottom:8px">💊</div>
+    <h1 style="font-size:22px">切到炸弹了！</h1>
+    <div class="sub">观看广告即可复活继续</div>
+    <div class="go-buttons" style="margin-top:16px">
+      <button class="btn" id="watchAdBtn">📺 观看广告复活</button>
+      <button class="btn secondary" id="skipReviveBtn">放弃</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Ad Player ===== -->
+<div class="ad-player" id="adPlayer">
+  <div class="ad-player-container">
+    <div class="ad-skip" id="adSkip" style="display:none">
+      <button class="ad-skip-btn" id="adSkipBtn">跳过 ✕</button>
+    </div>
+    <div class="ad-close" id="adClose" style="display:none">
+      <button class="ad-close-btn" id="adCloseBtn">关闭 ✕</button>
+    </div>
+    <div class="ad-label">广告</div>
+    <div class="ad-content" id="adContent"></div>
+    <div class="ad-countdown" id="adCountdown"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   配置常量
+   ============================================================ */
+const CONFIG = {
+  GRAVITY: 0.32,
+  PEACH_R: 38,
+  BOMB_R: 32,
+  GOLD_R: 36,
+  COMBO_TIMEOUT: 1200,
+  LIVES: 1,
+  TIME_LIMIT: 60,          // 倒计时秒数
+  LB_KEY: 'autumnPeach_leaderboard',
+  NICK_KEY: 'autumnPeach_nick',
+  BEST_KEY: 'autumnPeach_best'
+};
+
+/* 根据屏幕宽度自适应缩放桃子半径（小屏手机缩小，大屏保持） */
+function getScale() {
+  return Math.min(1, Math.max(0.65, W / 480));
+}
+function getPeachR() { return CONFIG.PEACH_R * getScale(); }
+function getBombR()  { return CONFIG.BOMB_R * getScale(); }
+function getGoldR()  { return CONFIG.GOLD_R * getScale(); }
+
+/* ============================================================
+   Supabase 配置（广告系统直连）
+   ============================================================ */
+var SUPABASE = {
+  URL:      'https://pgdytckhcgrvgdztxyut.supabase.co',
+  KEY:      'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+  T_ADS:    'peach_ads',
+  T_SCORES: 'peach_scores',
+  T_PV:     'peach_page_views',
+  T_AD_VIEWS: 'peach_ad_views',
+  T_STORES: 'peach_stores',
+  T_PRIZES: 'peach_prizes',
+  T_DRAW_RECORDS: 'peach_draw_records',
+  T_INVITES: 'peach_invites'
+};
+var SB_HEADERS = {
+  'apikey': SUPABASE.KEY,
+  'Authorization': 'Bearer ' + SUPABASE.KEY
+};
+
+/* ===== 访客 ID（localStorage 持久化） ===== */
+var VISITOR_ID = localStorage.getItem('peach_visitor_id');
+if (!VISITOR_ID) {
+  VISITOR_ID = 'v_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+  localStorage.setItem('peach_visitor_id', VISITOR_ID);
+}
+
+/* ===== 门店识别（URL 参数 ?store=门店id） ===== */
+var STORE_ID = (function() {
+  var m = location.search.match(/[?&]store=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : (localStorage.getItem('peach_store') || '');
+})();
+if (STORE_ID) localStorage.setItem('peach_store', STORE_ID);
+
+/* 新人标记：?invite=1 表示从车主分享链接来的新用户，需进群解锁后才能抽奖 */
+var IS_INVITED = (function() {
+  return /[?&]invite=1/.test(location.search);
+})();
+
+/* 邀请人：?inviter=xxx 表示被谁邀请来的 */
+var INVITER_ID = (function() {
+  var m = location.search.match(/[?&]inviter=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+})();
+
+var storeInfo = null;   /* 当前门店信息（含群二维码、口令） */
+
+/* 查询门店配置（带缓存），返回门店信息或 null */
+async function fetchStoreInfo() {
+  if (!STORE_ID) return null;
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_STORES + '?id=eq.' + encodeURIComponent(STORE_ID) + '&select=id,name,qr_image_url,passcode&limit=1',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) return null;
+    var rows = await resp.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      storeInfo = rows[0];
+      return storeInfo;
+    }
+  } catch (e) { /* 静默 */ }
+  return null;
+}
+
+/* 当前用户是否已解锁抽奖（本地记住） */
+function isStoreUnlocked() {
+  if (!STORE_ID) return true;
+  var unlocked = {};
+  try { unlocked = JSON.parse(localStorage.getItem('peach_unlocked') || '{}'); } catch(e) {}
+  return !!unlocked[STORE_ID];
+}
+function markStoreUnlocked() {
+  if (!STORE_ID) return;
+  var unlocked = {};
+  try { unlocked = JSON.parse(localStorage.getItem('peach_unlocked') || '{}'); } catch(e) {}
+  unlocked[STORE_ID] = true;
+  localStorage.setItem('peach_unlocked', JSON.stringify(unlocked));
+}
+
+/* 游戏开始时预取门店信息（含二维码、口令） */
+function preloadStore() {
+  if (STORE_ID) fetchStoreInfo();
+}
+
+/* ===== 邀请裂变：抽奖次数逻辑 ===== */
+/*
+ * 抽奖次数 = 基础1次 + 成功邀请数（去重） - 已用次数
+ * 分享链接带 ?inviter=自己的访客ID
+ */
+
+/* 记录邀请：被邀请人完成一局后调用，给邀请人 +1 次（同一被邀请人只算1次） */
+async function recordInvite() {
+  if (!INVITER_ID || INVITER_ID === VISITOR_ID) return;
+  try {
+    await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_INVITES, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        inviter_id: INVITER_ID,
+        invited_id: VISITOR_ID,
+        store_id: STORE_ID || ''
+      })
+    });
+    /* 忽略唯一冲突（同一人重复来访不重复计数） */
+  } catch (e) { /* 静默 */ }
+}
+
+/* 查询当前用户可用的抽奖次数 */
+async function getRemainingDraws() {
+  try {
+    /* 已抽出我的邀请记录数 = 抽奖次数加成 */
+    var invResp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_INVITES + '?inviter_id=eq.' + encodeURIComponent(VISITOR_ID) + '&select=id',
+      { headers: Object.assign({}, SB_HEADERS, { 'Prefer': 'count=exact', 'Range': '0-0' }) }
+    );
+    var invCr = invResp.ok ? (invResp.headers.get('content-range') || '') : '';
+    var invitedCount = parseInt(invCr.split('/')[1], 10);
+    if (isNaN(invitedCount)) invitedCount = 0;
+
+    /* 已用抽奖次数 */
+    var usedResp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_DRAW_RECORDS + '?visitor_id=eq.' + encodeURIComponent(VISITOR_ID) + '&select=id',
+      { headers: Object.assign({}, SB_HEADERS, { 'Prefer': 'count=exact', 'Range': '0-0' }) }
+    );
+    var usedCr = usedResp.ok ? (usedResp.headers.get('content-range') || '') : '';
+    var usedCount = parseInt(usedCr.split('/')[1], 10);
+    if (isNaN(usedCount)) usedCount = 0;
+
+    return { remaining: 1 + invitedCount - usedCount, invited: invitedCount };
+  } catch (e) {
+    return { remaining: 1, invited: 0 };
+  }
+}
+
+/* 游戏开始了（首个被邀请人完成一局时记录） */
+var _inviteRecorded = false;
+function maybeRecordInvite() {
+  if (_inviteRecorded) return;
+  _inviteRecorded = true;
+  recordInvite();
+}
+
+/* ===== PV/UV 统计：页面加载时上报 ===== */
+async function sbTrackPageView() {
+  try {
+    await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PV, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ visitor_id: VISITOR_ID })
+    });
+  } catch (e) { /* 静默失败 */ }
+}
+
+/* ===== 广告观看记录上报 ===== */
+async function sbTrackAdView(ad, watchedSeconds) {
+  try {
+    await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_AD_VIEWS, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        visitor_id: VISITOR_ID,
+        ad_id: ad ? (ad.id || '') : '',
+        ad_title: ad ? (ad.title || '') : '',
+        ad_type: ad ? (ad.type || '') : '',
+        watched_seconds: watchedSeconds || 0
+      })
+    });
+  } catch (e) { /* 静默失败 */ }
+}
+
+/* 从 Supabase 拉取所有广告（带缓存） */
+var _adsCache = null;
+var _adsCacheTime = 0;
+var _adsFetching = null;
+
+async function sbFetchAds() {
+  /* 30 秒内用缓存，避免死亡瞬间重复请求 */
+  if (_adsCache && Date.now() - _adsCacheTime < 30000) return _adsCache;
+  /* 避免并发重复请求 */
+  if (_adsFetching) return _adsFetching;
+
+  _adsFetching = (async function() {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_ADS + '?order=created_at.desc&limit=99999',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) throw new Error('Supabase HTTP ' + resp.status);
+    var ads = await resp.json();
+    _adsCache = ads;
+    _adsCacheTime = Date.now();
+    _adsFetching = null;
+    return ads;
+  })();
+  return _adsFetching;
+}
+
+/* 预加载广告列表（游戏开始时调用，提前缓存） */
+async function preloadAds() {
+  try {
+    var ads = await sbFetchAds();
+    /* 预加载第一个广告的媒体文件 */
+    if (ads && ads.length > 0) {
+      var firstAd = ads[0];
+      if (firstAd.type === 'image') {
+        var img = new Image();
+        img.src = firstAd.url;
+      } else {
+        var vid = document.createElement('video');
+        vid.preload = 'auto';
+        vid.src = firstAd.url;
+        vid.load();
+      }
+    }
+  } catch(e) { /* 静默 */ }
+}
+
+/* 获取随机广告 */
+async function sbRandomAd() {
+  var ads = await sbFetchAds();
+  if (!ads || ads.length === 0) return null;
+  return ads[Math.floor(Math.random() * ads.length)];
+}
+
+/* 向 Supabase 提交分数 */
+async function sbSaveScore(name, sc) {
+  var resp = await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_SCORES, {
+    method: 'POST',
+    headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+    body: JSON.stringify({ name: String(name), score: Number(sc) })
+  });
+  return resp.ok;
+}
+
+/* 从 Supabase 获取排行榜（按分数降序，每人取最高分） */
+async function sbFetchLeaderboard() {
+  /* 直接查去重视图 peach_leaderboard，DB 层已每人取最高分，只拉前 99 条 */
+  var resp = await fetch(
+    SUPABASE.URL + '/rest/v1/peach_leaderboard?select=name,score,created_at&order=score.desc&limit=99',
+    { headers: SB_HEADERS }
+  );
+  if (!resp.ok) throw new Error('Supabase HTTP ' + resp.status);
+  var rows = await resp.json();
+  if (!Array.isArray(rows)) return [];
+  return rows;
+}
+
+/* 检查昵称是否已被占用（数据库 + 本地其他访客） */
+async function sbCheckNicknameUnique(name) {
+  var resp = await fetch(
+    SUPABASE.URL + '/rest/v1/' + SUPABASE.T_SCORES + '?select=name&name=eq.' + encodeURIComponent(name) + '&limit=1',
+    { headers: SB_HEADERS }
+  );
+  if (!resp.ok) return true; /* 查询失败时放行，不阻塞游戏 */
+  var rows = await resp.json();
+  return !Array.isArray(rows) || rows.length === 0;
+}
+
+/* 确保昵称唯一：重名时自动追加序号 */
+async function ensureUniqueNickname(baseName) {
+  if (await sbCheckNicknameUnique(baseName)) return baseName;
+  for (var i = 2; i <= 999; i++) {
+    var candidate = baseName + i;
+    if (candidate.length > 8) candidate = baseName.slice(0, 8 - String(i).length) + i;
+    if (await sbCheckNicknameUnique(candidate)) return candidate;
+  }
+  return baseName + '_' + Date.now();
+}
+
+const TYPES = {
+  NORMAL: { score: 10, c1: '#FFC8A2', c2: '#FF8C5A', c3: '#E0651F', particle: '#FF9A5A' },
+  GOLD:   { score: 30, c1: '#FFE894', c2: '#FFC93C', c3: '#D4A017', particle: '#FFD700' },
+  BOMB:   { score: 0,  c1: '#555', c2: '#222', c3: '#000', particle: '#FF4500' }
+};
+
+/* 游戏里可切的水果（emoji绘制） */
+const FRUITS = [
+  { emoji: '🍉', color: '#FF6B6B' },
+  { emoji: '🍎', color: '#E74C3C' },
+  { emoji: '🍊', color: '#F39C12' },
+  { emoji: '🍋', color: '#F1C40F' },
+  { emoji: '🍇', color: '#9B59B6' },
+  { emoji: '🍓', color: '#E74C3C' },
+  { emoji: '🥝', color: '#7CB342' },
+  { emoji: '🍑', color: '#FF8C5A' }
+];
+const GOLD_FRUIT = { emoji: '⭐', color: '#FFD700' };
+
+/* ============================================================
+   Canvas 高清适配
+   ============================================================ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, dpr;
+
+function resize() {
+  /* 限制 DPR 最大 2，高 DPI 手机（3x）渲染量过大导致卡顿 */
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  /* 优先使用 visualViewport 获取真实可视区域（含 iOS 地址栏修正） */
+  var vw = window.innerWidth;
+  var vh = window.innerHeight;
+  if (window.visualViewport) {
+    vw = window.visualViewport.width;
+    vh = window.visualViewport.height;
+  }
+  W = vw;
+  H = vh;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resize);
+}
+/* iOS 滚动兼容 */
+window.addEventListener('scroll', function() { window.scrollTo(0, 0); });
+
+/* ============================================================
+   工具函数
+   ============================================================ */
+function safeParse(str, fallback) {
+  try { var v = JSON.parse(str); return v || fallback; }
+  catch(e) { return fallback; }
+}
+function escapeHtml(str) {
+  var d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function rand(min, max) { return min + Math.random() * (max - min); }
+
+/* ============================================================
+   Web Audio 音效合成
+   ============================================================ */
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+  if (!audioCtx) return;
+  var t = audioCtx.currentTime;
+
+  if (type === 'cut') {
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(500, t);
+    osc.frequency.exponentialRampToValueAtTime(900, t + 0.08);
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.start(t); osc.stop(t + 0.12);
+  } else if (type === 'gold') {
+    [600, 900, 1200].forEach(function(f, i) {
+      var osc = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t + i * 0.05);
+      g.gain.setValueAtTime(0.1, t + i * 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.05 + 0.15);
+      osc.start(t + i * 0.05); osc.stop(t + i * 0.05 + 0.15);
+    });
+  } else if (type === 'bomb') {
+    var osc2 = audioCtx.createOscillator();
+    var g2 = audioCtx.createGain();
+    osc2.connect(g2); g2.connect(audioCtx.destination);
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(180, t);
+    osc2.frequency.exponentialRampToValueAtTime(40, t + 0.3);
+    g2.gain.setValueAtTime(0.2, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc2.start(t); osc2.stop(t + 0.3);
+  } else if (type === 'combo') {
+    var osc3 = audioCtx.createOscillator();
+    var g3 = audioCtx.createGain();
+    osc3.connect(g3); g3.connect(audioCtx.destination);
+    osc3.type = 'triangle';
+    osc3.frequency.setValueAtTime(800, t);
+    osc3.frequency.exponentialRampToValueAtTime(1400, t + 0.1);
+    g3.gain.setValueAtTime(0.08, t);
+    g3.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc3.start(t); osc3.stop(t + 0.1);
+  } else if (type === 'tick') {
+    var osc4 = audioCtx.createOscillator();
+    var g4 = audioCtx.createGain();
+    osc4.connect(g4); g4.connect(audioCtx.destination);
+    osc4.type = 'sine';
+    osc4.frequency.value = 1000;
+    g4.gain.setValueAtTime(0.06, t);
+    g4.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    osc4.start(t); osc4.stop(t + 0.08);
+  }
+}
+
+/* ============================================================
+   游戏状态变量
+   ============================================================ */
+var gameState = 'menu';
+var score = 0;
+var lives = CONFIG.LIVES;
+var timeLeft = CONFIG.TIME_LIMIT;
+var lastTickSec = -1;
+var combo = 0;
+var hasUsedRevive = false;   // 每局只能复活一次
+var adTimer = null;          // 广告倒计时计时器
+var adVideoEl = null;        // 广告视频元素引用
+var comboTimer = 0;
+var bestScore = parseInt(safeParse(localStorage.getItem(CONFIG.BEST_KEY), 0)) || 0;
+var nickname = localStorage.getItem(CONFIG.NICK_KEY) || '';
+
+var peaches = [];
+var particles = [];
+var slashTrail = [];
+var floatTexts = [];
+var leaves = [];
+var screenshake = 0;
+var lastSpawn = 0;
+var lastTime = 0;
+
+/* ============================================================
+   难度递进（模式B：分数阶梯式）
+   ============================================================ */
+function getDifficulty(s) {
+  if (s < 100)  return { spawn: 1500, bombRate: 0.10, goldRate: 0.10, speed: 1.0 };
+  if (s < 300)  return { spawn: 1200, bombRate: 0.16, goldRate: 0.08, speed: 1.2 };
+  if (s < 600)  return { spawn: 950,  bombRate: 0.22, goldRate: 0.06, speed: 1.4 };
+  return         { spawn: 750,  bombRate: 0.28, goldRate: 0.05, speed: 1.6 };
+}
+
+/* ============================================================
+   桃子生成
+   ============================================================ */
+function spawnPeach() {
+  var diff = getDifficulty(score);
+  /* 生成范围留出安全边距，保证桃子始终在可切区域内 */
+  var maxR = Math.max(getPeachR(), getGoldR(), getBombR());
+  var margin = maxR + 30;
+  var minX = Math.max(margin, W * 0.12);
+  var maxX = Math.min(W - margin, W * 0.88);
+  var x = rand(minX, maxX);
+  var y = H + 50;
+  /* 角度收紧：以向上为主，减少水平偏移 */
+  var angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.22;
+  var speed = rand(17, 23) * diff.speed;
+  /* 水平速度向屏幕中心修正，防止飞出边缘 */
+  var centerDir = (W / 2 - x) / (W / 2); /* -1(左边缘) ~ 1(右边缘) */
+  var vx = Math.cos(angle) * speed + centerDir * rand(1, 3);
+  var vy = Math.sin(angle) * speed;
+
+  var type = 'NORMAL';
+  var r = Math.random();
+  if (r < diff.bombRate) type = 'BOMB';
+  else if (r < diff.bombRate + diff.goldRate) type = 'GOLD';
+
+  var radius = type === 'BOMB' ? getBombR() : type === 'GOLD' ? getGoldR() : getPeachR();
+
+  /* 随机分配水果外观（普通水果随机一种，金水果用金色） */
+  var fruit = type === 'GOLD' ? GOLD_FRUIT : (type === 'BOMB' ? null : FRUITS[Math.floor(Math.random() * FRUITS.length)]);
+
+  peaches.push({
+    x: x, y: y, vx: vx, vy: vy,
+    type: type, radius: radius,
+    fruit: fruit,             /* 该水果的 emoji 与颜色 */
+    rot: rand(0, Math.PI * 2),
+    rotSpeed: rand(-0.08, 0.08),
+    sliced: false, alive: true, age: 0
+  });
+}
+
+/* ============================================================
+   切痕碰撞检测（线段与圆）
+   ============================================================ */
+function lineCircleHit(x1, y1, x2, y2, cx, cy, r) {
+  var dx = x2 - x1, dy = y2 - y1;
+  var lenSq = dx * dx + dy * dy;
+  if (lenSq < 0.01) return Math.hypot(x1 - cx, y1 - cy) < r;
+  var t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+  t = clamp(t, 0, 1);
+  var px = x1 + t * dx, py = y1 + t * dy;
+  return Math.hypot(px - cx, py - cy) < r;
+}
+
+function checkSlash() {
+  if (slashTrail.length < 2) return;
+  var p1 = slashTrail[slashTrail.length - 2];
+  var p2 = slashTrail[slashTrail.length - 1];
+
+  for (var i = 0; i < peaches.length; i++) {
+    var p = peaches[i];
+    if (p.sliced || !p.alive) continue;
+    if (lineCircleHit(p1.x, p1.y, p2.x, p2.y, p.x, p.y, p.radius)) {
+      slicePeach(p);
+    }
+  }
+}
+
+function slicePeach(p) {
+  p.sliced = true;
+  p.alive = false;
+
+  if (p.type === 'BOMB') {
+    /* 切到炸弹：扣命 + 震屏 */
+    lives--;
+    screenshake = 16;
+    playSound('bomb');
+    spawnParticles(p.x, p.y, TYPES.BOMB.particle, 22);
+    floatTexts.push({ x: p.x, y: p.y, text: '-1命', color: '#FF4500', life: 1, vy: -2 });
+    updateLives();
+    combo = 0;
+    if (lives <= 0) {
+      setTimeout(endGame, 500);
+    }
+  } else {
+    /* 切到桃子：加分 + 连击 */
+    var type = TYPES[p.type];
+    var baseScore = type.score;
+
+    combo++;
+    comboTimer = CONFIG.COMBO_TIMEOUT;
+    var multiplier = combo >= 3 ? Math.min(combo, 10) : 1;
+    var gained = baseScore * multiplier;
+    score += gained;
+
+    playSound(p.type === 'GOLD' ? 'gold' : 'cut');
+    if (combo >= 3) playSound('combo');
+
+    spawnParticles(p.x, p.y, p.fruit ? p.fruit.color : type.particle, p.type === 'GOLD' ? 18 : 12);
+    floatTexts.push({
+      x: p.x, y: p.y - 10,
+      text: '+' + gained + (multiplier > 1 ? ' x' + multiplier : ''),
+      color: p.type === 'GOLD' ? '#FFD700' : (p.fruit ? p.fruit.color : '#FFC8A2'),
+      life: 1, vy: -2.5
+    });
+
+    if (combo >= 3) showCombo(combo);
+    updateScore();
+  }
+}
+
+/* ============================================================
+   粒子系统
+   ============================================================ */
+function spawnParticles(x, y, color, count) {
+  for (var i = 0; i < count; i++) {
+    var a = Math.random() * Math.PI * 2;
+    var s = rand(2, 7);
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 2,
+      life: 1,
+      size: rand(3, 7),
+      color: color
+    });
+  }
+}
+
+function updateParticles(dt) {
+  var f = dt / 16;
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.vy += 0.25 * f;
+    p.vx *= 0.99;
+    p.life -= 0.02 * f;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+/* ============================================================
+   浮动文字
+   ============================================================ */
+function updateFloatTexts(dt) {
+  var f = dt / 16;
+  for (var i = floatTexts.length - 1; i >= 0; i--) {
+    var t = floatTexts[i];
+    t.y += t.vy * f;
+    t.life -= 0.015 * f;
+    if (t.life <= 0) floatTexts.splice(i, 1);
+  }
+}
+
+/* ============================================================
+   背景落叶
+   ============================================================ */
+function initLeaves() {
+  leaves = [];
+  for (var i = 0; i < 12; i++) {
+    leaves.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: rand(-0.3, 0.3),
+      vy: rand(0.3, 0.8),
+      rot: rand(0, Math.PI * 2),
+      rotSpeed: rand(-0.02, 0.02),
+      size: rand(8, 16),
+      alpha: rand(0.08, 0.2)
+    });
+  }
+}
+initLeaves();
+
+function updateLeaves(dt) {
+  var f = dt / 16;
+  for (var i = 0; i < leaves.length; i++) {
+    var l = leaves[i];
+    l.x += l.vx * f;
+    l.y += l.vy * f;
+    l.rot += l.rotSpeed * f;
+    if (l.y > H + 20) { l.y = -20; l.x = Math.random() * W; }
+    if (l.x < -20) l.x = W + 20;
+    if (l.x > W + 20) l.x = -20;
+  }
+}
+
+/* ============================================================
+   渲染：背景
+   ============================================================ */
+function drawBackground() {
+  /* 深绿渐变 */
+  var grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#003832');
+  grad.addColorStop(0.6, '#002D28');
+  grad.addColorStop(1, '#001a16');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  /* 远景桃树轮廓 */
+  ctx.fillStyle = 'rgba(0, 26, 22, 0.6)';
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.7);
+  for (var x = 0; x <= W; x += 30) {
+    var y = H * 0.7 + Math.sin(x * 0.008) * 25 + Math.sin(x * 0.03) * 10;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  /* 飘落叶子 */
+  for (var i = 0; i < leaves.length; i++) {
+    var l = leaves[i];
+    ctx.save();
+    ctx.globalAlpha = l.alpha;
+    ctx.translate(l.x, l.y);
+    ctx.rotate(l.rot);
+    ctx.fillStyle = '#CEA472';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, l.size * 0.6, l.size * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ============================================================
+   渲染：桃子
+   ============================================================ */
+function drawPeach(p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot);
+
+  var r = p.radius;
+
+  /* 阴影 */
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(3, 4, r, r * 0.95, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (p.type === 'BOMB') {
+    drawBomb(r);
+    ctx.restore();
+    return;
+  }
+
+  /* 金色水果光晕 */
+  if (p.type === 'GOLD') {
+    ctx.shadowColor = '#FFD700';
+    ctx.shadowBlur = 18;
+  } else if (p.fruit) {
+    /* 普通水果：用水果自身颜色发光，增强可见度 */
+    ctx.shadowColor = p.fruit.color;
+    ctx.shadowBlur = 14;
+  }
+
+  /* 用 emoji 绘制水果 */
+  var emoji = p.fruit ? p.fruit.emoji : '🍑';
+  ctx.font = (r * 2.2) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 0, r * 0.05);
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+function drawBomb(r) {
+  /* 黑色球体 */
+  var grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, '#666');
+  grad.addColorStop(0.6, '#222');
+  grad.addColorStop(1, '#000');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* 高光 */
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.35, -r * 0.35, r * 0.2, r * 0.1, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* 引信 */
+  ctx.strokeStyle = '#8B4513';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.9);
+  ctx.quadraticCurveTo(r * 0.3, -r * 1.2, r * 0.35, -r * 1.45);
+  ctx.stroke();
+
+  /* 火花 */
+  var sparkSize = 3 + Math.sin(Date.now() * 0.02) * 1.5;
+  ctx.fillStyle = '#FF4500';
+  ctx.beginPath();
+  ctx.arc(r * 0.35, -r * 1.45, sparkSize, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFD700';
+  ctx.beginPath();
+  ctx.arc(r * 0.35, -r * 1.45, sparkSize * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/* ============================================================
+   渲染：切痕（批量路径，减少 stroke 调用）
+   ============================================================ */
+function drawSlash() {
+  var n = slashTrail.length;
+  if (n < 2) return;
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  /* 第一遍：外层光晕（一条连续路径，一次 stroke） */
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(206, 164, 114, 0.25)';
+  ctx.lineWidth = 14;
+  ctx.moveTo(slashTrail[0].x, slashTrail[0].y);
+  for (var i = 1; i < n; i++) {
+    ctx.lineTo(slashTrail[i].x, slashTrail[i].y);
+  }
+  ctx.stroke();
+
+  /* 第二遍：内层白线（渐细效果，分段少时开销低） */
+  for (var j = 1; j < n; j++) {
+    var p2 = slashTrail[j];
+    var alpha = p2.life * 0.9;
+    var width = p2.life * 8;
+    if (alpha < 0.02) continue;
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + alpha + ')';
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(slashTrail[j - 1].x, slashTrail[j - 1].y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+}
+
+/* ============================================================
+   渲染：粒子 + 浮动文字
+   ============================================================ */
+function drawParticles() {
+  /* 按颜色分组批量绘制，减少 fillStyle / beginPath 切换次数 */
+  var groups = {};
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    var key = p.color;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(p);
+  }
+  for (var color in groups) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    var arr = groups[color];
+    for (var j = 0; j < arr.length; j++) {
+      var pp = arr[j];
+      ctx.moveTo(pp.x + pp.size * pp.life, pp.y);
+      ctx.arc(pp.x, pp.y, pp.size * pp.life, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFloatTexts() {
+  for (var i = 0; i < floatTexts.length; i++) {
+    var t = floatTexts[i];
+    ctx.globalAlpha = t.life;
+    ctx.fillStyle = t.color;
+    ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.text, t.x, t.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ============================================================
+   更新逻辑
+   ============================================================ */
+function update(dt) {
+  var f = dt / 16;
+
+  /* 倒计时 */
+  timeLeft -= dt / 1000;
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    updateTimer();
+    endGame();
+    return;
+  }
+  updateTimer();
+
+  /* 生成桃子 */
+  var diff = getDifficulty(score);
+  if (Date.now() - lastSpawn > diff.spawn) {
+    spawnPeach();
+    if (score > 200 && Math.random() < 0.15) spawnPeach();
+    lastSpawn = Date.now();
+  }
+
+  /* 更新桃子物理 */
+  for (var i = peaches.length - 1; i >= 0; i--) {
+    var p = peaches[i];
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.vy += CONFIG.GRAVITY * f;
+    p.rot += p.rotSpeed * f;
+    p.age += dt;
+
+    /* 边缘软反弹：桃子碰到左右边界时回弹，保证可切 */
+    var edge = p.radius + 5;
+    if (p.x < edge) { p.x = edge; p.vx = Math.abs(p.vx) * 0.6; }
+    if (p.x > W - edge) { p.x = W - edge; p.vx = -Math.abs(p.vx) * 0.6; }
+
+    /* 离开屏幕底部后移除 */
+    if (p.y > H + 100) {
+      /* 漏接好桃重置连击 */
+      if (p.type !== 'BOMB' && !p.sliced) {
+        combo = 0;
+      }
+      peaches.splice(i, 1);
+    }
+  }
+
+  /* 更新切痕生命 */
+  for (var j = slashTrail.length - 1; j >= 0; j--) {
+    slashTrail[j].life -= 0.04 * f;
+    if (slashTrail[j].life <= 0) slashTrail.splice(j, 1);
+  }
+
+  updateParticles(dt);
+  updateFloatTexts(dt);
+  updateLeaves(dt);
+
+  /* 连击计时 */
+  if (comboTimer > 0) {
+    comboTimer -= dt;
+    if (comboTimer <= 0) combo = 0;
+  }
+
+  /* 屏幕震动衰减 */
+  if (screenshake > 0) screenshake *= 0.88;
+}
+
+/* ============================================================
+   渲染主函数
+   ============================================================ */
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+  if (screenshake > 0.5) {
+    var sx = (Math.random() - 0.5) * screenshake;
+    var sy = (Math.random() - 0.5) * screenshake;
+    ctx.translate(sx, sy);
+  }
+
+  drawBackground();
+
+  if (gameState === 'playing' || gameState === 'gameover') {
+    for (var i = 0; i < peaches.length; i++) {
+      var pp = peaches[i];
+      if (!pp.alive) continue;
+      /* 跳过屏幕外桃子的渲染（性能优化） */
+      if (pp.y < -100 || pp.y > H + 100) continue;
+      drawPeach(pp);
+    }
+    drawParticles();
+    drawSlash();
+    drawFloatTexts();
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================
+   游戏主循环（帧率独立）
+   ============================================================ */
+function loop(timestamp) {
+  var dt = lastTime ? Math.min(timestamp - lastTime, 50) : 16;
+  lastTime = timestamp;
+
+  if (gameState === 'playing') update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   UI 更新
+   ============================================================ */
+function updateScore() {
+  document.getElementById('scoreDisplay').textContent = '🍑 ' + score;
+}
+
+function updateTimer() {
+  var t = Math.ceil(timeLeft);
+  var el = document.getElementById('timerDisplay');
+  el.textContent = '⏱ ' + t;
+  /* 最后10秒进入紧急状态 */
+  el.classList.toggle('urgent', t <= 10);
+  /* 最后10秒每秒播放滴答声 */
+  if (t <= 10 && t !== lastTickSec) {
+    lastTickSec = t;
+    playSound('tick');
+  }
+}
+
+function updateLives() {
+  var items = document.querySelectorAll('#livesDisplay .life-icon');
+  items.forEach(function(el, i) {
+    el.classList.toggle('lost', i >= lives);
+  });
+}
+
+function showCombo(n) {
+  var el = document.getElementById('comboDisplay');
+  var text = 'COMBO';
+  if (n >= 10) text = 'LEGENDARY!';
+  else if (n >= 7) text = 'AMAZING!';
+  else if (n >= 5) text = 'GREAT!';
+  el.textContent = text + ' x' + n;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+/* ============================================================
+   状态管理
+   ============================================================ */
+function hideAllOverlays() {
+  ['menuOverlay', 'rankOverlay', 'gameoverOverlay', 'reviveOverlay', 'storeOverlay', 'drawOverlay'].forEach(function(id) {
+    var el = document.getElementById(id);
+    el.classList.add('hidden');
+    el.classList.remove('active');
+  });
+}
+
+function showOverlay(id) {
+  hideAllOverlays();
+  var el = document.getElementById(id);
+  el.classList.remove('hidden');
+  el.classList.add('active');
+}
+
+function startGame() {
+  ensureAudio();
+
+  /* 获取昵称 */
+  var input = document.getElementById('nicknameInput').value.trim();
+  if (input) {
+    nickname = input;
+  } else if (!nickname) {
+    nickname = '秋客';
+  }
+
+  /* 首次设置：异步检查唯一性，不阻塞游戏启动 */
+  if (!localStorage.getItem(CONFIG.NICK_KEY)) {
+    var pendingName = nickname;
+    ensureUniqueNickname(pendingName).then(function(uniqueName) {
+      nickname = uniqueName;
+      localStorage.setItem(CONFIG.NICK_KEY, nickname);
+      var inputEl = document.getElementById('nicknameInput');
+      inputEl.value = nickname;
+      inputEl.readOnly = true;
+      inputEl.style.opacity = '0.6';
+      inputEl.style.cursor = 'default';
+    });
+  } else {
+    /* 已有昵称，直接锁定 */
+    var inputEl2 = document.getElementById('nicknameInput');
+    inputEl2.value = nickname;
+    inputEl2.readOnly = true;
+    inputEl2.style.opacity = '0.6';
+    inputEl2.style.cursor = 'default';
+  }
+
+  /* 重置状态 */
+  score = 0;
+  lives = CONFIG.LIVES;
+  timeLeft = CONFIG.TIME_LIMIT;
+  lastTickSec = -1;
+  combo = 0;
+  hasUsedRevive = false;
+  comboTimer = 0;
+  peaches = [];
+  particles = [];
+  slashTrail = [];
+  floatTexts = [];
+  screenshake = 0;
+  lastSpawn = Date.now() + 500;
+
+  updateScore();
+  updateLives();
+  updateTimer();
+
+  hideAllOverlays();
+  document.getElementById('hud').classList.remove('hidden');
+  gameState = 'playing';
+
+  /* 预加载广告（后台静默执行，死亡时秒出） */
+  preloadAds();
+
+  /* 预取门店信息（含群二维码） */
+  preloadStore();
+}
+
+/* ===== 抽奖转盘逻辑 ===== */
+var prizeList = [];        /* 当前门店奖品列表 */
+var prizeTotalWeight = 1;
+var drawSpinning = false;
+var drawTimer = null;
+
+/* 加载门店奖品 */
+async function loadPrizes() {
+  if (!STORE_ID) return;
+  try {
+    var resp = await fetch(
+      SUPABASE.URL + '/rest/v1/' + SUPABASE.T_PRIZES + '?store_id=eq.' + encodeURIComponent(STORE_ID) + '&select=name,weight&order=created_at.desc&limit=50',
+      { headers: SB_HEADERS }
+    );
+    if (!resp.ok) return;
+    var rows = await resp.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      prizeList = [{ name: '谢谢参与', weight: 1 }];
+    } else {
+      prizeList = rows;
+    }
+    prizeTotalWeight = 0;
+    prizeList.forEach(function(p) { prizeTotalWeight += (parseInt(p.weight) || 1); });
+  } catch (e) {
+    prizeList = [{ name: '谢谢参与', weight: 1 }];
+    prizeTotalWeight = 1;
+  }
+}
+
+/* 按权重随机抽一个奖品 */
+function pickPrize() {
+  var r = Math.random() * prizeTotalWeight;
+  var acc = 0;
+  for (var i = 0; i < prizeList.length; i++) {
+    acc += (parseInt(prizeList[i].weight) || 1);
+    if (r < acc) return prizeList[i];
+  }
+  return prizeList[prizeList.length - 1];
+}
+
+/* 奖品图标映射（按奖品名匹配，默认 🎁） */
+function prizeIcon(name) {
+  var n = name || '';
+  var map = [
+    ['谢谢', '😢'],
+    ['水果', '🍉'],
+    ['帆布包', '🎒'],
+    ['礼盒', '🎁'],
+    ['红包', '🧧'],
+    ['优惠券', '🎟️'],
+    ['水杯', '🥤'],
+    ['伞', '☂️']
+  ];
+  for (var i = 0; i < map.length; i++) {
+    if (n.indexOf(map[i][0]) >= 0) return map[i][1];
+  }
+  return '🎁';
+}
+
+/* 设置某个滚轮显示的文字+图标 */
+function setReel(idx, prize) {
+  var el = document.querySelector('.slot-reel[data-reel="' + idx + '"]');
+  if (!el) return;
+  var name = (prize && prize.name) || '';
+  if (name.length > 4) name = name.slice(0, 4) + '…';
+  el.textContent = (prize ? prizeIcon(name) : '🎁') + ' ' + name;
+}
+
+/* 抽奖入口（带剩余次数检查） */
+function spinDraw() {
+  if (drawSpinning) return;
+  if (remainingDraws <= 0) {
+    document.getElementById('drawResult').textContent = '抽奖次数已用完，邀请好友获取更多次数';
+    return;
+  }
+  doSpinDraw();
+}
+
+/* 随机滚动老虎机：3 列依次停止，最终中行停在 pickPrize 结果 */
+function doSpinDraw() {
+  drawSpinning = true;
+  document.getElementById('drawResult').textContent = '';
+  document.getElementById('drawAgainBtn').style.display = 'none';
+
+  var chosen = pickPrize();
+  var n = prizeList.length;
+
+  /* 每列的最终结果：左右两列随机，中列显示中奖结果 */
+  var randomPrize = function() {
+    return prizeList[Math.floor(Math.random() * n)];
+  };
+  var finalPrize = [randomPrize(), chosen, randomPrize()];
+
+  /* 每列滚动状态 */
+  var reelsDone = [false, false, false];
+  var reelEls = document.querySelectorAll('.slot-reel');
+  var startTime = Date.now();
+  var durations = [2200, 2600, 3000]; /* 左→中→右依次停 */
+
+  function animate() {
+    var elapsed = Date.now() - startTime;
+    /* 每列滚动：在未停止前快速切换随机奖品 */
+    for (var i = 0; i < 3; i++) {
+      if (!reelsDone[i] && elapsed >= durations[i]) {
+        reelsDone[i] = true;
+        setReel(i, finalPrize[i]);
+        reelEls[i].style.background = i === 1 ? '#FFE9B8' : '#fff';
+      } else if (!reelsDone[i]) {
+        setReel(i, prizeList[Math.floor(Math.random() * n)]);
+      }
+    }
+    if (reelsDone[0] && reelsDone[1] && reelsDone[2]) {
+      drawSpinning = false;
+      remainingDraws--;
+      document.getElementById('drawResult').textContent = '🎉 你抽中了：' + chosen.name;
+      reelEls.forEach(function(e) { e.style.background = '#fff'; });
+      var remainEl = document.getElementById('drawRemain');
+      remainEl.textContent = '剩余抽奖次数：' + remainingDraws + ' 次';
+      if (remainingDraws > 0) {
+        document.getElementById('drawAgainBtn').style.display = 'block';
+      } else {
+        document.getElementById('drawAgainBtn').style.display = 'none';
+        remainEl.textContent = '抽奖次数已用完，邀请好友获取更多次数';
+      }
+      submitDrawRecord(chosen.name);
+      return;
+    }
+    drawTimer = requestAnimationFrame(animate);
+  }
+  drawTimer = requestAnimationFrame(animate);
+}
+
+/* 提交抽奖记录到后台 */
+async function submitDrawRecord(prizeName) {
+  try {
+    await fetch(SUPABASE.URL + '/rest/v1/' + SUPABASE.T_DRAW_RECORDS, {
+      method: 'POST',
+      headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        store_id: STORE_ID,
+        visitor_id: VISITOR_ID,
+        prize: prizeName
+      })
+    });
+  } catch (e) { /* 静默 */ }
+}
+
+/* ===== 门店流程入口：游戏结束后调用 ===== */
+/*
+ * 存量用户（无 invite）：直接进抽奖
+ * 新人（?invite=1 且未解锁）：先弹口令解锁，成功后才进抽奖
+ */
+function showStoreFlow() {
+  if (!STORE_ID || !storeInfo) return;
+
+  /* 新人且未解锁 -> 弹口令解锁弹窗 */
+  if (IS_INVITED && !isStoreUnlocked()) {
+    showUnlockOverlay();
+    return;
+  }
+
+  /* 否则直接打开抽奖 */
+  openDraw();
+}
+
+/* 打开口令解锁弹窗 */
+function showUnlockOverlay() {
+  var title = document.getElementById('storeTitle');
+  var sub = document.getElementById('storeSub');
+  var qr = document.getElementById('storeQr');
+  var loading = document.getElementById('storeQrLoading');
+  var input = document.getElementById('storePasscodeInput');
+
+  title.textContent = (storeInfo.name && storeInfo.name !== '未命名门店' ? storeInfo.name + ' ' : '') + '进群解锁抽奖';
+  sub.textContent = '扫码进群，输入群里口令解锁抽奖';
+  input.value = '';
+
+  if (storeInfo.qr_image_url) {
+    qr.style.display = 'none';
+    loading.style.display = 'block';
+    loading.textContent = '加载二维码...';
+    qr.onload = function() {
+      loading.style.display = 'none';
+      qr.style.display = 'block';
+    };
+    qr.onerror = function() {
+      loading.textContent = '二维码加载失败';
+    };
+    qr.src = storeInfo.qr_image_url;
+  } else {
+    loading.style.display = 'block';
+    loading.textContent = '请扫码进群获取口令';
+  }
+
+  /* 独立叠加显示，不隐藏下面的 gameover 弹窗 */
+  var el = document.getElementById('storeOverlay');
+  el.classList.remove('hidden');
+  el.classList.add('active');
+}
+
+/* 校验口令并解锁 */
+function unlockAndDraw() {
+  var inputVal = document.getElementById('storePasscodeInput').value.trim();
+  var errEl = document.getElementById('storePasscodeError');
+  if (!storeInfo.passcode) {
+    errEl.textContent = '';
+    closeUnlockOverlay();
+    openDraw();
+    return;
+  }
+  if (inputVal !== storeInfo.passcode) {
+    errEl.textContent = '口令错误，请重新输入';
+    return;
+  }
+  errEl.textContent = '';
+  markStoreUnlocked();
+  /* 被邀请人解锁进入抽奖时，立即给邀请人 +1 次（覆盖不走游戏直接抽奖的场景） */
+  maybeRecordInvite();
+  closeUnlockOverlay();
+  openDraw();
+}
+
+function closeUnlockOverlay() {
+  var el = document.getElementById('storeOverlay');
+  el.classList.add('hidden');
+  el.classList.remove('active');
+}
+
+/* 剩余抽奖次数 */
+var remainingDraws = 0;
+
+/* 打开抽奖弹窗 */
+async function openDraw() {
+  await loadPrizes();
+  /* 初始化老虎机滚轮 */
+  var n = prizeList.length;
+  for (var i = 0; i < 3; i++) {
+    setReel(i, prizeList[Math.floor(Math.random() * n)]);
+  }
+  document.getElementById('drawResult').textContent = '点击「开始抽奖」按钮';
+  document.getElementById('drawAgainBtn').style.display = 'none';
+
+  /* 计算剩余次数 */
+  await updateDrawRemain();
+
+  var el = document.getElementById('drawOverlay');
+  el.classList.remove('hidden');
+  el.classList.add('active');
+}
+
+/* 刷新并显示剩余抽奖次数（供 openDraw 和刷新按钮复用） */
+async function updateDrawRemain() {
+  var info = await getRemainingDraws();
+  remainingDraws = info.remaining;
+
+  /* 更新「已邀请X位好友」进度提示 */
+  var invStats = document.getElementById('drawInviteStats');
+  if (invStats) invStats.textContent = '已邀请 ' + info.invited + ' 位好友';
+
+  var remainEl = document.getElementById('drawRemain');
+  remainEl.textContent = '剩余抽奖次数：' + remainingDraws + ' 次';
+  if (remainingDraws <= 0) {
+    remainEl.textContent = '抽奖次数已用完，邀请好友获取更多次数';
+    document.getElementById('drawShare').style.display = 'block';
+    drawSpinning = true; /* 禁止抽取 */
+  } else {
+    document.getElementById('drawShare').style.display = 'block';
+    drawSpinning = false; /* 有次数时允许抽取 */
+  }
+  return remainingDraws;
+}
+
+function closeDraw() {
+  var el = document.getElementById('drawOverlay');
+  el.classList.add('hidden');
+  el.classList.remove('active');
+  if (drawTimer) cancelAnimationFrame(drawTimer);
+}
+
+function endGame() {
+  /* 如果是炸弹致死且还没用过复活，先弹出复活选项 */
+  if (lives <= 0 && !hasUsedRevive && gameState === 'playing') {
+    gameState = 'revive';
+    document.getElementById('hud').classList.add('hidden');
+    setTimeout(function() {
+      showOverlay('reviveOverlay');
+    }, 300);
+    return;
+  }
+
+  /* 正式结束 */
+  gameState = 'gameover';
+
+  /* 被邀请人完成一局后，给邀请人 +1 次抽奖（每人只算1次） */
+  maybeRecordInvite();
+
+  var isNewRecord = false;
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem(CONFIG.BEST_KEY, bestScore);
+    isNewRecord = true;
+  }
+
+  /* 提交分数到 Supabase（云端） + localStorage 保留最高分 */
+  saveLeaderboard(nickname, score);
+  sbSaveScore(nickname, score);
+
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalBest').textContent = bestScore;
+  document.getElementById('goPlayerName').textContent = '👑 ' + nickname;
+  document.getElementById('newRecordBadge').style.display = isNewRecord ? 'block' : 'none';
+  var reason = lives <= 0 ? '命用光啦！' : '时间到！';
+  document.getElementById('goSubtitle').textContent =
+    reason + (score >= 500 ? ' 切水果达人！' :
+    score >= 200 ? ' 不错的成绩！' : ' 再接再厉！');
+
+  document.getElementById('hud').classList.add('hidden');
+
+  setTimeout(function() {
+    showOverlay('gameoverOverlay');
+    /* 游戏结束后提示门店群二维码（若有配置） */
+    showStoreFlow();
+  }, 500);
+}
+
+/* ============================================================
+   广告复活流程
+   ============================================================ */
+
+/* 观看广告复活 */
+var currentAd = null;       // 当前播放的广告
+var adWatchStart = 0;       // 广告开始观看时间
+
+async function watchAdToRevive() {
+  /* 先显示广告播放器（加载中） */
+  var adPlayer = document.getElementById('adPlayer');
+  var adContent = document.getElementById('adContent');
+  var adCountdown = document.getElementById('adCountdown');
+  var adSkip = document.getElementById('adSkip');
+  var adClose = document.getElementById('adClose');
+
+  adContent.innerHTML = '<div style="color:rgba(255,255,255,0.4);font-size:16px;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid rgba(206,164,114,0.2);border-top-color:#CEA472;border-radius:50%;animation:adspin .8s linear infinite;margin-bottom:10px"></div><div>加载广告中...</div><style>@keyframes adspin{to{transform:rotate(360deg)}}</style></div>';
+  adCountdown.textContent = '';
+  adSkip.style.display = 'none';
+  adClose.style.display = 'none';
+  adPlayer.classList.add('show');
+
+  /* 隐藏复活弹窗 */
+  hideAllOverlays();
+
+  try {
+    var ad = await sbRandomAd();
+    currentAd = ad;
+    adWatchStart = Date.now();
+
+    if (!ad) {
+      /* 无广告，直接复活（开发阶段友好） */
+      adContent.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:16px;text-align:center;line-height:2">😴 暂无广告<br><span style="font-size:13px">直接复活继续游戏</span></div>';
+      setTimeout(function() {
+        closeAdAndRevive();
+      }, 1500);
+      return;
+    }
+
+    if (ad.type === 'image') {
+      /* 图片广告：先显示 loading，加载完再开始倒计时 */
+      adContent.innerHTML = '<div style="color:rgba(255,255,255,0.4);text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid rgba(206,164,114,0.2);border-top-color:#CEA472;border-radius:50%;animation:adspin .8s linear infinite"></div></div><style>@keyframes adspin{to{transform:rotate(360deg)}}</style>';
+
+      var img = new Image();
+      img.onload = function() {
+        /* 图片加载完成，显示并开始倒计时 */
+        adContent.innerHTML = '';
+        img.style.maxWidth = '100%';
+        img.style.maxHeight = '100%';
+        img.style.objectFit = 'contain';
+        adContent.appendChild(img);
+        startAdCountdown(10, function() {
+          adSkip.style.display = 'block';
+          adCountdown.textContent = '';
+        });
+      };
+      img.onerror = function() {
+        adContent.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:14px;text-align:center;line-height:2">⚠️ 广告加载失败<br><span style="font-size:13px">直接复活继续游戏</span></div>';
+        setTimeout(closeAdAndRevive, 1500);
+      };
+      img.src = ad.url;
+    } else {
+      /* 视频广告：preload + canplay 后再显示 */
+      adContent.innerHTML = '<div style="color:rgba(255,255,255,0.4);text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid rgba(206,164,114,0.2);border-top-color:#CEA472;border-radius:50%;animation:adspin .8s linear infinite"></div><div style="margin-top:8px;font-size:13px">视频缓冲中...</div></div><style>@keyframes adspin{to{transform:rotate(360deg)}}</style>';
+
+      adVideoEl = document.createElement('video');
+      adVideoEl.src = ad.url;
+      adVideoEl.preload = 'auto';
+      adVideoEl.autoplay = true;
+      adVideoEl.playsInline = true;
+      adVideoEl.muted = false;
+      adVideoEl.style.width = '100%';
+      adVideoEl.style.height = '100%';
+      adVideoEl.style.objectFit = 'contain';
+
+      /* 视频可以播放时再显示并开始倒计时 */
+      adVideoEl.addEventListener('canplay', function() {
+        adContent.innerHTML = '';
+        adContent.appendChild(adVideoEl);
+        adVideoEl.play().catch(function(){});
+        startAdCountdown(10, function() {
+          adSkip.style.display = 'block';
+          adCountdown.textContent = '';
+        });
+      }, { once: true });
+
+      /* 视频播放完毕也可关闭 */
+      adVideoEl.addEventListener('ended', function() {
+        if (adSkip.style.display === 'none') {
+          adSkip.style.display = 'block';
+          adCountdown.textContent = '';
+        }
+      });
+
+      /* 超时兜底：8秒还没 canplay，直接开始 */
+      setTimeout(function() {
+        if (adVideoEl && adContent.querySelector('video') === null) {
+          adContent.innerHTML = '';
+          adContent.appendChild(adVideoEl);
+          adVideoEl.play().catch(function(){});
+          startAdCountdown(10, function() {
+            adSkip.style.display = 'block';
+            adCountdown.textContent = '';
+          });
+        }
+      }, 8000);
+    }
+  } catch (e) {
+    /* 网络错误，直接复活 */
+    adContent.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:14px;text-align:center;line-height:2">⚠️ 广告加载失败<br><span style="font-size:13px">直接复活继续游戏</span></div>';
+    setTimeout(function() {
+      closeAdAndRevive();
+    }, 1500);
+  }
+}
+
+/* 图片/视频广告10秒倒计时 */
+function startAdCountdown(seconds, onDone) {
+  var remaining = seconds;
+  var cd = document.getElementById('adCountdown');
+  cd.textContent = remaining + ' 秒后可关闭';
+
+  if (adTimer) clearInterval(adTimer);
+  adTimer = setInterval(function() {
+    remaining--;
+    if (remaining <= 0) {
+      clearInterval(adTimer);
+      adTimer = null;
+      cd.textContent = '';
+      onDone();
+    } else {
+      cd.textContent = remaining + ' 秒后可关闭';
+    }
+  }, 1000);
+}
+
+/* 关闭广告并复活 */
+function closeAdAndRevive() {
+  /* 上报广告观看记录 */
+  var watchedSeconds = adWatchStart ? Math.round((Date.now() - adWatchStart) / 1000) : 0;
+  sbTrackAdView(currentAd, watchedSeconds);
+
+  /* 清理广告 */
+  var adPlayer = document.getElementById('adPlayer');
+  adPlayer.classList.remove('show');
+  document.getElementById('adContent').innerHTML = '';
+  document.getElementById('adSkip').style.display = 'none';
+  document.getElementById('adClose').style.display = 'none';
+  document.getElementById('adCountdown').textContent = '';
+  if (adTimer) { clearInterval(adTimer); adTimer = null; }
+  if (adVideoEl) { adVideoEl = null; }
+  currentAd = null;
+  adWatchStart = 0;
+
+  /* 复活 */
+  hasUsedRevive = true;
+  lives = 1;
+  combo = 0;
+
+  /* 清除屏幕上的炸弹 */
+  for (var i = peaches.length - 1; i >= 0; i--) {
+    if (peaches[i].type === 'BOMB') peaches.splice(i, 1);
+  }
+
+  updateLives();
+  document.getElementById('hud').classList.remove('hidden');
+  hideAllOverlays();
+  gameState = 'playing';
+  lastSpawn = Date.now() + 300;
+}
+
+/* 放弃复活，直接结束 */
+function skipRevive() {
+  hideAllOverlays();
+  /* 正式结束游戏 */
+  gameState = 'playing'; // 临时设为playing让endGame逻辑走通
+  lives = 0;
+  gameState = 'gameover';
+
+  /* 被邀请人完成一局后，给邀请人 +1 次抽奖（每人只算1次） */
+  maybeRecordInvite();
+
+  var isNewRecord = false;
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem(CONFIG.BEST_KEY, bestScore);
+    isNewRecord = true;
+  }
+
+  saveLeaderboard(nickname, score);
+  sbSaveScore(nickname, score);
+
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalBest').textContent = bestScore;
+  document.getElementById('goPlayerName').textContent = '👑 ' + nickname;
+  document.getElementById('newRecordBadge').style.display = isNewRecord ? 'block' : 'none';
+  document.getElementById('goSubtitle').textContent = '命用光啦！' + (score >= 500 ? ' 切水果达人！' :
+    score >= 200 ? ' 不错的成绩！' : ' 再接再厉！');
+
+  document.getElementById('hud').classList.add('hidden');
+
+  setTimeout(function() {
+    showOverlay('gameoverOverlay');
+    /* 游戏结束后进入门店流程（口令解锁/抽奖） */
+    showStoreFlow();
+  }, 300);
+}
+
+/* ============================================================
+   排行榜（Supabase 云端 + localStorage 本地兜底）
+   ============================================================ */
+function saveLeaderboard(name, sc) {
+  var lb = safeParse(localStorage.getItem(CONFIG.LB_KEY), []);
+  if (!Array.isArray(lb)) lb = [];
+  lb.push({ name: name, score: sc, date: Date.now() });
+  lb.sort(function(a, b) { return b.score - a.score; });
+  lb = lb.slice(0, 99);
+  localStorage.setItem(CONFIG.LB_KEY, JSON.stringify(lb));
+}
+
+function getLocalLeaderboard() {
+  var lb = safeParse(localStorage.getItem(CONFIG.LB_KEY), []);
+  return Array.isArray(lb) ? lb : [];
+}
+
+async function renderLeaderboard() {
+  var container = document.getElementById('leaderboardList');
+  container.innerHTML = '<div style="text-align:center;color:rgba(255,255,255,0.4);padding:30px 10px;"><div style="display:inline-block;width:28px;height:28px;border:3px solid rgba(206,164,114,0.3);border-top-color:#CEA472;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:10px"></div><div>加载云端排行榜...</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
+
+  var list = [];
+  var source = 'cloud';
+
+  try {
+    list = await sbFetchLeaderboard();
+    if (list.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.4);padding:30px 10px;">还没有记录，快来挑战吧！</p>';
+      return;
+    }
+  } catch (e) {
+    /* Supabase 失败，回退到本地 */
+    source = 'local';
+    list = getLocalLeaderboard();
+    if (list.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.4);padding:30px 10px;">还没有记录，快来挑战吧！</p>';
+      return;
+    }
+  }
+
+  var rc = ['gold', 'silver', 'bronze'];
+  var html = '';
+  if (source === 'local') {
+    html += '<div style="text-align:center;font-size:11px;color:rgba(255,152,0,0.6);margin-bottom:8px">⚠️ 云端连接失败，显示本地排行</div>';
+  }
+  list.slice(0, 99).forEach(function(item, i) {
+    var rankClass = i < 3 ? rc[i] : 'normal';
+    html += '<div class="lb-item">' +
+      '<div class="lb-rank ' + rankClass + '">' + (i + 1) + '</div>' +
+      '<div class="lb-name">' + escapeHtml(item.name || '秋客') + '</div>' +
+      '<div class="lb-score">' + (parseInt(item.score) || 0) + '</div>' +
+      '</div>';
+  });
+  container.innerHTML = html;
+}
+
+/* ============================================================
+   输入处理（Pointer Events 统一鼠标 + 触摸，低延迟）
+   ============================================================ */
+var isPointerDown = false;
+var lastPointerPos = null;
+
+function getPointerPos(e) {
+  var rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+/* 在两点间插入中间点，确保快速滑动不漏判碰撞 */
+function addTrailWithInterp(x, y) {
+  if (lastPointerPos) {
+    var dx = x - lastPointerPos.x;
+    var dy = y - lastPointerPos.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    /* 间距大于 8px 时插值，每 6px 补一个点 */
+    if (dist > 8) {
+      var steps = Math.ceil(dist / 6);
+      for (var s = 1; s <= steps; s++) {
+        var t = s / steps;
+        slashTrail.push({
+          x: lastPointerPos.x + dx * t,
+          y: lastPointerPos.y + dy * t,
+          life: 1
+        });
+      }
+      checkSlash();
+      lastPointerPos = { x: x, y: y };
+      if (slashTrail.length > 24) slashTrail.splice(0, slashTrail.length - 24);
+      return;
+    }
+  }
+  slashTrail.push({ x: x, y: y, life: 1 });
+  checkSlash();
+  lastPointerPos = { x: x, y: y };
+  if (slashTrail.length > 24) slashTrail.splice(0, slashTrail.length - 24);
+}
+
+function onPointerDown(e) {
+  if (gameState !== 'playing') return;
+  e.preventDefault();
+  isPointerDown = true;
+  ensureAudio();
+  lastPointerPos = null;
+  var pos = getPointerPos(e);
+  addTrailWithInterp(pos.x, pos.y);
+}
+
+function onPointerMove(e) {
+  if (gameState !== 'playing' || !isPointerDown) return;
+  e.preventDefault();
+  var pos = getPointerPos(e);
+  addTrailWithInterp(pos.x, pos.y);
+}
+
+function onPointerUp(e) {
+  isPointerDown = false;
+  lastPointerPos = null;
+}
+
+/* 统一使用 Pointer Events，比分别监听 touch/mouse 更低延迟 */
+canvas.addEventListener('pointerdown', onPointerDown, { passive: false });
+canvas.addEventListener('pointermove', onPointerMove, { passive: false });
+canvas.addEventListener('pointerup', onPointerUp, { passive: false });
+canvas.addEventListener('pointercancel', onPointerUp, { passive: false });
+canvas.addEventListener('pointerleave', onPointerUp, { passive: false });
+/* 阻止触摸默认行为（滚动、缩放），保证滑动零延迟 */
+canvas.style.touchAction = 'none';
+canvas.style.webkitTapHighlightColor = 'transparent';
+
+/* ============================================================
+   按钮事件
+   ============================================================ */
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+document.getElementById('showRankBtn').addEventListener('click', function() {
+  showOverlay('rankOverlay');
+  renderLeaderboard();
+});
+document.getElementById('backBtn').addEventListener('click', function() {
+  if (gameState === 'gameover') {
+    showOverlay('gameoverOverlay');
+  } else {
+    showOverlay('menuOverlay');
+  }
+});
+document.getElementById('rankBtn').addEventListener('click', function() {
+  showOverlay('rankOverlay');
+  renderLeaderboard();
+});
+
+/* 开始界面「去抽奖」按钮：隐藏开始界面，走完整门店抽奖流程 */
+document.getElementById('menuDrawBtn').addEventListener('click', async function() {
+  if (!STORE_ID) return;
+  /* 确保门店信息已加载（避免快速点击时 storeInfo 未就绪导致卡空白） */
+  if (!storeInfo) {
+    storeInfo = await fetchStoreInfo();
+    if (!storeInfo) return;
+  }
+  var m = document.getElementById('menuOverlay');
+  m.classList.add('hidden');
+  m.classList.remove('active');
+  showStoreFlow();
+});
+
+/* 广告复活按钮 */
+document.getElementById('watchAdBtn').addEventListener('click', watchAdToRevive);
+document.getElementById('skipReviveBtn').addEventListener('click', skipRevive);
+document.getElementById('adSkipBtn').addEventListener('click', closeAdAndRevive);
+document.getElementById('adCloseBtn').addEventListener('click', closeAdAndRevive);
+
+/* 门店口令解锁按钮 */
+document.getElementById('storeUnlockBtn').addEventListener('click', unlockAndDraw);
+document.getElementById('storePasscodeInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') unlockAndDraw();
+});
+
+/* 抽奖转盘按钮 */
+document.getElementById('drawSpinBtn').addEventListener('click', spinDraw);
+document.getElementById('drawAgainBtn').addEventListener('click', spinDraw);
+document.getElementById('drawCloseBtn').addEventListener('click', closeDraw);
+
+/* 刷新剩余抽奖次数按钮 */
+document.getElementById('drawRefreshBtn').addEventListener('click', async function(e) {
+  e.stopPropagation();
+  var btn = this;
+  btn.textContent = '⏳';
+  await updateDrawRemain();
+  btn.textContent = '🔄 刷新';
+});
+
+/* 复制邀请链接 */
+document.getElementById('drawShareBtn').addEventListener('click', function() {
+  var base = location.href.split('?')[0];
+  var shareUrl = base + '?store=' + encodeURIComponent(STORE_ID || '') + '&invite=1&inviter=' + encodeURIComponent(VISITOR_ID);
+  var invStr = '🍉 切水果大作战，快来和我一起玩！扫码进群还能抽奖～\n' + shareUrl;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(invStr).then(function() {
+      setDrawMsg('✅ 邀请链接已复制，快发给好友吧！');
+    }).catch(function() {
+      fallbackCopy(invStr);
+    });
+  } else {
+    fallbackCopy(invStr);
+  }
+});
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); setDrawMsg('✅ 邀请链接已复制，快发给好友吧！'); } catch(e) { setDrawMsg('复制失败，请长按手动复制'); }
+  document.body.removeChild(ta);
+}
+function setDrawMsg(msg) {
+  var r = document.getElementById('drawResult');
+  r.textContent = msg;
+  setTimeout(function() { if (r.textContent === msg) r.textContent = ''; }, 2500);
+}
+
+/* 昵称输入回车 */
+document.getElementById('nicknameInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') startGame();
+});
+
+/* ============================================================
+   初始化
+   ============================================================ */
+if (nickname) {
+  var nickInputInit = document.getElementById('nicknameInput');
+  nickInputInit.value = nickname;
+  nickInputInit.readOnly = true;
+  nickInputInit.style.opacity = '0.6';
+  nickInputInit.style.cursor = 'default';
+}
+
+/* 上报页面访问（PV/UV 统计） */
+sbTrackPageView();
+
+/* 预取门店信息（含群二维码） */
+preloadStore();
+
+/* 被邀请新人（?invite=1）：打开页面直接弹进群解锁弹窗，引导进群+抽奖（缩短环节，无需先玩游戏） */
+if (IS_INVITED && !isStoreUnlocked() && STORE_ID) {
+  (async function() {
+    var info = storeInfo || await fetchStoreInfo();
+    if (!info) return;
+    if (!isStoreUnlocked()) {
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('menuOverlay').classList.remove('active');
+      showUnlockOverlay();
+    }
+  })();
+}
+
+/* 启动游戏循环 */
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

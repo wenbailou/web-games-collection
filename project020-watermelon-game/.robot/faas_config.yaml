@@ -1,0 +1,16 @@
+version: '1.0'
+app:
+  appName: project020-watermelon-ga-y3mxp9
+  appNameCn: project020-watermelon-ga-y3mxp9
+  appId: 22620
+  functionId: lfc-71xy57pb
+  tenantId: okzdoo
+  tenantName: 不当行为项目
+deployment:
+  runtime: static
+  listenPort: 8080
+history:
+- timestamp: '2026-08-19T10:33:58.432085Z'
+  version: v1
+  status: success
+  url: https://lfc-71xy57pb.cnhb01-dev.fc.chj.cloud

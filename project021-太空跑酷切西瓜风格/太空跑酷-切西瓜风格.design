@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "page-space-runner",
+      "title": "太空跑酷",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751753600000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/space-runner.html",
+        "interactions": []
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "mobile",
+    "projectName": "太空跑酷-切西瓜风格",
+    "visualEditorEnabled": false
+  }
+}

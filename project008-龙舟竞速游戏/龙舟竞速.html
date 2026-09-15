@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>太空龙舟竞速</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: #0a0a1a;
+            min-height: 100vh;
+            font-family: 'Orbitron', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        
+        canvas { 
+            display: block; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+        }
+        
+        @font-face {
+            font-family: 'Orbitron';
+            src: url('https://fonts.gstatic.com/s/orbitron/v29/yMJMMIlzdpvBhQQL_SC3X9yhF25-T1nyGy6xpmIyXjU1pg.woff2') format('woff2');
+            font-weight: 400 900;
+            font-display: swap;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none; z-index: 10;
+            background: rgba(10, 10, 26, 0.85);
+            backdrop-filter: blur(15px);
+        }
+        .overlay.active { pointer-events: auto; }
+        
+        .panel {
+            background: linear-gradient(135deg, rgba(30, 30, 60, 0.95) 0%, rgba(20, 20, 50, 0.98) 100%);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            box-shadow: 
+                0 0 40px rgba(0, 255, 255, 0.15),
+                0 0 80px rgba(0, 255, 255, 0.08),
+                inset 0 0 40px rgba(0, 255, 255, 0.05);
+            padding: 40px 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.15), 0 0 80px rgba(0, 255, 255, 0.08), inset 0 0 40px rgba(0, 255, 255, 0.05); }
+            50% { box-shadow: 0 0 50px rgba(0, 255, 255, 0.25), 0 0 100px rgba(0, 255, 255, 0.12), inset 0 0 50px rgba(0, 255, 255, 0.08); }
+        }
+        
+        .panel h1 {
+            font-size: 32px; font-weight: bold;
+            background: linear-gradient(135deg, #00ffff 0%, #00ff88 50%, #00ffff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px; letter-spacing: 4px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+        
+        .panel h1 .title-icon { font-size: 28px; -webkit-text-fill-color: #00ffff; text-shadow: 0 0 30px rgba(0, 255, 255, 0.8); }
+        
+        .panel .subtitle {
+            font-size: 14px; color: #88ccff; margin-bottom: 20px;
+            font-weight: 500; letter-spacing: 2px;
+        }
+        
+        .panel input[type="text"] {
+            width: 100%; padding: 14px 18px;
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            background: rgba(0, 0, 0, 0.4);
+            font-size: 16px; text-align: center;
+            outline: none; color: #00ffff;
+            border-radius: 15px;
+            margin-bottom: 18px;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+        .panel input[type="text"]:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+        .panel input[type="text"]::placeholder { color: rgba(0, 255, 255, 0.4); }
+        
+        .btn {
+            display: inline-block;
+            padding: 14px 40px;
+            border: 2px solid #00ffff;
+            font-size: 16px; font-weight: bold;
+            cursor: pointer; margin-top: 10px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(0, 150, 150, 0.2) 100%);
+            color: #00ffff;
+            border-radius: 30px;
+            box-shadow: 
+                inset 0 2px 0 rgba(255, 255, 255, 0.2),
+                0 0 30px rgba(0, 255, 255, 0.3);
+            font-family: inherit;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                inset 0 2px 0 rgba(255, 255, 255, 0.3),
+                0 0 50px rgba(0, 255, 255, 0.5);
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2) 0%, rgba(0, 150, 150, 0.3) 100%);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn-secondary {
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #aaa;
+            background: linear-gradient(135deg, rgba(100, 100, 100, 0.2) 0%, rgba(80, 80, 80, 0.3) 100%);
+            box-shadow: 0 0 20px rgba(100, 100, 100, 0.2);
+            margin-right: 12px;
+        }
+        .btn-secondary:hover {
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
+        }
+        
+        .distance-display {
+            font-size: 48px; font-weight: bold;
+            background: linear-gradient(135deg, #00ffff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 18px 0;
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+        }
+        
+        .emoji-row { 
+            display: flex; gap: 15px; 
+            justify-content: center; 
+            margin: 20px 0; 
+            font-size: 32px; 
+        }
+        
+        .button-group { 
+            display: flex; 
+            gap: 10px; 
+            justify-content: center; 
+            margin-top: 18px; 
+            flex-wrap: wrap;
+        }
+        
+        .level-badge {
+            display: inline-block;
+            padding: 8px 24px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2) 0%, rgba(0, 150, 150, 0.3) 100%);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            color: #00ffff;
+            border-radius: 25px;
+            font-size: 13px; font-weight: bold;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+        }
+        
+        .tip {
+            font-size: 12px; color: #6688aa; margin-top: 15px;
+            font-weight: 500;
+        }
+        
+        .stats {
+            margin: 18px 0;
+            font-size: 14px;
+            color: #88ccff;
+            line-height: 2;
+            text-align: left;
+            padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .stats-row {
+            display: flex; justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed rgba(0, 255, 255, 0.15);
+        }
+        .stats-row:last-child { border-bottom: none; }
+        .stats-row span:last-child { font-weight: bold; color: #00ffff; }
+        
+        .success { color: #00ff88 !important; }
+        .fail { color: #ff4444 !important; }
+        
+        @media (max-width: 450px) {
+            .panel { padding: 35px 25px; }
+            .panel h1 { font-size: 26px; }
+            .distance-display { font-size: 38px; }
+            .btn { padding: 12px 32px; font-size: 14px; }
+            .emoji-row { font-size: 26px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div class="overlay active" id="startOverlay">
+        <div class="panel">
+            <h1><span class="title-icon">🚀</span>太空龙舟<span class="title-icon">🐲</span></h1>
+            <div class="subtitle">SPACE DRAGON BOAT RACING</div>
+            <div class="emoji-row">
+                <span>🌌</span><span>⭐</span><span>🚀</span><span>🌠</span><span>🌟</span>
+            </div>
+            <input type="text" id="nickname" placeholder="输入你的呼号" maxlength="10">
+            <button class="btn" id="startBtn">▶ 开始任务</button>
+            <div class="tip">💡 移动鼠标/触摸屏幕控制龙舟</div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="levelCompleteOverlay" style="display: none;">
+        <div class="panel">
+            <div id="levelCompleteContent"></div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="allCompleteOverlay" style="display: none;">
+        <div class="panel">
+            <div class="emoji-row" style="font-size: 44px; margin-bottom: 8px;">
+                <span>🏆</span>
+            </div>
+            <h1 style="font-size: 28px;">任务完成！</h1>
+            <div class="subtitle" id="allCompletePlayer"></div>
+            <div class="distance-display" id="totalDistanceDisplay"></div>
+            <div class="stats" id="allCompleteStats"></div>
+            <button class="btn" id="restartAllBtn">🔄 重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+        
+        const LEVELS = [
+            { level: 1, name: '初入太空', duration: 60, targetDistance: 500, baseSpeed: 3, spawnInterval: 1500, obstacles: ['☄️', '🪨'], speedDecay: 0.3 },
+            { level: 2, name: '星际穿越', duration: 60, targetDistance: 1000, baseSpeed: 5, spawnInterval: 1200, obstacles: ['☄️', '🪨', '🛸', '👾'], speedDecay: 0.35 },
+            { level: 3, name: '银河竞速', duration: 60, targetDistance: 1500, baseSpeed: 7, spawnInterval: 800, obstacles: ['☄️', '🪨', '🛸', '👾', '🌀', '💀'], speedDecay: 0.4 }
+        ];
+        
+        const OBSTACLE_EFFECTS = {
+            '☄️': { decay: 0.3, name: '流星' },
+            '🪨': { decay: 0.25, name: '陨石' },
+            '🛸': { decay: 0.35, name: '飞碟', moving: true },
+            '👾': { decay: 0.4, name: '外星人', moving: true },
+            '🌀': { decay: 0.5, name: '黑洞', moving: true, stun: true },
+            '💀': { decay: 0.6, name: '骷髅星' }
+        };
+        
+        let gameState = 'menu';
+        let currentLevel = 0;
+        let distance = 0;
+        let timeLeft = 0;
+        let gameStartTime = 0;
+        let lastSpawnTime = 0;
+        let playerName = '';
+        let levelResults = [];
+        let totalDistance = 0;
+        
+        let currentSpeed = 0;
+        let speedMultiplier = 1;
+        let speedRecoveryTimer = 0;
+        let stunTimer = 0;
+        let lastFrameTime = 0;
+        
+        const dragonBoat = { x: W / 2, y: H - 120, targetX: W / 2, width: 100, height: 60 };
+        let obstacles = [];
+        let particles = [];
+        let floatingTexts = [];
+        let stars = [];
+        let meteors = [];
+        
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 150; i++) {
+                stars.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    size: Math.random() * 2 + 0.5,
+                    alpha: Math.random() * 0.8 + 0.2,
+                    twinkleSpeed: Math.random() * 0.02 + 0.01,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        initStars();
+        
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            dragonBoat.x = Math.min(Math.max(dragonBoat.x, 60), W - 60);
+            dragonBoat.targetX = Math.min(Math.max(dragonBoat.targetX, 60), W - 60);
+            dragonBoat.y = H - 120;
+            initStars();
+        }
+        window.addEventListener('resize', resize);
+        
+        function drawSpaceBackground(timestamp) {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, '#0a0a20');
+            bgGrad.addColorStop(0.3, '#0d0d30');
+            bgGrad.addColorStop(0.6, '#0a0a25');
+            bgGrad.addColorStop(1, '#050515');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+            
+            stars.forEach(star => {
+                star.twinklePhase += star.twinkleSpeed;
+                const alpha = star.alpha * (0.5 + 0.5 * Math.sin(star.twinklePhase));
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.fill();
+                
+                if (alpha > 0.8) {
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 255, 255, ${alpha * 0.2})`;
+                    ctx.fill();
+                }
+            });
+            
+            if (gameState === 'playing' && Math.random() < 0.005) {
+                meteors.push({
+                    x: Math.random() * W,
+                    y: -20,
+                    speed: 8 + Math.random() * 6,
+                    angle: Math.PI / 4 + (Math.random() - 0.5) * 0.3,
+                    length: 80 + Math.random() * 60
+                });
+            }
+            
+            meteors = meteors.filter(m => {
+                m.x += Math.cos(m.angle) * m.speed;
+                m.y += Math.sin(m.angle) * m.speed;
+                
+                const gradient = ctx.createLinearGradient(
+                    m.x - Math.cos(m.angle) * m.length,
+                    m.y - Math.sin(m.angle) * m.length,
+                    m.x, m.y
+                );
+                gradient.addColorStop(0, 'rgba(0, 255, 255, 0)');
+                gradient.addColorStop(0.5, 'rgba(0, 255, 255, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0.9)');
+                
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(m.x - Math.cos(m.angle) * m.length, m.y - Math.sin(m.angle) * m.length);
+                ctx.lineTo(m.x, m.y);
+                ctx.stroke();
+                
+                return m.y < H + 100 && m.x < W + 100;
+            });
+            
+            ctx.fillStyle = 'rgba(0, 100, 150, 0.03)';
+            for (let i = 0; i < 5; i++) {
+                const nebulaX = (i * 300 + timestamp * 0.01) % (W + 200) - 100;
+                const nebulaY = H * 0.3 + i * 150;
+                ctx.beginPath();
+                ctx.ellipse(nebulaX, nebulaY, 80, 40, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            if (gameState === 'playing') {
+                for (let i = 0; i < 2; i++) {
+                    const trailX = dragonBoat.x - 30 + i * 60;
+                    const trailY = dragonBoat.y + 50;
+                    const trailAlpha = 0.2 - Math.random() * 0.1;
+                    
+                    ctx.beginPath();
+                    ctx.arc(trailX + (Math.random() - 0.5) * 20, trailY + Math.random() * 30, 3 + Math.random() * 4, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 255, 255, ${trailAlpha})`;
+                    ctx.fill();
+                }
+            }
+        }
+        
+        function drawDragonBoat(timestamp) {
+            const bob = Math.sin(timestamp * 0.004) * 3;
+            const x = dragonBoat.x;
+            const y = dragonBoat.y + bob;
+            
+            ctx.save();
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 30;
+            
+            ctx.font = '100px "Apple Color Emoji", "Segoe UI Emoji", Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillText('🐲', x - 85, y - 10);
+            ctx.fillText('🚀', x, y + 8);
+            
+            ctx.restore();
+            
+            ctx.font = '24px "Apple Color Emoji", "Segoe UI Emoji", Arial';
+            const flameOffset1 = Math.sin(timestamp * 0.015) * 5;
+            const flameOffset2 = Math.sin(timestamp * 0.018 + 1) * 5;
+            ctx.fillText('🔥', x - 55 + flameOffset1, y + 38);
+            ctx.fillText('🔥', x + 45 - flameOffset2, y + 35);
+            ctx.fillText('✨', x - 65, y + 48);
+            ctx.fillText('✨', x + 55, y + 45);
+        }
+        
+        function drawObstacles() {
+            const emojiFont = '80px "Apple Color Emoji", "Segoe UI Emoji", Arial';
+            ctx.font = emojiFont;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            obstacles.forEach(obs => {
+                ctx.save();
+                ctx.translate(obs.x, obs.y);
+                ctx.rotate(obs.rotation || 0);
+                
+                ctx.shadowColor = '#ff6666';
+                ctx.shadowBlur = 25;
+                
+                ctx.fillText(obs.emoji, 0, 0);
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawParticles() {
+            const emojiFont = '24px "Apple Color Emoji", "Segoe UI Emoji", Arial';
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.15;
+                p.life--;
+                
+                ctx.save();
+                ctx.globalAlpha = p.life / 30;
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 15;
+                
+                ctx.font = emojiFont;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.emoji, p.x, p.y);
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawFloatingTexts() {
+            floatingTexts = floatingTexts.filter(t => t.life > 0);
+            floatingTexts.forEach(txt => {
+                txt.y -= 2;
+                txt.life--;
+                
+                ctx.save();
+                ctx.globalAlpha = txt.life / 40;
+                ctx.shadowColor = txt.color;
+                ctx.shadowBlur = 20;
+                
+                ctx.font = 'bold 26px "Microsoft YaHei", Arial';
+                ctx.fillStyle = txt.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(txt.text, txt.x, txt.y);
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawUI() {
+            if (gameState !== 'playing') return;
+            
+            const level = LEVELS[currentLevel];
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(W / 2 - 170, 20, 340, 100, 15);
+            else ctx.rect(W / 2 - 170, 20, 340, 100);
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(W / 2 - 170, 20, 340, 100, 15);
+            else ctx.rect(W / 2 - 170, 20, 340, 100);
+            ctx.stroke();
+            
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 10;
+            
+            ctx.fillStyle = '#00cccc';
+            ctx.font = 'bold 14px "Microsoft YaHei", Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`任务${level.level}: ${level.name}`, W / 2, 45);
+            
+            ctx.font = 'bold 26px "Microsoft YaHei", Arial';
+            ctx.textAlign = 'left';
+            const distanceColor = distance >= level.targetDistance ? '#00ff88' : '#00ffff';
+            ctx.fillStyle = distanceColor;
+            ctx.fillText(`🌌 ${Math.floor(distance)}m`, W / 2 - 150, 80);
+            
+            ctx.font = 'bold 22px "Microsoft YaHei", Arial';
+            const timeColor = timeLeft <= 10 ? '#ff4444' : '#00cccc';
+            ctx.fillStyle = timeColor;
+            ctx.fillText(`⏱️ ${Math.ceil(timeLeft)}s`, W / 2 + 40, 80);
+            
+            ctx.font = '14px "Microsoft YaHei", Arial';
+            ctx.fillStyle = '#66aacc';
+            ctx.textAlign = 'center';
+            const speedPercent = Math.round(speedMultiplier * 100);
+            ctx.fillText(`目标: ${level.targetDistance}m | 能量: ${speedPercent}%`, W / 2, 105);
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        function spawnObstacle() {
+            const level = LEVELS[currentLevel];
+            const emoji = level.obstacles[Math.floor(Math.random() * level.obstacles.length)];
+            const effect = OBSTACLE_EFFECTS[emoji];
+            
+            obstacles.push({
+                x: Math.random() * (W - 100) + 50,
+                y: -60,
+                emoji: emoji,
+                speedDecay: effect.decay,
+                rotation: (Math.random() - 0.5) * 0.5,
+                rotationSpeed: (Math.random() - 0.5) * 0.03,
+                moving: effect.moving || false,
+                stun: effect.stun || false,
+                moveDir: Math.random() > 0.5 ? 1 : -1,
+                moveSpeed: effect.moving ? 1.5 + Math.random() : 0
+            });
+        }
+        
+        function createParticles(x, y, emoji, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2;
+                const speed = 2 + Math.random() * 3;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    emoji: emoji,
+                    life: 30
+                });
+            }
+        }
+        
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({ x: x, y: y, text: text, color: color, life: 40 });
+        }
+        
+        function checkCollision(obs) {
+            const boatLeft = dragonBoat.x - dragonBoat.width / 2;
+            const boatRight = dragonBoat.x + dragonBoat.width / 2;
+            const boatTop = dragonBoat.y - dragonBoat.height / 2;
+            const boatBottom = dragonBoat.y + dragonBoat.height / 2;
+            
+            const obsSize = 55;
+            const obsLeft = obs.x - obsSize / 2;
+            const obsRight = obs.x + obsSize / 2;
+            const obsTop = obs.y - obsSize / 2;
+            const obsBottom = obs.y + obsSize / 2;
+            
+            return !(boatRight < obsLeft || boatLeft > obsRight || 
+                     boatBottom < obsTop || boatTop > obsBottom);
+        }
+        
+        function update(deltaTime, timestamp) {
+            if (gameState !== 'playing') return;
+            
+            const level = LEVELS[currentLevel];
+            
+            const diff = dragonBoat.targetX - dragonBoat.x;
+            if (stunTimer <= 0) {
+                dragonBoat.x += diff * 0.15;
+            }
+            dragonBoat.x = Math.max(60, Math.min(W - 60, dragonBoat.x));
+            
+            if (speedRecoveryTimer > 0) {
+                speedRecoveryTimer -= deltaTime;
+                if (speedRecoveryTimer <= 0) {
+                    speedMultiplier = Math.min(1, speedMultiplier + 0.02);
+                    if (speedMultiplier < 1) speedRecoveryTimer = 100;
+                }
+            }
+            
+            if (stunTimer > 0) {
+                stunTimer -= deltaTime;
+            }
+            
+            currentSpeed = level.baseSpeed * speedMultiplier;
+            distance += currentSpeed * deltaTime * 0.01;
+            
+            obstacles = obstacles.filter(obs => {
+                obs.y += currentSpeed * 0.6 + 2;
+                obs.rotation += obs.rotationSpeed;
+                
+                if (obs.moving) {
+                    obs.x += obs.moveDir * obs.moveSpeed;
+                    if (obs.x < 40 || obs.x > W - 40) {
+                        obs.moveDir *= -1;
+                    }
+                }
+                
+                if (checkCollision(obs)) {
+                    speedMultiplier = Math.max(0.2, speedMultiplier - obs.speedDecay);
+                    speedRecoveryTimer = 800;
+                    
+                    if (obs.stun) {
+                        stunTimer = 1000;
+                        createFloatingText(obs.x, obs.y - 20, '⚡ 能量流失!', '#ff8800');
+                    } else {
+                        createFloatingText(obs.x, obs.y - 20, `-${Math.round(obs.speedDecay * 100)}%`, '#ff4444');
+                    }
+                    createParticles(obs.x, obs.y, '💥', 8);
+                    return false;
+                }
+                
+                return obs.y < H + 80;
+            });
+            
+            if (timestamp - lastSpawnTime > level.spawnInterval) {
+                spawnObstacle();
+                lastSpawnTime = timestamp;
+            }
+            
+            timeLeft = level.duration - (timestamp - gameStartTime) / 1000;
+            if (timeLeft <= 0) {
+                endLevel();
+            }
+        }
+        
+        function endLevel() {
+            gameState = 'levelComplete';
+            const level = LEVELS[currentLevel];
+            const passed = distance >= level.targetDistance;
+            
+            levelResults.push({
+                level: level.level,
+                name: level.name,
+                distance: distance,
+                target: level.targetDistance,
+                passed: passed
+            });
+            totalDistance += distance;
+            
+            if (passed && currentLevel === LEVELS.length - 1) {
+                showAllComplete();
+                return;
+            }
+            
+            let statsHTML = `
+                <div class="stats-row"><span>🌌 航行</span><span class="${passed ? 'success' : 'fail'}">${Math.floor(distance)}m</span></div>
+                <div class="stats-row"><span>🎯 目标</span><span>${level.targetDistance}m</span></div>
+            `;
+            
+            let buttonsHTML = '';
+            if (passed && currentLevel < LEVELS.length - 1) {
+                buttonsHTML = `
+                    <div class="button-group">
+                        <button class="btn btn-secondary" id="retryBtn">🔄 重试</button>
+                        <button class="btn" id="nextLevelBtn">▶ 下一关</button>
+                    </div>
+                `;
+            } else if (!passed) {
+                buttonsHTML = `<button class="btn" id="retryBtn">🔄 再试一次</button>`;
+            }
+            
+            const resultContent = document.getElementById('levelCompleteContent');
+            const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+            
+            if (resultContent) {
+                resultContent.innerHTML = `
+                    <div class="level-badge">任务${level.level}: ${level.name}</div>
+                    <div class="emoji-row" style="font-size: 40px; margin: 12px 0;">
+                        <span>${passed ? '🎉' : '💪'}</span>
+                    </div>
+                    <h1 style="font-size: 26px; color: ${passed ? '#00ff88' : '#00ffff'};">
+                        ${passed ? '任务完成！' : '继续加油！'}
+                    </h1>
+                    <div class="distance-display">${Math.floor(distance)}m</div>
+                    <div class="subtitle">目标: ${level.targetDistance}m</div>
+                    <div class="stats">${statsHTML}</div>
+                    ${buttonsHTML}
+                `;
+                
+                setTimeout(() => {
+                    const retryBtn = document.getElementById('retryBtn');
+                    if (retryBtn) retryBtn.onclick = restartLevel;
+                    const nextLevelBtn = document.getElementById('nextLevelBtn');
+                    if (nextLevelBtn) nextLevelBtn.onclick = nextLevel;
+                }, 100);
+            }
+            
+            if (levelCompleteOverlay) {
+                levelCompleteOverlay.style.display = 'flex';
+                levelCompleteOverlay.classList.add('active');
+            }
+        }
+        
+        function showAllComplete() {
+            gameState = 'allComplete';
+            
+            document.getElementById('levelCompleteOverlay').style.display = 'none';
+            document.getElementById('levelCompleteOverlay').classList.remove('active');
+            
+            const overlay = document.getElementById('allCompleteOverlay');
+            document.getElementById('allCompletePlayer').textContent = playerName ? `${playerName}，任务圆满完成！` : '任务圆满完成！';
+            document.getElementById('totalDistanceDisplay').textContent = `${Math.floor(totalDistance)}m`;
+            
+            let statsHTML = '';
+            levelResults.forEach(r => {
+                statsHTML += `<div class="stats-row"><span>任务${r.level}</span><span class="${r.passed ? 'success' : 'fail'}">${Math.floor(r.distance)}m ${r.passed ? '✓' : '✗'}</span></div>`;
+            });
+            document.getElementById('allCompleteStats').innerHTML = statsHTML;
+            
+            overlay.style.display = 'flex';
+            overlay.classList.add('active');
+        }
+        
+        function restartLevel() {
+            distance = 0;
+            timeLeft = LEVELS[currentLevel].duration;
+            speedMultiplier = 1;
+            speedRecoveryTimer = 0;
+            stunTimer = 0;
+            lastSpawnTime = performance.now();
+            gameStartTime = performance.now();
+            obstacles = [];
+            particles = [];
+            floatingTexts = [];
+            meteors = [];
+            dragonBoat.x = W / 2;
+            dragonBoat.targetX = W / 2;
+            gameState = 'playing';
+            
+            document.getElementById('levelCompleteOverlay').style.display = 'none';
+            document.getElementById('levelCompleteOverlay').classList.remove('active');
+        }
+        
+        function nextLevel() {
+            currentLevel++;
+            distance = 0;
+            timeLeft = LEVELS[currentLevel].duration;
+            speedMultiplier = 1;
+            speedRecoveryTimer = 0;
+            stunTimer = 0;
+            lastSpawnTime = performance.now();
+            gameStartTime = performance.now();
+            obstacles = [];
+            particles = [];
+            floatingTexts = [];
+            meteors = [];
+            dragonBoat.x = W / 2;
+            dragonBoat.targetX = W / 2;
+            gameState = 'playing';
+            
+            document.getElementById('levelCompleteOverlay').style.display = 'none';
+            document.getElementById('levelCompleteOverlay').classList.remove('active');
+        }
+        
+        function startGame() {
+            const nicknameInput = document.getElementById('nickname');
+            playerName = nicknameInput ? (nicknameInput.value || '宇航员') : '宇航员';
+            currentLevel = 0;
+            distance = 0;
+            totalDistance = 0;
+            levelResults = [];
+            timeLeft = LEVELS[currentLevel].duration;
+            speedMultiplier = 1;
+            speedRecoveryTimer = 0;
+            stunTimer = 0;
+            lastSpawnTime = performance.now();
+            gameStartTime = performance.now();
+            obstacles = [];
+            particles = [];
+            floatingTexts = [];
+            meteors = [];
+            dragonBoat.x = W / 2;
+            dragonBoat.targetX = W / 2;
+            gameState = 'playing';
+            
+            document.getElementById('startOverlay').style.display = 'none';
+            document.getElementById('startOverlay').classList.remove('active');
+        }
+        
+        function restartAll() {
+            document.getElementById('allCompleteOverlay').style.display = 'none';
+            document.getElementById('allCompleteOverlay').classList.remove('active');
+            document.getElementById('startOverlay').style.display = 'flex';
+            document.getElementById('startOverlay').classList.add('active');
+            gameState = 'menu';
+        }
+        
+        document.addEventListener('keydown', e => {
+            if (gameState !== 'playing') return;
+            const moveSpeed = 50;
+            if (e.key === 'ArrowLeft' || e.key === 'a') {
+                dragonBoat.targetX = Math.max(60, dragonBoat.targetX - moveSpeed);
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd') {
+                dragonBoat.targetX = Math.min(W - 60, dragonBoat.targetX + moveSpeed);
+            }
+        });
+        
+        document.addEventListener('mousemove', e => {
+            if (gameState !== 'playing') return;
+            dragonBoat.targetX = Math.max(60, Math.min(W - 60, e.clientX));
+        });
+        
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            if (gameState !== 'playing') return;
+            dragonBoat.targetX = Math.max(60, Math.min(W - 60, e.touches[0].clientX));
+        });
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('startBtn').onclick = startGame;
+            document.getElementById('restartAllBtn').onclick = restartAll;
+        });
+        
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const deltaTime = timestamp - lastFrameTime;
+            lastFrameTime = timestamp;
+            
+            drawSpaceBackground(timestamp);
+            
+            if (gameState === 'playing') {
+                drawParticles();
+                drawFloatingTexts();
+                drawObstacles();
+                drawDragonBoat(timestamp);
+                drawUI();
+                update(deltaTime, timestamp);
+            } else if (gameState === 'menu' || gameState === 'levelComplete' || gameState === 'allComplete') {
+                drawDragonBoat(timestamp);
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>切西瓜大作战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:linear-gradient(180deg,#87CEEB 0%,#98FB98 100%);overflow:hidden;font-family:'Comic Sans MS','Microsoft YaHei',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%}
+
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10;background:rgba(0,0,0,0.4);backdrop-filter:blur(6px)}
+.overlay.active{pointer-events:auto}
+.overlay.hidden{display:none}
+
+.panel{background:linear-gradient(180deg,#FFE4B5 0%,#FFDAB9 100%);border:5px solid #D2691E;border-radius:20px;box-shadow:inset 0 0 0 3px #FFF8DC,0 8px 0 #8B4513,0 12px 30px rgba(0,0,0,0.3);padding:28px 24px;text-align:center;max-width:380px;width:90%;animation:panelIn .4s ease-out;color:#5D4037}
+@keyframes panelIn{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* ===== Welcome / Nickname Screen ===== */
+.welcome-overlay{background:linear-gradient(180deg,rgba(135,206,235,0.6) 0%,rgba(152,250,152,0.6) 100%);backdrop-filter:blur(10px);z-index:20}
+.welcome-overlay.active{pointer-events:auto}
+.welcome-panel{background:linear-gradient(180deg,#FFF8E7 0%,#FFEFD5 100%);border:4px solid #D2691E;border-radius:24px;box-shadow:inset 0 0 0 3px #FFF8DC,0 8px 0 #8B4513,0 16px 40px rgba(0,0,0,0.25);padding:36px 28px;text-align:center;max-width:400px;width:88%;animation:welcomeIn .6s cubic-bezier(.34,1.56,.64,1);color:#5D4037}
+@keyframes welcomeIn{from{opacity:0;transform:translateY(30px) scale(.85) rotate(-2deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+
+.welcome-hero{position:relative;margin-bottom:16px}
+.welcome-hero .wm-stack{font-size:56px;animation:heroFloat 2s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.15))}
+@keyframes heroFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.welcome-hero .sparkle{position:absolute;width:8px;height:8px;border-radius:50%;animation:sparkle 1.5s ease-in-out infinite}
+.sparkle:nth-child(2){top:0;right:20%;background:#FFD700;animation-delay:0s}
+.sparkle:nth-child(3){top:30%;left:5%;background:#FF6B6B;animation-delay:.3s}
+.sparkle:nth-child(4){bottom:10%;right:10%;background:#90EE90;animation-delay:.6s}
+.sparkle:nth-child(5){top:10%;left:30%;background:#87CEEB;animation-delay:.9s}
+@keyframes sparkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1.3)}}
+
+.welcome-title{font-size:36px;font-weight:900;background:linear-gradient(135deg,#D2691E 0%,#FF6347 50%,#D2691E 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;letter-spacing:3px;position:relative}
+.welcome-title::after{content:'';display:block;width:60%;height:3px;background:linear-gradient(90deg,transparent,#D2691E,transparent);margin:8px auto 0;border-radius:2px}
+.welcome-subtitle{font-size:15px;color:#A0522D;margin-bottom:24px;font-weight:600}
+
+.nickname-section{margin-bottom:20px}
+.nickname-section label{display:block;font-size:14px;color:#8B4513;margin-bottom:8px;font-weight:700;text-align:left;padding-left:4px}
+.nickname-wrap{position:relative}
+.nickname-wrap input{width:100%;padding:14px 48px 14px 18px;border:3px solid #D2691E;background:#FFF8DC;font-size:18px;text-align:center;outline:none;color:#5D4037;font-family:inherit;transition:all .25s;border-radius:14px;letter-spacing:1px}
+.nickname-wrap input::placeholder{color:#C4A882;font-size:15px}
+.nickname-wrap input:focus{border-color:#FF6347;box-shadow:0 0 0 4px rgba(255,99,71,0.15),0 0 20px rgba(255,99,71,0.1);background:#fff}
+.nickname-emoji{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;animation:emojiWave 2s ease-in-out infinite;pointer-events:none}
+@keyframes emojiWave{0%,100%{transform:translateY(-50%) rotate(0)}25%{transform:translateY(-50%) rotate(15deg)}75%{transform:translateY(-50%) rotate(-15deg)}}
+.nickname-hint{text-align:left;font-size:12px;color:#A0522D;padding:6px 4px 0;opacity:0.7}
+
+.welcome-btn{display:inline-flex;align-items:center;gap:8px;padding:14px 40px;border:3px solid #D2691E;font-size:18px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;letter-spacing:2px;background:linear-gradient(135deg,#FF6347 0%,#FF8C69 100%);color:#fff;border-radius:16px;box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 5px 0 #8B4513,0 8px 20px rgba(0,0,0,0.2);width:100%;justify-content:center}
+.welcome-btn:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 7px 0 #8B4513,0 12px 28px rgba(0,0,0,0.25);background:linear-gradient(135deg,#FF7F50 0%,#FFA07A 100%)}
+.welcome-btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 2px 0 #8B4513}
+.welcome-btn .arrow{transition:transform .2s;display:inline-block}
+.welcome-btn:hover .arrow{transform:translateX(4px)}
+.skip-link{display:inline-block;margin-top:14px;font-size:13px;color:#A0522D;cursor:pointer;opacity:0.6;transition:opacity .2s;text-decoration:underline;text-underline-offset:3px}
+.skip-link:hover{opacity:1}
+
+/* ===== Main Menu ===== */
+.panel h1{font-size:34px;font-weight:900;color:#D2691E;text-shadow:2px 2px 0 #FFF8DC,4px 4px 0 rgba(0,0,0,0.1);margin-bottom:6px;letter-spacing:2px}
+.panel .sub{font-size:14px;color:#8B4513;margin-bottom:18px}
+
+.player-badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(255,255,255,0.6),rgba(255,248,220,0.6));border:2px solid #DEB887;border-radius:30px;padding:8px 18px;margin-bottom:18px;font-size:14px;color:#5D4037;font-weight:600}
+.player-badge .player-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#FF6347,#FF8C69);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+
+.btn{display:inline-block;padding:12px 32px;border:3px solid #D2691E;font-size:16px;font-weight:700;cursor:pointer;transition:all .15s;margin-top:12px;font-family:inherit;letter-spacing:1px;background:#FF6347;color:#fff;border-radius:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 4px 0 #8B4513,0 6px 12px rgba(0,0,0,0.2)}
+.btn:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 6px 0 #8B4513,0 8px 16px rgba(0,0,0,0.25)}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 2px 0 #8B4513}
+.btn.secondary{background:#90EE90;border-color:#228B22;box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 4px 0 #006400,0 6px 12px rgba(0,0,0,0.2)}
+.btn.secondary:hover{box-shadow:inset 0 2px 0 rgba(255,255,255,0.3),0 6px 0 #006400,0 8px 16px rgba(0,0,0,0.25)}
+.btn.secondary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 2px 0 #006400}
+
+/* ===== HUD ===== */
+.hud{position:absolute;top:0;left:0;width:100%;pointer-events:none;z-index:5;padding:14px 20px;display:flex;justify-content:space-between;align-items:flex-start}
+.hud.hidden{display:none}
+.hud-left,.hud-right{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.hud-right{align-items:flex-end}
+.hud-item{background:rgba(255,255,255,0.85);border:3px solid #D2691E;border-radius:12px;padding:6px 14px;color:#5D4037;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap}
+.hud-item.score{font-size:22px;color:#FF6347}
+.hud-item.best{color:#228B22}
+.hud-item.player{font-size:13px;color:#8B4513;background:rgba(255,248,220,0.85);border-color:#DEB887;padding:4px 12px;border-radius:20px}
+
+.score-popup{position:absolute;font-size:24px;font-weight:900;color:#FFD700;text-shadow:2px 2px 0 #FF6347;pointer-events:none;animation:scorePop .8s ease-out forwards;z-index:6}
+@keyframes scorePop{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(1.3)}}
+
+/* ===== Leaderboard ===== */
+.rank-source{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-size:12px;color:#8B4513;opacity:0.8}
+.rank-source .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rank-source .dot.local{background:#FF9800;box-shadow:0 0 6px rgba(255,152,0,0.5)}
+
+.leaderboard-list{text-align:left;max-height:58vh;overflow-y:auto;margin:10px 0;padding:0 4px;scrollbar-width:thin;scrollbar-color:#D2691E #FFE4B5}
+.leaderboard-item{display:flex;align-items:center;padding:8px 12px;background:rgba(255,255,255,0.5);border-radius:8px;margin-bottom:6px;gap:10px}
+.leaderboard-item .rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;flex-shrink:0}
+.leaderboard-item .rank.gold{background:linear-gradient(135deg,#FFD700,#FFA500);box-shadow:0 2px 6px rgba(255,165,0,0.4)}
+.leaderboard-item .rank.silver{background:linear-gradient(135deg,#C0C0C0,#A9A9A9);box-shadow:0 2px 6px rgba(169,169,169,0.4)}
+.leaderboard-item .rank.bronze{background:linear-gradient(135deg,#CD7F32,#8B4513);box-shadow:0 2px 6px rgba(139,69,19,0.4)}
+.leaderboard-item .rank.normal{background:#D2B48C}
+.leaderboard-item .name{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leaderboard-item .score-val{font-weight:900;color:#FF6347;font-size:16px}
+
+.rank-loading{text-align:center;padding:30px 10px;color:#8B4513}
+.rank-loading .spinner{display:inline-block;width:28px;height:28px;border:3px solid #DEB887;border-top-color:#FF6347;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== Game Over ===== */
+.gameover-panel .go-header{margin-bottom:16px}
+.gameover-panel .go-icon{font-size:60px;margin-bottom:8px}
+.gameover-panel .go-title{font-size:26px;color:#D2691E;font-weight:900;margin-bottom:4px}
+.gameover-panel .go-subtitle{font-size:13px;color:#8B4513;margin-bottom:6px}
+.gameover-panel .go-player{font-size:15px;color:#A0522D;margin-bottom:14px;font-weight:600}
+.go-stats{display:flex;justify-content:center;align-items:center;gap:16px;margin-bottom:16px;padding:14px 0;border-top:2px dashed #D2691E;border-bottom:2px dashed #D2691E}
+.stat-item{flex:1;text-align:center}
+.stat-value{font-size:32px;font-weight:900;color:#FF6347;font-family:'Courier New',monospace}
+.stat-label{font-size:12px;color:#8B4513;margin-top:2px}
+.stat-divider{width:2px;height:40px;background:linear-gradient(180deg,transparent,#D2691E 50%,transparent)}
+
+.new-record{display:inline-block;background:linear-gradient(135deg,#FFD700,#FFA500);color:#fff;padding:6px 16px;border-radius:20px;font-weight:900;font-size:14px;margin-bottom:10px;animation:shake .5s ease-in-out infinite alternate;box-shadow:0 2px 8px rgba(255,165,0,0.4)}
+@keyframes shake{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.05)}}
+
+.go-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.how-to-play{background:rgba(255,255,255,0.5);border-radius:10px;padding:12px;margin:12px 0;text-align:left;font-size:13px;color:#5D4037;line-height:1.6}
+.how-to-play p{margin-bottom:4px}
+.how-to-play .emoji{font-size:16px}
+
+.watermelon-deco{font-size:48px;margin-bottom:8px;animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+@media screen and (max-width: 480px){
+  .panel{padding:20px 16px;max-width:92vw}
+  .panel h1{font-size:26px}
+  .panel .sub{font-size:12px}
+  .btn{padding:10px 24px;font-size:14px}
+  .hud{padding:10px 12px}
+  .hud-item{padding:5px 10px;font-size:14px}
+  .hud-item.score{font-size:18px}
+  .stat-value{font-size:26px}
+  .leaderboard-list{max-height:50vh}
+  .welcome-panel{padding:28px 20px;max-width:92vw}
+  .welcome-title{font-size:28px}
+  .welcome-hero .wm-stack{font-size:44px}
+  .nickname-wrap input{font-size:16px;padding:12px 42px 12px 14px}
+  .welcome-btn{padding:12px 32px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- ===== HUD ===== -->
+<div class="hud hidden" id="hud">
+  <div class="hud-left">
+    <div class="hud-item player" id="hudPlayer">🍉 吃瓜群众</div>
+    <div class="hud-item score" id="scoreDisplay">🍉 0</div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-item best" id="bestDisplay">🏆 0</div>
+  </div>
+</div>
+
+<!-- ===== Step 1: Welcome / Nickname ===== -->
+<div class="overlay active welcome-overlay" id="welcomeOverlay">
+  <div class="welcome-panel">
+    <div class="welcome-hero">
+      <div class="wm-stack">🍉</div>
+      <div class="sparkle"></div>
+      <div class="sparkle"></div>
+      <div class="sparkle"></div>
+      <div class="sparkle"></div>
+    </div>
+    <div class="welcome-title">切西瓜大作战</div>
+    <div class="welcome-subtitle">刀光剑影，谁是切瓜之王？</div>
+
+    <div class="nickname-section">
+      <label>输入你的昵称</label>
+      <div class="nickname-wrap">
+        <input type="text" id="nicknameInput" placeholder="起个响亮的名字..." maxlength="10" autocomplete="off">
+        <span class="nickname-emoji">🔪</span>
+      </div>
+      <div class="nickname-hint">最多 10 个字符，留空则默认"吃瓜群众"</div>
+    </div>
+
+    <button class="welcome-btn" id="welcomeStartBtn">
+      进入游戏 <span class="arrow">→</span>
+    </button>
+    <div class="skip-link" id="skipNickname">跳过，直接用默认昵称</div>
+  </div>
+</div>
+
+<!-- ===== Step 2: Main Menu ===== -->
+<div class="overlay hidden" id="startOverlay">
+  <div class="panel">
+    <div class="watermelon-deco">🍉</div>
+    <h1>切西瓜大作战</h1>
+    <div class="sub">看看你能切多少块！</div>
+
+    <div class="player-badge" id="menuPlayerBadge">
+      <div class="player-avatar">🍉</div>
+      <span id="menuPlayerName">吃瓜群众</span>
+    </div>
+
+    <div class="how-to-play">
+      <p><span class="emoji">🎯</span> <b>玩法说明：</b></p>
+      <p>• 点击屏幕发射刀子切西瓜</p>
+      <p>• 西瓜会慢慢旋转，刀子插在上面</p>
+      <p>• 碰到已有的刀子就游戏结束啦</p>
+      <p>• 切得越多，分数越高！</p>
+    </div>
+
+    <button class="btn" id="startBtn">🔪 开始切瓜</button>
+    <button class="btn secondary" id="showRankBtn" style="margin-left:8px">🏆 排行榜</button>
+  </div>
+</div>
+
+<!-- ===== Leaderboard ===== -->
+<div class="overlay hidden" id="rankOverlay">
+  <div class="panel">
+    <h1 style="font-size:24px">🏆 排行榜</h1>
+    <div class="sub">切瓜达人榜</div>
+    <div class="rank-source" id="rankSource"></div>
+    <div class="leaderboard-list" id="leaderboardList"></div>
+    <button class="btn secondary" id="backBtn">← 返回</button>
+  </div>
+</div>
+
+<!-- ===== Game Over ===== -->
+<div class="overlay hidden" id="gameoverOverlay">
+  <div class="panel gameover-panel">
+    <div class="go-header">
+      <div class="go-icon">💥</div>
+      <div class="go-title">游戏结束</div>
+      <div class="go-subtitle">刀子碰到一起啦！</div>
+      <div class="go-player" id="goPlayerName"></div>
+    </div>
+
+    <div id="newRecordBadge" style="display:none">
+      <div class="new-record">🎉 新纪录！</div>
+    </div>
+
+    <div class="go-stats">
+      <div class="stat-item">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">本次得分</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <div class="stat-value" id="finalBest" style="color:#228B22">0</div>
+        <div class="stat-label">最高纪录</div>
+      </div>
+    </div>
+
+    <div class="go-buttons">
+      <button class="btn" id="retryBtn">🔄 再来一次</button>
+      <button class="btn secondary" id="rankBtn">🏆 排行榜</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ===========================================================
+   本地数据存储（localStorage）
+   排行榜记录仅保存在本设备上，不会上传到任何服务器
+   =========================================================== */
+function getLocalLeaderboard(){
+  const d=safeParseJSON(localStorage.getItem('watermelon_leaderboard'),[]);
+  return Array.isArray(d)?d:[];
+}
+
+/* Ensure name is unique among local records: append number suffix if taken */
+function ensureUniqueName(baseName) {
+  const nameSet = new Set(getLocalLeaderboard().map(d => d.name.toString().trim()));
+  let name = baseName || '吃瓜群众';
+  if (!nameSet.has(name)) return name;
+  // Try appending numbers 2, 3, ... until unique
+  for (let i = 2; i < 10000; i++) {
+    const alt = baseName ? (baseName + i) : ('吃瓜群众' + i);
+    if (!nameSet.has(alt)) return alt;
+  }
+  return name + Date.now().toString(36);
+}
+
+/* ===========================================================
+   Core Game (unchanged)
+   =========================================================== */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize(){
+  W = canvas.width = window.innerWidth * window.devicePixelRatio;
+  H = canvas.height = window.innerHeight * window.devicePixelRatio;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+}
+resize();
+window.addEventListener('resize', resize);
+
+function safeParseJSON(str, fallback){
+  try { return JSON.parse(str); } catch(e) { return fallback; }
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+const game = {
+  state: 'welcome',
+  score: 0,
+  bestScore: Math.max(0, parseInt(safeParseJSON(localStorage.getItem('watermelon_best'), 0)) || 0),
+  nickname: localStorage.getItem('watermelon_nickname') || '',
+  watermelon: { x:0,y:0,radius:0,rotation:0,rotationSpeed:0.015,knives:[] },
+  flyingKnife: null,
+  particles: [],
+  shakeTime: 0,
+  shakeIntensity: 0
+};
+
+function getPlayerName(){ return game.nickname || '吃瓜群众'; }
+
+function updatePlayerDisplays(){
+  const name = getPlayerName();
+  const avatar = name === '吃瓜群众' ? '🍉' : name.charAt(0);
+  document.getElementById('hudPlayer').textContent = '🍉 ' + name;
+  document.getElementById('menuPlayerName').textContent = name;
+  document.querySelector('#menuPlayerBadge .player-avatar').textContent = avatar;
+  document.getElementById('goPlayerName').textContent = '👤 ' + name + ' 的战绩';
+}
+
+/* ===== Screen Navigation ===== */
+function showMenu(){
+  game.state = 'menu';
+  updatePlayerDisplays();
+  hideAllOverlays();
+  document.getElementById('startOverlay').classList.remove('hidden');
+  document.getElementById('startOverlay').classList.add('active');
+}
+
+document.getElementById('welcomeStartBtn').addEventListener('click', () => {
+  const btn = document.getElementById('welcomeStartBtn');
+  btn.disabled = true;
+  btn.textContent = '检测中...';
+  const val = document.getElementById('nicknameInput').value.trim();
+  const uniqueName = ensureUniqueName(val);
+  game.nickname = uniqueName;
+  localStorage.setItem('watermelon_nickname', uniqueName);
+  // Show feedback if name was auto-changed
+  if (val && uniqueName !== val) {
+    const hint = document.querySelector('.nickname-hint');
+    hint.textContent = '昵称已被占用，自动调整为: ' + uniqueName;
+    hint.style.color = '#FF6347';
+  }
+  btn.textContent = '进入游戏 →';
+  btn.disabled = false;
+  showMenu();
+});
+document.getElementById('nicknameInput').addEventListener('keydown', (e) => {
+  if(e.key==='Enter'){ e.preventDefault(); document.getElementById('welcomeStartBtn').click(); }
+});
+document.getElementById('skipNickname').addEventListener('click', () => {
+  const uniqueName = ensureUniqueName('');
+  game.nickname = uniqueName;
+  localStorage.setItem('watermelon_nickname', uniqueName);
+  if (uniqueName !== '吃瓜群众') {
+    const hint = document.querySelector('.nickname-hint');
+    hint.textContent = '默认昵称已被占用，自动调整为: ' + uniqueName;
+    hint.style.color = '#FF6347';
+  }
+  showMenu();
+});
+
+/* ===== Game Logic ===== */
+function initWatermelon(){
+  const minDim=Math.min(W,H);
+  game.watermelon.radius=minDim*0.22;game.watermelon.x=W/2;game.watermelon.y=H*0.55;
+  game.watermelon.rotation=0;game.watermelon.knives=[];
+  game.watermelon.rotationSpeed=0.015+Math.random()*0.01;
+  if(Math.random()>0.5) game.watermelon.rotationSpeed*=-1;
+}
+function updateWatermelonSize(){
+  const minDim=Math.min(W,H);
+  game.watermelon.radius=minDim*0.22;game.watermelon.x=W/2;game.watermelon.y=H*0.55;
+}
+
+function drawWatermelon(){
+  const wm=game.watermelon;ctx.save();ctx.translate(wm.x,wm.y);ctx.rotate(wm.rotation);const r=wm.radius;
+  const sg=ctx.createRadialGradient(r*0.1,r*0.1,0,0,0,r);sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(0.7,'rgba(0,0,0,0.05)');sg.addColorStop(1,'rgba(0,0,0,0.2)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(4,6,r,0,Math.PI*2);ctx.fill();
+  const rg=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.2,0,0,r);rg.addColorStop(0,'#4CAF50');rg.addColorStop(0.7,'#388E3C');rg.addColorStop(0.88,'#2E7D32');rg.addColorStop(0.92,'#FFF8DC');rg.addColorStop(0.94,'#F5DEB3');rg.addColorStop(1,'#E8D5B7');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+  const fr=r*0.82;const fg=ctx.createRadialGradient(-fr*0.2,-fr*0.2,fr*0.1,0,0,fr);fg.addColorStop(0,'#FF6B6B');fg.addColorStop(0.5,'#E53935');fg.addColorStop(1,'#C62828');ctx.fillStyle=fg;ctx.beginPath();ctx.arc(0,0,fr,0,Math.PI*2);ctx.fill();
+  const sp=[{a:0.3,d:0.4},{a:1.1,d:0.5},{a:1.9,d:0.35},{a:2.7,d:0.55},{a:3.5,d:0.45},{a:4.3,d:0.5},{a:5.1,d:0.4},{a:0.8,d:0.65},{a:2.2,d:0.6},{a:3.8,d:0.65},{a:5.5,d:0.55},{a:1.5,d:0.25},{a:3.0,d:0.2},{a:4.8,d:0.25},{a:0.5,d:0.72},{a:2.5,d:0.7},{a:4.5,d:0.72}];ctx.fillStyle='#2C1810';for(const s of sp){const sx=Math.cos(s.a)*fr*s.d,sy=Math.sin(s.a)*fr*s.d;ctx.save();ctx.translate(sx,sy);ctx.rotate(s.a+Math.PI/2);ctx.beginPath();ctx.ellipse(0,0,r*0.025,r*0.045,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+  ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=2;for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2;ctx.beginPath();ctx.moveTo(Math.cos(a)*fr*0.3,Math.sin(a)*fr*0.3);ctx.lineTo(Math.cos(a)*fr*0.9,Math.sin(a)*fr*0.9);ctx.stroke();}
+  ctx.restore();
+}
+
+function drawKnife(x,y,angle,scale){
+  scale=scale||1;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+  const bL=60,bW=10,hL=30,hW=12;
+  ctx.fillStyle='rgba(0,0,0,0.2)';ctx.beginPath();ctx.moveTo(3,-bW/2+2);ctx.lineTo(bL+3,-bW/4+2);ctx.lineTo(bL+5,2);ctx.lineTo(bL+3,bW/4+2);ctx.lineTo(3,bW/2+2);ctx.closePath();ctx.fill();
+  const bg=ctx.createLinearGradient(0,-bW/2,0,bW/2);bg.addColorStop(0,'#E8E8E8');bg.addColorStop(0.3,'#FFFFFF');bg.addColorStop(0.7,'#D0D0D0');bg.addColorStop(1,'#A0A0A0');ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(0,-bW/2);ctx.lineTo(bL,-bW/4);ctx.lineTo(bL+2,0);ctx.lineTo(bL,bW/4);ctx.lineTo(0,bW/2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(5,-bW/3);ctx.lineTo(bL-5,-bW/6);ctx.stroke();
+  const hg=ctx.createLinearGradient(-hL,-hW/2,-hL,hW/2);hg.addColorStop(0,'#8B4513');hg.addColorStop(0.5,'#A0522D');hg.addColorStop(1,'#654321');ctx.fillStyle=hg;ctx.beginPath();ctx.roundRect(-hL-2,-hW/2,hL,hW,4);ctx.fill();
+  ctx.fillStyle='#DAA520';ctx.fillRect(-4,-hW/2-1,5,hW+2);ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=1;for(let i=0;i<3;i++){const hx=-hL+8+i*8;ctx.beginPath();ctx.moveTo(hx,-hW/3);ctx.lineTo(hx,hW/3);ctx.stroke();}
+  ctx.restore();
+}
+
+function drawStuckKnife(ra){
+  const wm=game.watermelon,r=wm.radius,kL=60*(r/100),wa=ra+wm.rotation;
+  // Reverse angle: tip points into watermelon, handle sticks out
+  drawKnife(wm.x+Math.cos(wa)*r,wm.y+Math.sin(wa)*r,wa+Math.PI,r/100);
+}
+
+function shootKnife(){
+  if(game.state!=='playing'||game.flyingKnife) return;
+  const dpr=window.devicePixelRatio;
+  game.flyingKnife={x:W/2,y:H-80*dpr,speed:18*dpr,rotation:-Math.PI/2};
+}
+
+function checkCollision(){
+  const wm=game.watermelon,fk=game.flyingKnife,r=wm.radius;
+  // Use blade TIP position (blade extends forward from pivot by bladeLen * scale)
+  const scale=r/100, tipX=fk.x+Math.cos(fk.rotation)*60*scale, tipY=fk.y+Math.sin(fk.rotation)*60*scale;
+  const dx=tipX-wm.x,dy=tipY-wm.y,dist=Math.sqrt(dx*dx+dy*dy);
+  // Trigger when blade tip reaches watermelon surface (with tiny 2px buffer)
+  if(dist<=r+2){
+    const ha=Math.atan2(dy,dx),rha=ha-wm.rotation;
+    // Collision threshold: uses blade-tip width (10*scale) × 0.65 to feel fair.
+    // arc = ct * r means handles need to visibly overlap before triggering game over.
+    const bw=10*(r/100), ct=(bw*0.65)/r;
+    for(const sa of wm.knives){
+      let ad=Math.abs(rha-sa);if(ad>Math.PI) ad=Math.PI*2-ad;
+      if(ad<ct){gameOver();return true;}
+    }
+    wm.knives.push(rha);game.score++;updateScoreDisplay();createParticles(tipX,tipY,'#FF6347',12);
+    game.shakeTime=10;game.shakeIntensity=5;game.flyingKnife=null;
+    wm.rotationSpeed=(0.015+game.score*0.002)*(Math.random()>0.5?1:-1);showScorePopup(tipX,tipY,'+1');return true;
+  }
+  return false;
+}
+
+function createParticles(x,y,color,count){
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*5;game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:30+Math.random()*20,maxLife:50,color,size:3+Math.random()*5});}
+}
+function showScorePopup(x,y,text){
+  const p=document.createElement('div');p.className='score-popup';p.textContent=text;
+  p.style.left=(x/window.devicePixelRatio)+'px';p.style.top=(y/window.devicePixelRatio)+'px';
+  document.body.appendChild(p);setTimeout(()=>p.remove(),800);
+}
+function updateParticles(){for(let i=game.particles.length-1;i>=0;i--){const p=game.particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.2;p.life--;if(p.life<=0)game.particles.splice(i,1);}}
+function drawParticles(){for(const p of game.particles){ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+
+function gameOver(){
+  game.state='gameover';
+  createParticles(game.flyingKnife.x,game.flyingKnife.y,'#FFD700',30);
+  createParticles(game.flyingKnife.x,game.flyingKnife.y,'#FF6347',20);
+  game.shakeTime=30;game.shakeIntensity=15;
+  if(game.score>game.bestScore){game.bestScore=game.score;localStorage.setItem('watermelon_best',game.bestScore);document.getElementById('newRecordBadge').style.display='block';}
+  else{document.getElementById('newRecordBadge').style.display='none';}
+  const pName = getPlayerName();
+  saveLocalLeaderboard(pName, game.score);
+  setTimeout(()=>{
+    document.getElementById('finalScore').textContent=game.score;
+    document.getElementById('finalBest').textContent=game.bestScore;
+    document.getElementById('goPlayerName').textContent='👤 '+pName+' 的战绩';
+    document.getElementById('gameoverOverlay').classList.remove('hidden');
+    document.getElementById('gameoverOverlay').classList.add('active');
+    document.getElementById('hud').classList.add('hidden');
+  },500);
+}
+
+function updateScoreDisplay(){
+  document.getElementById('scoreDisplay').textContent='🍉 '+game.score;
+  document.getElementById('bestDisplay').textContent='🏆 '+game.bestScore;
+}
+
+function hideAllOverlays(){
+  ['welcomeOverlay','startOverlay','gameoverOverlay','rankOverlay'].forEach(id=>{
+    const el=document.getElementById(id);el.classList.add('hidden');el.classList.remove('active');
+  });
+}
+
+function startGame(){
+  game.state='playing';game.score=0;game.flyingKnife=null;game.particles=[];
+  initWatermelon();updateScoreDisplay();hideAllOverlays();
+  document.getElementById('hud').classList.remove('hidden');updatePlayerDisplays();
+}
+
+/* ===== Leaderboard (Local) ===== */
+let lastOverlay='start';
+
+function saveLocalLeaderboard(name,score){
+  let lb=safeParseJSON(localStorage.getItem('watermelon_leaderboard'),[]);
+  if(!Array.isArray(lb)) lb=[];
+  lb.push({name,score,date:Date.now()});lb.sort((a,b)=>b.score-a.score);
+  lb=lb.slice(0,20);localStorage.setItem('watermelon_leaderboard',JSON.stringify(lb));
+}
+
+function showLeaderboard(from){
+  lastOverlay=from;hideAllOverlays();
+  document.getElementById('rankOverlay').classList.remove('hidden');
+  document.getElementById('rankOverlay').classList.add('active');
+  renderLeaderboard();
+}
+
+function backFromLeaderboard(){
+  hideAllOverlays();
+  if(lastOverlay==='gameover'){document.getElementById('gameoverOverlay').classList.remove('hidden');document.getElementById('gameoverOverlay').classList.add('active');}
+  else{document.getElementById('startOverlay').classList.remove('hidden');document.getElementById('startOverlay').classList.add('active');}
+}
+
+function renderLeaderboardHTML(list, limit){
+  limit = limit || 99;
+  const items = list.slice(0, limit);
+  const container = document.getElementById('leaderboardList');
+  if(items.length===0){
+    container.innerHTML='<p style="text-align:center;color:#8B4513;padding:20px;">还没有记录，快来挑战吧！</p>';
+    return;
+  }
+  let html='';const rc=['gold','silver','bronze'];
+  items.forEach((item,i)=>{
+    const rankClass=i<3?rc[i]:'normal';
+    html+=`<div class="leaderboard-item"><div class="rank ${rankClass}">${i+1}</div><div class="name">${escapeHtml(item.name||'吃瓜群众')}</div><div class="score-val">${Math.max(0,parseInt(item.score)||0)}</div></div>`;
+  });
+  container.innerHTML=html;
+}
+
+function renderLeaderboard(){
+  const el = document.getElementById('rankSource');
+  el.innerHTML = '<span class="dot local"></span> 本地排行（仅本设备）';
+  el.style.display = 'flex';
+  renderLeaderboardHTML(getLocalLeaderboard(), 99);
+}
+
+/* ===== Background ===== */
+let bgClouds=[];
+function initClouds(){bgClouds=[];for(let i=0;i<6;i++){bgClouds.push({x:Math.random()*W,y:Math.random()*H*0.4,size:30+Math.random()*50,speed:0.2+Math.random()*0.3});}}
+initClouds();
+function drawBackground(){
+  const sg=ctx.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#87CEEB');sg.addColorStop(0.6,'#B0E0E6');sg.addColorStop(1,'#98FB98');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,0.8)';for(const c of bgClouds){c.x+=c.speed;if(c.x>W+c.size){c.x=-c.size;c.y=Math.random()*H*0.4;}drawCloud(c.x,c.y,c.size);}
+  ctx.fillStyle='#7CB342';ctx.beginPath();ctx.moveTo(0,H*0.85);for(let x=0;x<=W;x+=50){ctx.lineTo(x,H*0.85+Math.sin(x*0.01)*20);}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+}
+function drawCloud(x,y,s){ctx.beginPath();ctx.arc(x,y,s*0.5,0,Math.PI*2);ctx.arc(x+s*0.4,y-s*0.15,s*0.4,0,Math.PI*2);ctx.arc(x+s*0.8,y,s*0.45,0,Math.PI*2);ctx.arc(x+s*0.4,y+s*0.15,s*0.35,0,Math.PI*2);ctx.fill();}
+
+/* ===== Game Loop ===== */
+let lastTime=0;
+function gameLoop(timestamp){
+  lastTime=timestamp;ctx.clearRect(0,0,W,H);ctx.save();
+  if(game.shakeTime>0){const dpr=window.devicePixelRatio;ctx.translate((Math.random()-0.5)*game.shakeIntensity*dpr,(Math.random()-0.5)*game.shakeIntensity*dpr);game.shakeTime--;}
+  drawBackground();
+  if(game.state==='playing'||game.state==='gameover'){
+    if(game.state==='playing') game.watermelon.rotation+=game.watermelon.rotationSpeed;
+    drawWatermelon();for(const a of game.watermelon.knives) drawStuckKnife(a);
+    if(game.flyingKnife){game.flyingKnife.y-=game.flyingKnife.speed;drawKnife(game.flyingKnife.x,game.flyingKnife.y,game.flyingKnife.rotation,game.watermelon.radius/100);if(game.state==='playing') checkCollision();}
+    if(game.state==='playing'&&!game.flyingKnife){const py=H-80*window.devicePixelRatio;ctx.globalAlpha=0.5;drawKnife(W/2,py,-Math.PI/2,game.watermelon.radius/100);ctx.globalAlpha=1;}
+    updateParticles();drawParticles();
+  }
+  ctx.restore();requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+
+/* ===== Event Listeners ===== */
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+document.getElementById('showRankBtn').addEventListener('click', () => showLeaderboard('menu'));
+document.getElementById('backBtn').addEventListener('click', backFromLeaderboard);
+document.getElementById('rankBtn').addEventListener('click', () => showLeaderboard('gameover'));
+
+function handleInput(e){e.preventDefault();if(game.state==='playing') shootKnife();}
+canvas.addEventListener('click',handleInput);
+canvas.addEventListener('touchstart',handleInput);
+document.addEventListener('keydown',(e)=>{if(e.code==='Space'){e.preventDefault();if(game.state==='playing') shootKnife();}});
+
+/* ===== Init ===== */
+(function init(){
+  const saved=localStorage.getItem('watermelon_nickname');
+  if(saved){
+    game.nickname = saved;
+    document.getElementById('nicknameInput').value = saved;
+    showMenu();
+  }
+  else{setTimeout(()=>document.getElementById('nicknameInput').focus(),300);}
+  document.getElementById('bestDisplay').textContent='🏆 '+game.bestScore;
+})();
+
+window.addEventListener('resize',()=>{initClouds();if(game.state!=='welcome') updateWatermelonSize();});
+</script>
+</body>
+</html>

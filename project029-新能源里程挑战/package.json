@@ -1,0 +1,23 @@
+{
+  "name": "project029-new-energy-mileage-challenge",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@supabase/supabase-js": "^2",
+    "lucide-react": "^0.400",
+    "html2canvas": "^1.4",
+    "qrcode": "^1.5"
+  },
+  "devDependencies": {
+    "vite": "^8",
+    "@vitejs/plugin-react": "^6"
+  }
+}

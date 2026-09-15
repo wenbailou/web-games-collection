@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生日祝福H5生成工具</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>生辰 · 寄福</h1>
+    <span>Birthday Greeting Studio</span>
+  </div>
+  <ul class="nav-list">
+    <li class="nav-item active" data-panel="people">
+      <span class="nav-icon">📋</span> 人员管理
+      <span class="nav-badge" id="people-count">0</span>
+    </li>
+    <li class="nav-item" data-panel="template">
+      <span class="nav-icon">🎨</span> 模板选择
+    </li>
+    <li class="nav-item" data-panel="config">
+      <span class="nav-icon">⚙️</span> 模板微调
+    </li>
+    <li class="nav-item" data-panel="generate">
+      <span class="nav-icon">🎂</span> 生成祝福
+      <span class="nav-badge" id="birthday-count">0</span>
+    </li>
+    <li class="nav-item" data-panel="custom-template">
+      <span class="nav-icon">🎨</span> 自定义模板
+    </li>
+    <li class="nav-item" data-panel="history">
+      <span class="nav-icon">📜</span> 历史记录
+    </li>
+  </ul>
+</aside>
+
+<main class="main">
+
+  <section class="panel active" id="panel-people">
+    <div class="panel-header">
+      <h2>人员管理</h2>
+      <p>管理祝福对象的信息库</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" id="btn-add-person">+ 添加人员</button>
+      <button class="btn btn-outline" id="btn-import-csv">📥 导入 CSV</button>
+      <button class="btn btn-outline" id="btn-export-csv">📤 导出 CSV</button>
+      <button class="btn btn-outline" id="btn-download-template">📄 CSV模板</button>
+    </div>
+    <div class="table-wrap" id="people-table-wrap">
+      <table id="people-table">
+        <thead>
+          <tr>
+            <th class="avatar-cell"></th>
+            <th>姓名</th>
+            <th>生日</th>
+            <th>本月</th>
+            <th>备注</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="people-tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="people-empty" style="display:none">
+      <div class="empty-icon">📭</div>
+      <h3>还没有添加任何人</h3>
+      <p>点击上方按钮添加第一位祝福对象吧</p>
+      <button class="btn btn-primary" id="btn-add-person-empty">+ 添加人员</button>
+    </div>
+    <input type="file" id="csv-input" accept=".csv" style="display:none">
+  </section>
+
+  <section class="panel" id="panel-template">
+    <div class="panel-header">
+      <h2>模板选择</h2>
+      <p>选择一套祝福H5的视觉风格</p>
+    </div>
+    <div class="template-grid" id="template-grid"></div>
+  </section>
+
+  <section class="panel" id="panel-config">
+    <div class="panel-header">
+      <h2>模板微调</h2>
+      <p>调整颜色、文案和署名，实时预览效果</p>
+    </div>
+    <div class="config-panel">
+      <div class="config-preview" id="config-preview"></div>
+      <div class="config-form" id="config-form">
+        <h3>个性化设置</h3>
+        <div class="form-group">
+          <label class="form-label">🎨 颜色主题</label>
+          <div class="color-swatches" id="color-swatches"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">💬 祝福文案 · 主标题</label>
+          <input class="form-input" id="cfg-title" placeholder="生日快乐">
+        </div>
+        <div class="form-group">
+          <label class="form-label">祝福文案 · 副标题</label>
+          <textarea class="form-textarea" id="cfg-subtitle" placeholder="愿你每一天都闪闪发光"></textarea>
+          <span class="form-hint">可用变量: &#123;姓名&#125; &#123;年龄&#125; &#123;日期&#125;</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏷️ 署名落款</label>
+          <input class="form-input" id="cfg-signature" placeholder="你的好朋友">
+        </div>
+        <button class="btn btn-primary" id="btn-save-config">保存设置</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-generate">
+    <div class="panel-header">
+      <h2>生成祝福</h2>
+      <p>选择本月寿星，一键生成专属祝福链接</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-outline" id="btn-select-all">全选本月寿星</button>
+      <button class="btn btn-primary" id="btn-generate">🎂 生成祝福链接</button>
+    </div>
+    <div class="generate-grid" id="generate-grid"></div>
+    <div class="empty-state" id="generate-empty" style="display:none">
+      <div class="empty-icon">📅</div>
+      <h3>本月暂无寿星</h3>
+      <p>先去人员管理里添加本月过生日的人吧</p>
+    </div>
+    <div id="gen-results" style="margin-top:24px"></div>
+  </section>
+
+  <section class="panel" id="panel-custom-template">
+    <div class="panel-header">
+      <h2>自定义模板</h2>
+      <p>上传背景图片，创建专属祝福风格</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" id="btn-add-custom-tpl">+ 创建自定义模板</button>
+    </div>
+    <div class="template-grid" id="custom-tpl-grid"></div>
+    <div class="empty-state" id="custom-empty" style="display:none">
+      <div class="empty-icon">🎨</div>
+      <h3>还没有自定义模板</h3>
+      <p>点击上方按钮创建你的专属模板</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-history">
+    <div class="panel-header">
+      <h2>历史记录</h2>
+      <p>查看已生成的所有祝福链接</p>
+    </div>
+    <div class="result-list" id="history-list"></div>
+    <div class="empty-state" id="history-empty" style="display:none">
+      <div class="empty-icon">📜</div>
+      <h3>暂无生成记录</h3>
+      <p>去「生成祝福」里创建第一个祝福链接吧</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-overlay" id="modal-overlay" style="display:none">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="js/utils.js"></script>
+<script src="js/db.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/base64url.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

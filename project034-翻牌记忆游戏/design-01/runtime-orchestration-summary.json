@@ -1,0 +1,119 @@
+{
+  "project": {
+    "projectName": "翻牌记忆-设计系统版",
+    "resolvedLane": "library_bound",
+    "selectedIntentWorkflowRead": true,
+    "operatingMode": "library-bound",
+    "contextRequirementsLoaded": [
+      {"path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "delivery-quality/page-rendering-quality-gate.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "delivery-quality/design-artifact-validation.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "delivery-quality/delivery-evidence-contract.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/start-library-bound-project.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/design-library-ingestion.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/design-token-fidelity-rules.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/component-conformance-rules.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/library-bound-page-runtime.md", "readStatus": "loaded", "bodyRead": true},
+      {"path": "intent-workflows/intent-page-library-bound/dispatch-contract.md", "readStatus": "loaded", "bodyRead": true}
+    ],
+    "contextReadScope": "library_bound_full",
+    "validationRunDiscipline": {
+      "maxFullValidationRuns": 2,
+      "softWarningsTriggerRepair": false,
+      "blockingRepairMode": "targeted-once",
+      "forbiddenRepairTriggers": ["soft-warning-only", "provenance-warning-only", "style-warning-only"]
+    },
+    "lowValueCallWatchdog": {},
+    "deviceType": "mobile",
+    "viewportMode": "document-scroll",
+    "pageType": "task-driven",
+    "cssPath": "colors_and_type.css",
+    "brandPrefix": "li",
+    "expectedDispatches": [
+      {
+        "nodeId": "page-game",
+        "packetType": "LibraryBoundPagePacket",
+        "status": "completed",
+        "changedFiles": ["pages/game.html"],
+        "toolCallLedger": {"source": "main-agent-runtime-trace", "traceDigest": "game-regenerated-v2", "todoWriteCalls": 0, "previewCalls": 0, "validationScriptCalls": 0, "helperScriptWrites": 0}
+      }
+    ],
+    "dispatchPreflightManifest": [
+      {
+        "nodeId": "page-game",
+        "packetType": "LibraryBoundPagePacket",
+        "htmlSrc": "pages/game.html",
+        "title": "翻牌记忆",
+        "deviceType": "mobile",
+        "viewportMode": "document-scroll",
+        "cssPath": "colors_and_type.css",
+        "brandPrefix": "li",
+        "pageType": "task-driven",
+        "qualityRisks": [],
+        "assets": [],
+        "domIdsRequired": [],
+        "supplementaryReads": [],
+        "allowedWritePaths": ["pages/game.html"],
+        "forbiddenWriteRoots": ["*.design", "runtime-orchestration-summary.json", "validation-report.json", "finish-readiness-report.json"],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": ["pages/game.html"]
+        }
+      }
+    ]
+  },
+  "designSource": {
+    "libraryIdentity": {
+      "name": "理想汽车界面视觉规范",
+      "id": "UXTKT0HLH028YD",
+      "version": "1",
+      "scope": "custom-global",
+      "path": "d:\\ai\\.design_library\\理想汽车界面视觉规范",
+      "versionSource": "metadata.json"
+    },
+    "brandPrefix": "li",
+    "cssPath": "colors_and_type.css",
+    "actualTokenNameReference": [
+      "--li-deep-green", "--li-sand", "--li-ui-green",
+      "--li-gray-80", "--li-gray-60", "--li-gray-40", "--li-gray-20",
+      "--li-white", "--li-black",
+      "--font-family-brand",
+      "--font-size-display", "--font-size-h1", "--font-size-h2", "--font-size-h3",
+      "--font-size-body", "--font-size-body-sm", "--font-size-caption", "--font-size-label", "--font-size-small",
+      "--font-weight-bold", "--font-weight-extrabold", "--font-weight-medium",
+      "--line-height-title", "--line-height-body",
+      "--space-xs", "--space-sm", "--space-md", "--space-lg", "--space-xl", "--space-2xl",
+      "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--radius-2xl", "--radius-full",
+      "--shadow-1", "--shadow-2", "--shadow-3", "--shadow-4",
+      "--border-thin", "--border-medium", "--border-thick",
+      "--color-danger", "--color-success"
+    ],
+    "designDecisionSummary": "理想汽车品牌设计系统：深绿(#002D28)为主背景，暖金(#CEA472)为交互强调色，UI深绿(#00726D)为辅助UI色。字体使用LiciumFont2022品牌字体。整体风格简洁高端、温暖有质感。",
+    "componentPlan": [],
+    "uiKitSummary": "无UI Kit，使用设计系统原生CSS变量",
+    "allowedComponents": [],
+    "forbiddenInventedComponents": [],
+    "specsConstraints": "翻牌记忆游戏迁移：将硬编码色值替换为--li-deep-green, --li-sand, --li-ui-green。圆角使用--radius-sm/--radius-lg。字体替换为--font-family-brand。",
+    "iconAssets": null
+  },
+  "pages": [
+    {
+      "nodeId": "page-game",
+      "htmlSrc": "pages/game.html",
+      "title": "翻牌记忆",
+      "deviceType": "mobile",
+      "viewportMode": "document-scroll",
+      "pageType": "task-driven",
+      "qualityRisks": [],
+      "componentPlan": []
+    }
+  ],
+  "skillProvenance": {
+    "name": "solo-design"
+  }
+}

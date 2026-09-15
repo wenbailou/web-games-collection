@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>生日快乐</title>
+<link rel="stylesheet" href="css/greeting.css">
+</head>
+<body>
+<div class="loading" id="loading">✨ 正在准备祝福...</div>
+
+<div id="greeting-stage">
+  <div id="particles-layer"></div>
+
+  <div class="greeting-content" id="greeting-content">
+    <div class="avatar-frame" id="avatar-frame">
+      <div class="avatar-inner" id="avatar-inner"></div>
+      <div class="avatar-decor decor-ring"></div>
+    </div>
+    <div class="greeting-name" id="greeting-name"></div>
+    <div class="greeting-age" id="greeting-age"></div>
+    <div class="greeting-divider" id="greeting-divider"></div>
+    <div class="greeting-title" id="greeting-title"></div>
+    <div class="greeting-subtitle" id="greeting-subtitle"></div>
+    <div class="greeting-signature" id="greeting-signature"></div>
+    <div class="greeting-actions">
+      <button class="greeting-btn primary-btn" id="btn-share">📋 复制链接</button>
+      <button class="greeting-btn outline-btn" id="btn-poster">🖼️ 保存海报</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="poster-canvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/db.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/base64url.js"></script>
+<script src="js/greeting.js"></script>
+</body>
+</html>

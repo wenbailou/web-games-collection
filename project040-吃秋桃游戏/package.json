@@ -1,0 +1,15 @@
+{
+  "name": "autumn-peach-server",
+  "version": "1.0.0",
+  "description": "切水果大作战 - 广告后台服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1",
+    "cors": "^2.8.5"
+  }
+}

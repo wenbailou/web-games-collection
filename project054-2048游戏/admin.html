@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 · 方块图管理后台</title>
+<style>
+  :root{
+    --deep-green:#002D28; --ui-green:#00726D; --sand:#CEA472;
+    --white:#FFFFFF; --black:#000000; --gray-80:#333333; --gray-60:#666666;
+    --gray-20:#CCCCCC; --bg-soft:#F5F2EC; --radius:12px;
+    --font:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--deep-green);color:var(--gray-80);min-height:100vh}
+  .wrap{max-width:780px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:22px}
+  header h1{font-size:20px;font-weight:700} header .right{display:flex;align-items:center;gap:12px}
+  header .status{font-size:12px;color:rgba(255,255,255,.65)}
+  header .status.ok{color:#7ED3C7}
+  button{cursor:pointer;font-family:var(--font)}
+  .btn{background:var(--sand);color:var(--deep-green);border:none;border-radius:var(--radius);padding:10px 22px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(206,164,114,.4)}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.outline{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);box-shadow:none}
+  .btn.outline.dark{color:var(--deep-green);border-color:var(--deep-green)}
+  .btn.sm{padding:6px 14px;font-size:13px}
+  .btn.danger{background:transparent;color:#C0392B;border:1.5px solid rgba(192,57,43,.45);box-shadow:none}
+
+  /* 登录 */
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .login-card{background:#fff;border-radius:18px;padding:34px 32px;width:min(92vw,360px);box-shadow:0 16px 48px rgba(0,0,0,.4)}
+  .login-card h2{color:var(--deep-green);font-size:22px;margin-bottom:4px}
+  .login-card .sub{color:var(--gray-60);font-size:13px;margin-bottom:20px}
+  input,select{width:100%;padding:11px 14px;font-size:14px;font-family:var(--font);border:2px solid var(--gray-20);border-radius:var(--radius);outline:none;margin-bottom:12px;background:#fff;color:var(--black)}
+  input:focus,select:focus{border-color:var(--ui-green)}
+  .err{color:#C0392B;font-size:13px;margin-bottom:10px;min-height:18px}
+
+  /* 卡片 */
+  .section{background:#fff;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 10px 32px rgba(0,0,0,.18)}
+  .section h2{font-size:16px;color:var(--deep-green);margin-bottom:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .section h2 .ic{color:var(--sand)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .metric{background:var(--bg-soft);border:1px solid var(--gray-20);border-radius:var(--radius);padding:12px;text-align:center}
+  .metric .label{font-size:11px;color:var(--gray-60);margin-bottom:4px;letter-spacing:.5px}
+  .metric .value{font-size:22px;font-weight:800;color:var(--deep-green);font-variant-numeric:tabular-nums}
+  .metric.cum{background:#F3EDE2}
+
+  /* 上传表单 */
+  .tile-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  .tile-form label{font-size:12px;color:var(--gray-60);display:block;margin-bottom:4px}
+  .tile-form input[type=file]{border:none;padding:6px 0}
+  .tile-form .full{grid-column:1 / -1}
+  .tile-form .preview{display:flex;align-items:center;justify-content:center;width:100%;height:120px;background:var(--bg-soft);border:2px dashed var(--gray-20);border-radius:var(--radius);overflow:hidden}
+  .tile-form .preview img{max-width:100%;max-height:114px;object-fit:contain}
+  .tile-form .preview .ph{color:var(--gray-60);font-size:12px}
+
+  /* 方块图列表 */
+  .tile-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .tile-item{background:var(--bg-soft);border:1px solid var(--gray-20);border-radius:var(--radius);padding:12px;text-align:center;position:relative}
+  .tile-item .thumb{width:100%;aspect-ratio:1/1;background:#000;border-radius:8px;overflow:hidden;margin-bottom:8px;display:flex;align-items:center;justify-content:center}
+  .tile-item .thumb img{width:100%;height:100%;object-fit:cover}
+  .tile-item .thumb .ph{color:#fff;font-size:12px}
+  .tile-item .lvl{font-size:15px;font-weight:800;color:var(--deep-green)}
+  .tile-item .acts{margin-top:8px;display:flex;gap:6px;justify-content:center}
+  .pill{font-size:10px;padding:2px 8px;border-radius:999px;display:inline-block;margin-top:4px}
+  .pill.on{background:#B3DCD9;color:var(--deep-green)}
+  .pill.off{background:var(--gray-20);color:var(--gray-60)}
+  .empty{color:var(--gray-60);font-size:13px;text-align:center;padding:24px 10px;grid-column:1/-1}
+
+  @media(max-width:560px){.tile-form{grid-template-columns:1fr}.metric .value{font-size:18px}}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginView">
+  <div class="login-card">
+    <h2>2048 后台</h2>
+    <div class="sub">方块图自定义管理</div>
+    <input type="password" id="pw" placeholder="请输入管理密码" autocomplete="off">
+    <div class="err" id="loginErr"></div>
+    <button class="btn" id="loginBtn" style="width:100%">登录</button>
+  </div>
+</div>
+
+<!-- 仪表盘 -->
+<div id="dashView" style="display:none">
+  <div class="wrap">
+    <header>
+      <h1>2048 · 方块图管理后台</h1>
+      <div class="right">
+        <span class="status" id="svcStatus"></span>
+        <button class="btn outline sm" id="logoutBtn">退出</button>
+      </div>
+    </header>
+
+    <div class="section">
+      <h2><span class="ic">●</span> 今日统计</h2>
+      <div class="grid" id="todayMetrics"></div>
+    </div>
+    <div class="section">
+      <h2><span class="ic">●</span> 累计统计</h2>
+      <div class="grid" id="totalMetrics"></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="ic">▣</span> 方块图自定义</h2>
+      <div class="tile-form">
+        <div class="full">
+          <label>方块数值（level）</label>
+          <select id="tileLevel">
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="8">8</option>
+            <option value="16">16</option>
+            <option value="32">32</option>
+            <option value="64">64</option>
+            <option value="128">128</option>
+            <option value="256">256</option>
+            <option value="512">512</option>
+            <option value="1024">1024</option>
+            <option value="2048" selected>2048</option>
+          </select>
+        </div>
+        <div class="full">
+          <label>方块图片（推荐 256×256 PNG，≤5MB）</label>
+          <input type="file" id="tileFile" accept="image/*">
+        </div>
+        <div class="full">
+          <label>预览</label>
+          <div class="preview" id="tilePreview"><span class="ph">选择图片后预览</span></div>
+        </div>
+        <div class="full"><button class="btn" id="tileUploadBtn" style="width:100%">上传并保存</button></div>
+      </div>
+      <div class="tile-list" id="tileList"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ 配置：与 supabase-setup.sql / supabase-client.js 保持一致 ============ */
+var CFG = {
+  URL          : 'https://pgdytckhcgrvgdztxyut.supabase.co',
+  ANON_KEY     : 'sb_publishable_Zn-t4rOkEZ1qQ6cDCHljrA__w4Ewh4f',
+  ADMIN_SECRET : 'ctqq_admin_secret_2026',   /* 与 supabase-setup.sql 保持一致 */
+  BUCKET       : 'twenty-tile',
+  PASSWORD     : 'admin123'                    /* 部署前必改 */
+};
+var SESSION_KEY = 'twenty_admin_ok';
+var $ = function(id){ return document.getElementById(id); };
+var svcBase = function(){ return CFG.URL.replace(/\/$/,''); };
+function adminReady(){
+  return svcBase().indexOf('.supabase.co') >= 0
+      && svcBase().indexOf('xxx.supabase.co') < 0
+      && !!CFG.ANON_KEY && CFG.ANON_KEY.indexOf('sb_publishable_xxxxx') < 0
+      && !!CFG.ADMIN_SECRET && CFG.ADMIN_SECRET.indexOf('YOUR_ADMIN') < 0
+      && CFG.ADMIN_SECRET.length >= 8;
+}
+function sbHeaders(){
+  return { 'Content-Type':'application/json', 'apikey':CFG.ANON_KEY, 'Authorization':'Bearer '+CFG.ANON_KEY };
+}
+function rpc(name, args){
+  return fetch(svcBase()+'/rest/v1/rpc/'+name, { method:'POST', headers:sbHeaders(), body:JSON.stringify(args||{}) });
+}
+function escapeHtml(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
+
+/* ============ 登录 ============ */
+function isAuth(){ try{ return sessionStorage.getItem(SESSION_KEY)==='1'; }catch(e){ return false; } }
+function showLogin(){ $('dashView').style.display='none'; $('loginView').style.display='flex'; }
+function showDash(){ $('loginView').style.display='none'; $('dashView').style.display='block'; loadAll(); }
+function doLogin(){
+  if($('pw').value === CFG.PASSWORD){
+    try{ sessionStorage.setItem(SESSION_KEY,'1'); }catch(e){}
+    $('loginErr').textContent=''; $('pw').value='';
+    showDash();
+  } else $('loginErr').textContent='密码错误';
+}
+$('loginBtn').addEventListener('click', doLogin);
+$('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+$('logoutBtn').addEventListener('click', function(){ try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){} showLogin(); });
+
+/* ============ 统计 ============ */
+function renderMetric(el, items){
+  var h='';
+  items.forEach(function(it){
+    h += '<div class="metric'+(it.cum?' cum':'')+'"><div class="label">'+escapeHtml(it.label)+'</div><div class="value">'+escapeHtml(it.value)+'</div></div>';
+  });
+  el.innerHTML = h;
+}
+async function loadStats(){
+  $('todayMetrics').innerHTML = '<div class="metric"><div class="label">加载中</div><div class="value">…</div></div>';
+  try{
+    var resp = await rpc('twenty_admin_stats', { p_secret: CFG.ADMIN_SECRET });
+    if(!resp.ok) throw new Error('STATS '+resp.status);
+    var a = await resp.json();
+    renderMetric($('todayMetrics'), [
+      {label:'今日 PV',  value:a.today.pv},
+      {label:'今日 UV',  value:a.today.uv},
+      {label:'今日局数', value:a.today.play}
+    ]);
+    renderMetric($('totalMetrics'), [
+      {label:'累计 PV',  value:a.total.pv,  cum:true},
+      {label:'累计 UV',  value:a.total.uv,  cum:true},
+      {label:'累计局数', value:a.total.play, cum:true}
+    ]);
+  }catch(e){
+    $('todayMetrics').innerHTML = '<div class="metric"><div class="label">加载失败</div><div class="value">!</div></div>';
+  }
+}
+
+/* ============ 方块图：列表 / 上传 / 启停 / 删除 ============ */
+async function fetchTiles(){
+  var resp = await rpc('twenty_admin_list_tiles', { p_secret: CFG.ADMIN_SECRET });
+  if(!resp.ok) throw new Error('TILES '+resp.status);
+  return await resp.json();
+}
+function renderTiles(list){
+  if(!list || !list.length){ $('tileList').innerHTML = '<div class="empty">暂无方块图配置，玩家端将使用默认品牌色 + 数字</div>'; return; }
+  var h='';
+  list.forEach(function(t){
+    h += '<div class="tile-item">'
+      + '<div class="thumb"><img src="'+escapeHtml(t.image_url)+'" onerror="this.parentElement.innerHTML=\'<span class=ph>图片缺失</span>\'"></div>'
+      + '<div class="lvl">'+escapeHtml(t.level)+'</div>'
+      + '<span class="pill '+(t.enabled?'on':'off')+'">'+(t.enabled?'已启用':'已停用')+'</span>'
+      + '<div class="acts">'
+      + '<button class="btn outline dark sm" data-toggle="'+t.id+'">'+(t.enabled?'停用':'启用')+'</button>'
+      + '<button class="btn danger sm" data-del="'+t.id+'" data-url="'+escapeHtml(t.image_url)+'">删除</button>'
+      + '</div>'
+      + '</div>';
+  });
+  $('tileList').innerHTML = h;
+}
+async function loadTiles(){
+  try{ renderTiles(await fetchTiles()); }
+  catch(e){ $('tileList').innerHTML = '<div class="empty">加载失败：'+escapeHtml(e.message)+'</div>'; }
+}
+
+/* 前端压缩：方块图等比缩到 ≤512px，PNG/GIF/WebP 保留透明通道，其余转 JPEG */
+function compressImage(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      var MAX = 512;
+      var sw = img.width, sh = img.height;
+      var side = Math.min(sw, sh);
+      var sx = (sw - side)/2, sy = (sh - side)/2;
+      var canvas = document.createElement('canvas');
+      canvas.width = MAX; canvas.height = MAX;
+      var ctx = canvas.getContext('2d');
+      var transparent = /png|gif|webp/i.test(file.type);
+      if(transparent){ ctx.clearRect(0,0,MAX,MAX); } else { ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,MAX,MAX); }
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, MAX, MAX);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function(blob){
+        if(!blob){ reject(new Error('图片压缩失败')); return; }
+        var ext = transparent?'png':'jpg';
+        resolve({ file: new File([blob], 'tile.'+ext, {type: transparent?'image/png':'image/jpeg'}) });
+      }, transparent?'image/png':'image/jpeg', 0.88);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('无法读取图片文件，请选择标准格式图片')); };
+    img.src = url;
+  });
+}
+
+/* 上传图片到 Storage，返回公共 URL */
+function safeKey(name){
+  return name.replace(/[^\w.\-]+/g,'_').replace(/^_+|_+$/g,'');
+}
+async function uploadImage(file, level){
+  /* 客户端校验 */
+  if(!file.type || file.type.indexOf('image/') !== 0) throw new Error('仅支持图片文件');
+  if(file.size > 5*1024*1024) throw new Error('图片过大（>5MB），请压缩后再传');
+  var ext = (file.name.split('.').pop() || 'png').toLowerCase();
+  if(['png','jpg','jpeg','gif','webp','svg'].indexOf(ext) < 0) ext = 'png';
+  var key = 'tile_'+level+'_'+Date.now()+'.'+ext;
+  var headers = { 'apikey':CFG.ANON_KEY, 'Authorization':'Bearer '+CFG.ANON_KEY, 'x-upsert':'true' };
+  headers['Content-Type'] = file.type;
+  var resp = await fetch(svcBase()+'/storage/v1/object/'+CFG.BUCKET+'/'+encodeURIComponent(key), {
+    method:'POST', headers:headers, body:file
+  });
+  if(!resp.ok){
+    var msg=''; try{ var j=await resp.json(); msg=(j&&(j.message||j.error))||JSON.stringify(j); }catch(e){}
+    throw new Error('上传失败 '+resp.status+(msg?(' '+msg):''));
+  }
+  return svcBase()+'/storage/v1/object/public/'+CFG.BUCKET+'/'+encodeURIComponent(key);
+}
+
+/* 文件选择预览 */
+$('tileFile').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  var box = $('tilePreview');
+  if(!f){ box.innerHTML = '<span class="ph">选择图片后预览</span>'; return; }
+  var r = new FileReader();
+  r.onload = function(ev){ box.innerHTML = '<img src="'+ev.target.result+'">'; };
+  r.readAsDataURL(f);
+});
+
+/* 上传 + 保存配置 */
+$('tileUploadBtn').addEventListener('click', async function(){
+  if(!adminReady()){ alert('请先在 admin.html 顶部 CFG 中配置 Supabase URL / ANON_KEY / ADMIN_SECRET'); return; }
+  var level = parseInt($('tileLevel').value, 10);
+  var file = $('tileFile').files[0];
+  if(!file){ alert('请先选择图片'); return; }
+  var btn = $('tileUploadBtn');
+  btn.disabled = true; btn.textContent = '压缩图片…';
+  try{
+    var compressed = await compressImage(file);
+    btn.textContent = '上传中…';
+    var url = await uploadImage(compressed.file, level);
+    var resp = await rpc('twenty_admin_upsert_tile', {
+      p_secret: CFG.ADMIN_SECRET, p_level: level, p_image_url: url, p_enabled: true
+    });
+    if(!resp.ok) throw new Error('保存配置失败 '+resp.status);
+    alert('保存成功：方块 '+level+' 已更新');
+    $('tileFile').value = '';
+    $('tilePreview').innerHTML = '<span class="ph">选择图片后预览</span>';
+    loadTiles();
+  }catch(e){ console.error('[AdminUpload]', e); alert('上传失败：'+(e && e.message||e)+'\n\n如提示 less than 1 millisecond 或 404，请确认是通过 http://localhost:8123/admin.html 打开，而非 file:// 双击打开'); }
+  btn.disabled = false; btn.textContent = '上传并保存';
+});
+
+/* 列表事件：启停 / 删除（含 Storage 联动清理） */
+async function deleteStorageFile(url){
+  if(!url) return;
+  var marker = '/storage/v1/object/public/'+CFG.BUCKET+'/';
+  var i = url.indexOf(marker);
+  if(i < 0) return;
+  var name = decodeURIComponent(url.slice(i + marker.length));
+  if(!name) return;
+  try{
+    await fetch(svcBase()+'/storage/v1/object/'+CFG.BUCKET+'/'+encodeURIComponent(name), {
+      method:'DELETE', headers:{ 'apikey':CFG.ANON_KEY, 'Authorization':'Bearer '+CFG.ANON_KEY }
+    });
+  }catch(e){}
+}
+$('tileList').addEventListener('click', async function(ev){
+  var t = ev.target;
+  if(t.hasAttribute('data-toggle')){
+    var id = Number(t.getAttribute('data-toggle'));
+    try{ await rpc('twenty_admin_toggle_tile', { p_secret: CFG.ADMIN_SECRET, p_id: id }); }catch(e){ alert('操作失败:'+e.message); }
+    loadTiles();
+  } else if(t.hasAttribute('data-del')){
+    var did = Number(t.getAttribute('data-del'));
+    var url = t.getAttribute('data-url') || '';
+    if(confirm('确定删除该方块图？（玩家端将回退到默认品牌色 + 数字）')){
+      try{
+        await rpc('twenty_admin_delete_tile', { p_secret: CFG.ADMIN_SECRET, p_id: did });
+        await deleteStorageFile(url);
+      }catch(e){ alert('删除失败:'+e.message); }
+      loadTiles();
+    }
+  }
+});
+
+/* ============ 启动 ============ */
+function loadAll(){
+  if(!adminReady()){
+    $('svcStatus').textContent = '⚠ 未配置 SUPABASE';
+    $('svcStatus').className = 'status';
+    return;
+  }
+  $('svcStatus').textContent = '● 已连接';
+  $('svcStatus').className = 'status ok';
+  loadStats().catch(function(){});
+  loadTiles();
+}
+if(isAuth()) showDash(); else showLogin();
+
+/* ---------- 启动诊断：协议 / 配置完整性提示 ---------- */
+(function(){
+  var warn = [];
+  if(location.protocol === 'file:') warn.push('当前通过 file:// 打开！请改用 HTTP 服务器（如 python -m http.server 8123）后访问 http://localhost:8123/admin.html，否则上传会失败');
+  if(!cfgOk()) warn.push('Supabase 配置不完整，请确认 admin.html 顶部 CFG.URL / ANON_KEY / ADMIN_SECRET 已填写');
+  if(warn.length){
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#C0392B;color:#fff;padding:12px 16px;font:13px/1.6 sans-serif;z-index:9999';
+    box.textContent = '⚠ ' + warn.join('；');
+    document.body.appendChild(box);
+  }
+  function cfgOk(){
+    return svcBase().indexOf('xxx.supabase.co') < 0
+      && !!CFG.ANON_KEY && CFG.ANON_KEY.indexOf('sb_publishable_xxxxx') < 0
+      && !!CFG.ADMIN_SECRET && CFG.ADMIN_SECRET.indexOf('YOUR_ADMIN') < 0;
+  }
+})();
+
+})();
+</script>
+</body>
+</html>

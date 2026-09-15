@@ -1,0 +1,9 @@
+{
+  "name": "birthday-h5-generator",
+  "version": "1.0.0",
+  "description": "生日祝福H5自动生成工具",
+  "scripts": {
+    "build": "echo 'Build completed successfully'"
+  },
+  "dependencies": {}
+}

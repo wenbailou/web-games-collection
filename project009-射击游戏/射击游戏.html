@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pixel Mech Battle ✦ 星露谷风</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#3D6B24;overflow:hidden;font-family:'Courier New','FZXS12','monospace';touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;image-rendering:pixelated}
+
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10}
+.overlay.active{pointer-events:auto}
+
+.panel{
+  background:linear-gradient(180deg,#DEB887 0%,#CD853F 100%);
+  border:6px solid #6B4226;
+  border-radius:4px;
+  box-shadow:inset 0 0 0 3px #EED9B7,0 8px 0 #4A2C17,0 12px 24px rgba(0,0,0,0.4);
+  padding:32px 30px;text-align:center;max-width:400px;width:90%;
+  animation:floatIn .4s ease-out;
+  color:#3E2723;
+}
+@keyframes floatIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.panel h1{font-size:30px;font-weight:900;color:#6B4226;text-shadow:3px 3px 0 #EED9B7;margin-bottom:4px;letter-spacing:2px}
+.panel .sub{font-size:14px;color:#5D4037;margin-bottom:18px;letter-spacing:3px}
+.panel label{display:block;font-size:13px;color:#5D4037;margin-bottom:6px;font-weight:700}
+.panel input[type=text]{
+  width:100%;padding:10px 14px;border:3px solid #6B4226;background:#FFF8E7;
+  font-size:16px;text-align:center;outline:none;color:#3E2723;font-family:inherit;
+  transition:border .2s;
+}
+.panel input[type=text]:focus{border-color:#8B5A2B;box-shadow:0 0 0 3px rgba(139,90,43,.25)}
+
+.btn{
+  display:inline-block;padding:12px 36px;border:3px solid #6B4226;font-size:16px;font-weight:700;
+  cursor:pointer;transition:all .15s;margin-top:12px;font-family:inherit;letter-spacing:1px;
+  background:#E8C96A;color:#4A2C17;
+  box-shadow:inset 0 2px 0 #FFF3C4,0 4px 0 #6B4226,0 6px 12px rgba(0,0,0,.2);
+}
+.btn:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 #FFF3C4,0 6px 0 #6B4226,0 8px 16px rgba(0,0,0,.25)}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #FFF3C4,0 2px 0 #6B4226}
+
+.stars-row{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.star-icon{font-size:32px;animation:starPop .35s ease-out backwards}
+.star-icon:nth-child(1){animation-delay:.05s}.star-icon:nth-child(2){animation-delay:.2s}.star-icon:nth-child(3){animation-delay:.35s}
+@keyframes starPop{from{opacity:0;transform:scale(0) rotate(-20deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.star-icon.empty{opacity:.2;filter:grayscale(1)}
+
+#touchControls{position:absolute;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
+@media(pointer:coarse){#touchControls{display:block}}
+#joystickBase{position:absolute;bottom:40px;left:40px;width:120px;height:120px;border-radius:50%;background:rgba(107,66,38,.25);border:3px solid rgba(107,66,38,.4);pointer-events:none}
+#joystickThumb{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(205,133,63,.7);border:2px solid rgba(107,66,38,.5);pointer-events:none;top:32px;left:32px}
+#fireBtn{position:absolute;bottom:50px;right:40px;width:80px;height:80px;border-radius:50%;background:rgba(232,201,106,.5);border:3px solid rgba(107,66,38,.6);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4A2C17}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="overlay active" id="startOverlay">
+  <div class="panel">
+    <h1>✦ 机甲牧场 ✦</h1>
+    <div class="sub">≋ 可爱像素大作战 ≋</div>
+    <label for="nickname">你的名字</label>
+    <input type="text" id="nickname" placeholder="农场主…" maxlength="10">
+    <p style="font-size:12px;color:#5D4037;margin-top:14px;">共三关 · 通关解锁下一关</p>
+    <button class="btn" id="startBtn">⚔ 出发战斗</button>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" style="display:none;">
+  <div class="panel">
+    <h1 id="resultTitle" style="font-size:26px;"></h1>
+    <div class="stars-row" id="starsRow"></div>
+    <div style="font-size:14px;color:#5D4037;margin:8px 0;" id="resultMsg"></div>
+    <div id="resultBtns" style="display:flex;gap:12px;justify-content:center;margin-top:14px;">
+      <button class="btn" id="retryBtn" style="background:#C0A080;">🔄 重试</button>
+      <button class="btn" id="nextLvlBtn" style="display:none;">▶ 下一关</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="finalOverlay" style="display:none;">
+  <div class="panel" style="max-width:460px;">
+    <h1 style="font-size:28px;color:#4A2C17;">🎉 牧场解放！</h1>
+    <div class="sub" style="margin-bottom:18px;">所有机甲已被击退</div>
+    <div id="finalSummary" style="text-align:left;font-size:14px;color:#5D4037;"></div>
+    <div style="font-size:18px;font-weight:800;color:#6B4226;margin:14px 0;" id="finalScore"></div>
+    <button class="btn" id="restartAllBtn">🔄 重新开始</button>
+  </div>
+</div>
+
+<div id="touchControls">
+  <div id="joystickBase"><div id="joystickThumb"></div></div>
+  <div id="fireBtn">🔥</div>
+</div>
+
+<script>
+"use strict";
+const C=document.getElementById("gameCanvas"),ctx=C.getContext("2d");
+let W,H,gY;
+function rs(){W=C.width=window.innerWidth;H=C.height=window.innerHeight;gY=H*.78}
+rs();window.addEventListener("resize",rs);
+
+// ── 像素绘图工具 ──
+function pxRect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}  // fillRect 别名
+function pxLine(x1,y1,x2,y2,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function pxDot(x,y,s,c){ctx.fillStyle=c;ctx.fillRect(x-s/2|0,y-s/2|0,s,s)}
+
+// 用小方块绘制星形
+function pxStar(cx,cy,r,c){
+  ctx.fillStyle=c;
+  for(let i=0;i<5;i++){let a=i*Math.PI*2/5-Math.PI/2;let x=cx+Math.cos(a)*r|0,y=cy+Math.sin(a)*r|0;pxRect(x-2,y-2,5,5,c)}
+  pxRect(cx-2,cy-2,5,5,'#FFF8E7');
+}
+
+// ── 粒子 ──
+class Particle{
+  constructor(x,y,color){this.x=x;this.y=y;this.vx=(Math.random()-.5)*2.5;this.vy=(Math.random()-.6)*2.5-1;this.l=1;this.c=color;this.s=3+Math.random()*3}
+  update(){this.x+=this.vx;this.y+=this.vy;this.l-=.025;this.vy+=.03}
+  draw(){if(this.l<=0)return;ctx.globalAlpha=this.l;pxRect(this.x-this.s/2|0,this.y-this.s/2|0,this.s,this.s,this.c);ctx.globalAlpha=1}
+}
+
+// ── 子弹 ── 像素弹丸
+class Bullet{
+  constructor(x,y,vx,vy,isP){this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.isP=isP;this.alive=1;this.trail=[];this.s=8}
+  update(){
+    this.trail.push({x:this.x,y:this.y,l:1});if(this.trail.length>6)this.trail.shift();
+    this.trail.forEach(t=>t.l-=.18);this.x+=this.vx;this.y+=this.vy;this.vy+=.05;
+    if(this.x<-30||this.x>W+30||this.y>gY+60||this.y<-60)this.alive=0;
+  }
+  draw(){
+    let cl=this.isP?'#FFD700':'#EE5533';
+    this.trail.forEach(t=>{let a=t.l*.45;pxRect(t.x-3|0,t.y-3|0,6,6,cl.replace(')','')+','+a+')')});
+    // 子弹本体 - 方块
+    let px=this.x-4|0,py=this.y-4|0;
+    pxRect(px-1,py-1,10,10,'rgba(0,0,0,.3)');
+    pxRect(px,py,8,8,'#FFF8E7');
+    pxRect(px+1,py+1,6,6,cl);
+    pxRect(px+2,py+2,4,4,cl.replace(')','')+',.6)');
+  }
+  hitbox(){return{x:this.x-this.s/2,y:this.y-this.s/2,w:this.s,h:this.s}}
+}
+
+// ── 像素机甲 ── 方块精灵风格
+class Mech{
+  constructor(x,y,bc,ac,fr){this.x=x;this.y=y;this.by=y;this.bc=bc;this.ac=ac;this.fr=fr;this.vx=0;this.vy=0;this.spd=2.5;this.hp=100;this.mhp=100;this.alive=1;this.hf=0;this.bp=Math.random()*Math.PI*2;this.cd=0;this.ci=500;this.wg=0}
+  update(dt){this.hf=Math.max(0,this.hf-dt);this.x=Math.max(30,Math.min(W*.45,this.x));this.y=Math.max(this.by-60,Math.min(gY-30,this.y));if(this.y>=this.by){this.y=this.by;this.vy=0}}
+
+  // 画像素精灵
+  draw(t){
+    if(this.hf>0&&Math.floor(t/60)%2===0)return;
+    let bob=Math.sin(this.bp)*3,cy=this.y+bob;
+    let headX=this.x,headY=cy-50;
+    ctx.save();ctx.translate(0,bob*.3);
+
+    // 脚
+    let fC=this.fr?this.ac:'#5D4037';pxRect(this.x-13,cy+6,8,6,fC);pxRect(this.x+5,cy+6,8,6,fC);
+    // 腿
+    pxRect(this.x-11,cy-4,6,12,this.bc);pxRect(this.x+5,cy-4,6,12,this.bc);
+    // 身体 (方块)
+    pxRect(this.x-20,cy-26,40,24,this.bc);
+    // 肚皮亮区
+    pxRect(this.x-12,cy-20,24,12,'rgba(255,255,255,.25)');
+    // 手臂
+    let armOff=this.fr?22:-22;
+    pxRect(this.x+armOff-6,cy-28,12,18,this.bc);
+    pxRect(this.x-armOff-6,cy-28,12,18,this.bc);
+    // 手掌
+    pxRect(this.x+armOff-4,cy-10,8,6,this.fr?this.ac:'#E07050');
+    pxRect(this.x-armOff-4,cy-10,8,6,this.fr?this.ac:'#E07050');
+
+    // 头 (大方块)
+    pxRect(headX-22,headY-22,44,46,this.bc);
+    // 脸亮区
+    pxRect(headX-16,headY-16,32,32,'rgba(255,255,255,.2)');
+    // 眼睛 (大白方块+小瞳孔)
+    let eX=8,eY=headY-4;
+    pxRect(headX-eX-7,eY-7,14,14,'#FFF8E7');pxRect(headX+eX-7,eY-7,14,14,'#FFF8E7');
+    pxRect(headX-eX-4,eY-4,8,8,this.ac);pxRect(headX+eX-4,eY-4,8,8,this.ac);
+    // 高光
+    pxRect(headX-eX-3,eY-5,3,3,'#fff');pxRect(headX+eX-3,eY-5,3,3,'#fff');
+    // 腮红
+    pxRect(headX-16,headY+6,7,5,'rgba(255,100,120,.45)');pxRect(headX+9,headY+6,7,5,'rgba(255,100,120,.45)');
+    // 嘴
+    pxRect(headX-3,headY+11,6,3,'#5D4037');
+    // 触角
+    pxLine(headX-6,headY-22,headX-14,headY-46,3,this.bc);pxLine(headX+6,headY-22,headX+14,headY-46,3,this.bc);
+    // 触角球
+    let gr=4+Math.sin(t*.08+this.wg)*1.5;pxDot(headX-14,headY-46,gr*2+2,this.ac);pxDot(headX+14,headY-46,gr*2+2,this.ac);
+
+    // 武器
+    let wX=this.fr?this.x+24:this.x-24,wy=cy-28;
+    pxRect(wX-2,wy-28,4,28,'#8B7355');
+    pxRect(wX-4,wy-30,8,6,'#A0822D');
+    pxStar(wX,wy-36,6,'#FFD700');
+
+    ctx.restore();
+    // 血条
+    if(this.hp<this.mhp){let r=this.hp/this.mhp;pxRect(this.x-31,cy-72,62,7,'#3E2723');pxRect(this.x-30,cy-71,60*r,5,r>.5?'#7CCD7C':r>.25?'#E8C96A':'#EE5533')}
+  }
+  mechHitbox(){return{x:this.x-22,y:this.y-60,w:44,h:80}}
+  takeDamage(a){this.hp-=a;this.hf=200;if(this.hp<=0){this.hp=0;this.alive=0}}
+}
+
+// ── 云朵 (像素版) ──
+class PxCloud{
+  constructor(){this.rst(1)}
+  rst(init){this.x=init?Math.random()*W:W+80;this.y=Math.random()*H*.3+20;this.s=40+Math.random()*50;this.sp=.15+Math.random()*.2}
+  update(){this.x-=this.sp;if(this.x+this.s<-20)this.rst(0)}
+  draw(){
+    let c='rgba(255,255,255,.3)',x=this.x,y=this.y,s=this.s;
+    pxRect(x,y,s,s*.6,c);pxRect(x+s*.3,y-s*.15,s*.5,s*.4,c);pxRect(x-s*.1,y+s*.05,s*.4,s*.35,c);
+  }
+}
+
+// ── 游戏 ──
+class Game{
+  constructor(){
+    this.state='start';this.pName='';this.lv=1;this.lvRec=[];this.lvStart=0;this.tPlayed=0;this.tLeft=60;this.tTotal=60;
+    this.pl=null;this.en=null;this.buls=[];this.pts=[];this.clds=[];this.keys={};this.lt=0;this.gt=0;this.aiT=0;this.aiSd=0;
+    this.tJId=null;this.tJOn=0;this.tJDX=0;this.tJDY=0;this.tFOn=0;
+    for(let i=0;i<6;i++)this.clds.push(new PxCloud());
+    this.setupInp();this.setupUI();this.loop(0);
+  }
+  setupInp(){
+    window.addEventListener('keydown',e=>{this.keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();if(this.state==='playing')this.plShoot()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()});
+    window.addEventListener('keyup',e=>{this.keys[e.key.toLowerCase()]=0});
+    let jB=document.getElementById('joystickBase'),jT=document.getElementById('joystickThumb'),fB=document.getElementById('fireBtn');
+    C.addEventListener('touchstart',e=>{e.preventDefault();for(let t of e.changedTouches){let tx=t.clientX,ty=t.clientY;if(tx<W*.45&&!this.tJOn){this.tJId=t.identifier;this.tJOn=1;jB.style.left=(tx-60)+'px';jB.style.bottom=(H-ty-60)+'px';jB.style.display='block';this.updJoy(tx,ty)}else if(tx>=W*.45){this.tFOn=1;if(this.state==='playing')this.plShoot()}}},{passive:0});
+    C.addEventListener('touchmove',e=>{e.preventDefault();for(let t of e.changedTouches){if(t.identifier===this.tJId){let bx=parseInt(jB.style.left)+60,by=H-parseInt(jB.style.bottom)-60;this.updJoy(t.clientX,t.clientY,bx,by)}}},{passive:0});
+    C.addEventListener('touchend',e=>{e.preventDefault();for(let t of e.changedTouches){if(t.identifier===this.tJId){this.tJOn=0;this.tJId=null;this.tJDX=0;this.tJDY=0;jT.style.top='32px';jT.style.left='32px';jB.style.display='none'}if(t.clientX>=W*.45)this.tFOn=0}},{passive:0});
+    fB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();this.tFOn=1;if(this.state==='playing')this.plShoot()});
+    fB.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();this.tFOn=0});
+  }
+  updJoy(tx,ty,bx,by){
+    if(!bx&&!by){bx=parseInt(document.getElementById('joystickBase').style.left)+60;by=H-parseInt(document.getElementById('joystickBase').style.bottom)-60}
+    let dx=tx-bx,dy=ty-by,d=Math.sqrt(dx*dx+dy*dy),md=50;if(d>md){dx=dx/d*md;dy=dy/d*md}
+    this.tJDX=dx/md;this.tJDY=dy/md;let th=document.getElementById('joystickThumb');th.style.left=(32+dx)+'px';th.style.top=(32+dy)+'px';
+  }
+  plShoot(){if(!this.pl||!this.pl.alive||this.pl.cd>0)return;let d=this.pl.fr?1:-1;this.buls.push(new Bullet(this.pl.x+d*30,this.pl.y-44,d*5,-.5,1));this.pl.cd=this.pl.ci}
+  enShoot(){if(!this.en||!this.en.alive||this.en.cd>0)return;let d=this.en.fr?1:-1;this.buls.push(new Bullet(this.en.x+d*30,this.en.y-44,d*4,-.3,0));this.en.cd=this.en.ci}
+  setupUI(){
+    document.getElementById('startBtn').addEventListener('click',()=>{let n=document.getElementById('nickname');this.pName=n.value.trim()||'农场主';this.lv=1;this.lvRec=[];this.tPlayed=0;this.startLv(1)});
+    document.getElementById('retryBtn').addEventListener('click',()=>{document.getElementById('resultOverlay').style.display='none';document.getElementById('resultOverlay').classList.remove('active');this.startLv(this.lv)});
+    document.getElementById('nextLvlBtn').addEventListener('click',()=>{document.getElementById('resultOverlay').style.display='none';document.getElementById('resultOverlay').classList.remove('active');this.lv++;this.startLv(this.lv)});
+    document.getElementById('restartAllBtn').addEventListener('click',()=>{document.getElementById('finalOverlay').style.display='none';document.getElementById('finalOverlay').classList.remove('active');document.getElementById('startOverlay').style.display='flex';document.getElementById('startOverlay').classList.add('active');this.state='start'});
+    document.getElementById('nickname').addEventListener('keydown',e=>{if(e.key==='Enter'){this.pName=e.target.value.trim()||'农场主';this.lv=1;this.lvRec=[];this.tPlayed=0;this.startLv(1)}});
+  }
+  startLv(lv){
+    this.lv=lv;this.state='playing';this.lvStart=performance.now();
+    document.getElementById('startOverlay').style.display='none';document.getElementById('startOverlay').classList.remove('active');
+    document.getElementById('resultOverlay').style.display='none';document.getElementById('resultOverlay').classList.remove('active');
+    document.getElementById('finalOverlay').style.display='none';document.getElementById('finalOverlay').classList.remove('active');
+    this.tTotal=60;this.tLeft=this.tTotal;this.gt=0;this.buls=[];this.pts=[];this.aiT=0;this.aiSd=0;
+    let pX=W*.2,eX=W*.8,mY=gY-35;
+    this.pl=new Mech(pX,mY,'#E07050','#3E2723',1);this.pl.speed=2.5;this.pl.ci=500;
+    this.en=new Mech(eX,mY,'#5070D0','#2A3A6A',0);this.en.mhp=lv===1?80:lv===2?130:200;this.en.hp=this.en.mhp;this.en.spd=lv===1?.8:lv===2?1.2:1.6;this.en.ci=lv===1?2200:lv===2?1600:1000;
+  }
+  spawnP(x,y,n,c){for(let i=0;i<n;i++)this.pts.push(new Particle(x,y,c))}
+  update(dt){
+    if(this.state!=='playing'){this.pts.forEach(p=>p.update());this.pts=this.pts.filter(p=>p.l>0);return}
+    this.gt+=dt;this.tLeft=Math.max(0,this.tTotal-this.gt/1000);if(this.tLeft<=0){this.endG(0);return}
+    this.clds.forEach(c=>c.update());
+    // 玩家移动
+    if(this.pl&&this.pl.alive){
+      let mx=0;if(this.keys['a']||this.keys['arrowleft'])mx=-1;if(this.keys['d']||this.keys['arrowright'])mx=1;
+      if(this.keys['w']||this.keys['arrowup'])this.pl.vy=-4;if(this.keys['s']||this.keys['arrowdown'])this.pl.vy=2;
+      if(this.tJOn){mx=this.tJDX;if(Math.abs(this.tJDY)>.4)this.pl.vy=-this.tJDY*4}
+      if(this.keys[' '])this.plShoot();if(this.tFOn)this.plShoot();
+      this.pl.vx=mx*this.pl.spd;this.pl.x+=this.pl.vx;this.pl.y+=this.pl.vy;this.pl.vy+=.3;
+      if(this.pl.y>=this.pl.by){this.pl.y=this.pl.by;this.pl.vy=0}if(this.pl.y<this.pl.by-60)this.pl.vy=Math.max(this.pl.vy,0);
+      this.pl.x=Math.max(30,Math.min(W*.45,this.pl.x));this.pl.bp+=.05;this.pl.cd=Math.max(0,this.pl.cd-dt);this.pl.wg+=.05;this.pl.hf=Math.max(0,this.pl.hf-dt);
+    }
+    // AI
+    if(this.en&&this.en.alive){
+      this.en.bp+=.04;this.en.cd=Math.max(0,this.en.cd-dt);this.en.wg+=.04;this.aiT+=dt;this.en.hf=Math.max(0,this.en.hf-dt);
+      let d=this.pl.x-this.en.x,ad=Math.abs(d),mx=0;
+      if(ad>270)mx=Math.sign(d);else if(ad<200)mx=-Math.sign(d);
+      if(this.aiT>800+Math.random()*1200){this.aiT=0;this.aiSd=Math.random()>.5?1:-1;setTimeout(()=>{this.aiSd=0},300+Math.random()*400)}
+      mx+=this.aiSd*.5;this.en.vx=mx*this.en.spd;this.en.x+=this.en.vx;this.en.x=Math.max(W*.55,Math.min(W-30,this.en.x));
+      let sc=this.lv===3?.012:this.lv===2?.008:.005;if(Math.random()<sc)this.enShoot();
+    }
+    // 子弹
+    this.buls.forEach(b=>b.update());this.buls=this.buls.filter(b=>b.alive);
+    for(let b of this.buls){if(!b.isP||!b.alive||!this.en||!this.en.alive)continue;let hb=b.hitbox(),eb=this.en.mechHitbox();if(hb.x<eb.x+eb.w&&hb.x+hb.w>eb.x&&hb.y<eb.y+eb.h&&hb.y+hb.h>eb.y){b.alive=0;this.en.takeDamage(10);this.spawnP(b.x,b.y,6,'#FFD700');if(!this.en.alive){this.spawnP(this.en.x,this.en.y-30,16,'#FFD700');setTimeout(()=>this.endG(1),800)}}}
+    for(let b of this.buls){if(b.isP||!b.alive||!this.pl||!this.pl.alive)continue;let hb=b.hitbox(),pb=this.pl.mechHitbox();if(hb.x<pb.x+pb.w&&hb.x+hb.w>pb.x&&hb.y<pb.y+pb.h&&hb.y+hb.h>pb.y){b.alive=0;this.pl.takeDamage(8);this.spawnP(b.x,b.y,5,'#EE5533');if(!this.pl.alive){this.spawnP(this.pl.x,this.pl.y-30,14,'#EE5533');setTimeout(()=>this.endG(0),800)}}}
+    // 碰撞推开
+    if(this.pl&&this.pl.alive&&this.en&&this.en.alive){let d2=Math.abs(this.pl.x-this.en.x);if(d2<40){let push=(40-d2)/2,s=this.pl.x<this.en.x?-1:1;this.pl.x+=s*push;this.en.x-=s*push}}
+    this.pts.forEach(p=>p.update());this.pts=this.pts.filter(p=>p.l>0);
+  }
+  endG(won){
+    this.state='result';let el=(performance.now()-this.lvStart)/1000;this.tPlayed+=el;
+    if(won){
+      let tr=this.tLeft/this.tTotal,hr=this.pl?this.pl.hp/this.pl.mhp:0,cr=tr*.6+hr*.4,sc=cr>.65?3:cr>.35?2:1;
+      this.lvRec.push({level:this.lv,stars:sc,tLeft:Math.floor(this.tLeft),hpLeft:this.pl?Math.ceil(this.pl.hp):0});
+      if(this.lv>=3){this.showFinal();return}
+      document.getElementById('resultOverlay').style.display='flex';document.getElementById('resultOverlay').classList.add('active');
+      let t=document.getElementById('resultTitle');t.textContent=this.lv+' / 3 通关！🎉';t.style.color='#4A2C17';
+      let sr=document.getElementById('starsRow');sr.innerHTML='';for(let i=0;i<3;i++){let s=document.createElement('span');s.className='star-icon'+(i<sc?'':' empty');s.textContent=i<sc?'⭐':'⭐';sr.appendChild(s)}
+      document.getElementById('resultMsg').innerHTML='剩余血量 '+Math.ceil(this.pl.hp)+' · 剩余 '+Math.floor(this.tLeft)+' 秒';
+      document.getElementById('retryBtn').style.display='inline-block';document.getElementById('nextLvlBtn').style.display='inline-block';
+    }else{
+      document.getElementById('resultOverlay').style.display='flex';document.getElementById('resultOverlay').classList.add('active');
+      let t=document.getElementById('resultTitle');t.textContent='败北… 💔';t.style.color='#6B4226';
+      let sr=document.getElementById('starsRow');sr.innerHTML='';for(let i=0;i<3;i++){let s=document.createElement('span');s.className='star-icon empty';s.textContent='⭐';sr.appendChild(s)}
+      let reason=this.pl&&!this.pl.alive?'被击倒了':'时间耗尽';document.getElementById('resultMsg').textContent=this.pName+' '+reason+'，再来！';
+      document.getElementById('retryBtn').style.display='inline-block';document.getElementById('nextLvlBtn').style.display='none';
+    }
+  }
+  showFinal(){
+    document.getElementById('finalOverlay').style.display='flex';document.getElementById('finalOverlay').classList.add('active');
+    let ts=0,sh='';
+    for(let r of this.lvRec){ts+=r.stars;let si='⭐'.repeat(r.stars)+'☆'.repeat(3-r.stars);sh+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:2px dashed rgba(107,66,38,.2);"><span style="font-weight:700;color:#4A2C17;">第'+r.level+'关 «'+(['新手花园','甜蜜山谷','梦幻城堡'])[r.level-1]+'»</span><span>'+si+'</span></div>'}
+    let m=Math.floor(this.tPlayed/60),s=Math.floor(this.tPlayed%60);sh+='<div style="display:flex;justify-content:space-between;padding:7px 0;font-weight:600;color:#5D4037;"><span>总用时</span><span>'+m+'分'+s+'秒</span></div>';
+    document.getElementById('finalSummary').innerHTML=sh;document.getElementById('finalScore').textContent='总评价：'+ts+' / 9 ⭐';
+  }
+  // ── 星露谷风格背景 ──
+  drawBg(){
+    // 天空
+    let sg=ctx.createLinearGradient(0,0,0,gY);sg.addColorStop(0,'#87CEEB');sg.addColorStop(.7,'#B8D8E8');sg.addColorStop(1,'#C8E6C9');
+    ctx.fillStyle=sg;ctx.fillRect(0,0,W,gY+20);
+    // 像素云
+    this.clds.forEach(c=>c.draw());
+    // 远山
+    for(let i=0;i<5;i++){let hx=(i*W/4+30)%W;ctx.fillStyle='#8FBC8F';ctx.beginPath();ctx.moveTo(hx-80,gY+10);ctx.lineTo(hx,gY-40);ctx.lineTo(hx+80,gY+10);ctx.fill()}
+    // 草地
+    let gg=ctx.createLinearGradient(0,gY,0,H);gg.addColorStop(0,'#7CCD7C');gg.addColorStop(.15,'#6B8E23');gg.addColorStop(.5,'#556B2F');gg.addColorStop(1,'#4A7A1E');
+    ctx.fillStyle=gg;ctx.fillRect(0,gY,W,H-gY);
+    // 草地纹理条纹
+    for(let x=0;x<W;x+=16){for(let y=gY;y<H;y+=12){if((x+y)%32===0)pxRect(x,y,8,6,'rgba(255,255,255,.06)')}}
+    // 泥土路径
+    pxRect(W*.15,gY,60,H-gY,'rgba(139,105,20,.4)');pxRect(W*.75,gY,60,H-gY,'rgba(139,105,20,.4)');
+    // 地面线 (深色边框)
+    pxLine(0,gY,W,gY,3,'#4A7A1E');
+    // 栅栏
+    for(let x=20;x<W-20;x+=40){pxRect(x,gY-22,8,24,'#6B4226');pxRect(x-6,gY-29,20,6,'#8B5A2B')}
+    // 树 (左右各一棵)
+    let drawTree=(tx,ty,sc)=>{
+      let s=sc||1;pxRect(tx-6,ty-58*s,14,60*s,'#6B4226');
+      for(let i=0;i<3;i++){let ry=ty-70*s-i*14*s,rx=12*s+i*4*s;ctx.fillStyle=['#3D6B24','#4D7C2A','#2D5A1E'][i];ctx.beginPath();ctx.moveTo(tx,ty-80*s-i*18*s);ctx.lineTo(tx-rx,ry+10);ctx.lineTo(tx+rx,ry+10);ctx.fill();pxRect(tx-rx+4,ry+8,rx*2-8,10,['#3D6B24','#4D7C2A','#2D5A1E'][i])}
+    };
+    drawTree(44,gY-4,1.1);drawTree(W-44,gY-4,1.1);
+    // 小花
+    for(let i=0;i<18;i++){let fx=(i*W/18+20)%W,fy=gY+10+Math.abs(Math.sin(i*4.3))*40;let fc=['#FFD700','#EE5533','#FFF8E7','#DDA0DD'][i%4];for(let p=0;p<4;p++){let a=p*Math.PI/2;pxDot(fx+Math.cos(a)*4,fy+Math.sin(a)*4,3,fc)}pxDot(fx,fy,3,'#FFD700')}
+    // 小石子
+    for(let i=0;i<10;i++){let sx=(i*W/9+40)%W,sy=gY+20+Math.abs(Math.sin(i*7))*60;pxRect(sx,sy,5+Math.random()*4|0,3+Math.random()*3|0,'rgba(107,66,38,.3)')}
+  }
+  // ── 木质面板 UI ──
+  drawUI(){
+    if(this.state!=='playing')return;
+    // 顶部木板面板
+    let bx=W/2-155,by=10,bw=310,bh=48;
+    // 面板阴影
+    pxRect(bx+3,by+3,bw,bh,'rgba(0,0,0,.2)');
+    // 木板纹理
+    let colors=['#CD853F','#DEB887','#D2A45A','#C8983F'];
+    for(let i=0;i<4;i++)pxRect(bx+i*bw/4,by,bw/4+1,bh,colors[i]);
+    // 边框
+    ctx.strokeStyle='#6B4226';ctx.lineWidth=4;ctx.strokeRect(bx,by,bw,bh);
+    ctx.strokeStyle='#4A2C17';ctx.lineWidth=1;ctx.strokeRect(bx+3,by+3,bw-6,bh-6);
+    // 铁钉
+    [[bx+8,by+8],[bx+bw-8,by+8],[bx+8,by+bh-8],[bx+bw-8,by+bh-8]].forEach(([nx,ny])=>{pxRect(nx-3,ny-3,6,6,'#8B7355');pxDot(nx,ny,3,'#5D4037')});
+    // 文字
+    ctx.fillStyle='#3E2723';ctx.font='bold 16px "Courier New",monospace';ctx.textAlign='center';
+    let m=Math.floor(this.tLeft/60),s=Math.floor(this.tLeft%60);ctx.fillText('⏱ '+m+':'+(s<10?'0':'')+s,W/2,by+18);
+    ctx.fillText('Lv.'+this.lv+'/3  |  '+this.pName,W/2,by+35);
+    ctx.textAlign='start';
+    // 玩家血条 (左)
+    if(this.pl){
+      let hbx=20,hby=62,hr=this.pl.hp/this.pl.mhp;
+      pxRect(hbx+2,hby+2,140,14,'rgba(0,0,0,.15)');pxRect(hbx,hby,140,14,'#6B4226');
+      pxRect(hbx+1,hby+1,138*hr,12,hr>.5?'#7CCD7C':hr>.25?'#E8C96A':'#EE5533');
+      ctx.fillStyle='#3E2723';ctx.font='bold 11px "Courier New",monospace';ctx.fillText('❤ '+Math.ceil(this.pl.hp)+'/'+this.pl.mhp,hbx+4,hby+11);
+    }
+    // 敌人血条 (右)
+    if(this.en){
+      let hbx=W-160,hby=62,hr=this.en.hp/this.en.mhp;
+      pxRect(hbx+2,hby+2,140,14,'rgba(0,0,0,.15)');pxRect(hbx,hby,140,14,'#6B4226');
+      pxRect(hbx+1,hby+1,138*hr,12,hr>.5?'#7CCD7C':hr>.25?'#E8C96A':'#EE5533');
+      ctx.fillStyle='#3E2723';ctx.font='bold 11px "Courier New",monospace';ctx.textAlign='right';ctx.fillText(Math.ceil(this.en.hp)+'/'+this.en.mhp+' ❤',hbx+136,hby+11);ctx.textAlign='start';
+    }
+  }
+  draw(){
+    ctx.clearRect(0,0,W,H);this.drawBg();
+    let t=performance.now();
+    if(this.state==='playing'||this.state==='result'){
+      this.pts.forEach(p=>p.draw());this.buls.forEach(b=>b.draw(t));
+      if(this.en&&this.en.alive)this.en.draw(t);if(this.pl&&this.pl.alive)this.pl.draw(t);
+      this.drawUI();
+    }
+  }
+  loop(ts){let dt=this.lt?Math.min(ts-this.lt,50):16;this.lt=ts;if(this.state==='playing')this.update(dt);this.draw();requestAnimationFrame(t=>this.loop(t))}
+}
+new Game();
+</script>
+</body>
+</html>
